@@ -85,7 +85,8 @@ def shared_border_pairs(provinces, precision, error_type, id_attr):
         matched[ia].append((lo, hi, ob))
         # Express A's interval along B's own axis as well.
         tb_a = sorted((a[0]*vx + a[1]*vy, b[0]*vx + b[1]*vy))
-        matched[ib].append((max(tb[0], tb_a[0]), min(tb[1], tb_a[1]), oa))
+        tb_b = sorted((c[0]*vx + c[1]*vy, d[0]*vx + d[1]*vy))
+        matched[ib].append((max(tb_b[0], tb_a[0]), min(tb_b[1], tb_a[1]), oa))
 
     # A segment may be split across multiple neighbours. Sweep partner
     # intervals along each base segment and reject only where two different
