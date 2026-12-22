@@ -30,11 +30,13 @@ DatasetValidationResult MapDataset::Load(
 
     for (std::size_t i = 0; i < provinces.size(); ++i) {
         const ProvinceRecord& province = provinces[i];
-        if (!std::binary_search(
-                terrains.begin(), terrains.end(), province.terrain_id,
-                [](const TerrainDefinition& terrain, const TerrainId id) {
-                    return terrain.id < id;
-                })) {
+        const auto terrain_iterator = std::lower_bound(
+            terrains.begin(), terrains.end(), province.terrain_id,
+            [](const TerrainDefinition& terrain, const TerrainId id) {
+                return terrain.id < id;
+            });
+        if (terrain_iterator == terrains.end() ||
+            terrain_iterator->id != province.terrain_id) {
             return {DatasetValidationCode::kMissingTerrain, province.id,
                     static_cast<std::uint32_t>(i)};
         }
