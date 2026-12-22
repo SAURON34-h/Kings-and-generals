@@ -702,3 +702,14 @@ Next map work: validate this rendering path on the handset; then migrate picking
 
 
 - Updated compiler regression tests: concave rings crossing chunk boundaries are now expected to clip into LOD0/LOD1 chunk files; shared-edge test compares the canonical curve points in reverse order, not the different ring start vertices.
+
+
+## AoH2-style 200-province stress map — CI verified
+
+- Code commit: `98269d4ac4e7fd29c8c95ea9d4828cb24df5b67b`.
+- Exactly 200 provinces: 150 on the large landmass and 50 on the smaller landmass.
+- Both landmasses have irregular multi-frequency coastlines. Province borders use deterministic curved subdivisions; each shared border is generated in canonical endpoint order to avoid cracks.
+- STGMAP02 compiler now clips the fixture's simple concave rings across chunk boundaries at both LODs.
+- Native CI `51134641025`: 12/12 CTest tests and 57 Python tests passed.
+- Android debug build `51134641257`: SUCCESS; APK artifact `strategos-maximum-debug-apk`, 1,524,782 bytes, expires 5 January 2027.
+- Portrait/landscape selection persistence is implemented but awaits handset confirmation. The new geography also awaits visual inspection on the handset.

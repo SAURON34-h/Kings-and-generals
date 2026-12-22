@@ -416,3 +416,13 @@ Branch: `feature/android-stgmap02-runtime-foundation`.
 
 
 - Test updates after enabling concave clipping: compiler regression now asserts concave polygon output across chunks at both LODs; shared-edge curve regression checks the reversed interior subdivision sequence (the adjacent rings naturally start at opposite endpoints).
+
+
+## AoH2-style 200-province stress build — verified 22 December 2026
+
+- Code commit `98269d4ac4e7fd29c8c95ea9d4828cb24df5b67b` generates exactly 200 provinces across two separated landmasses (150 + 50).
+- Multi-frequency irregular coastlines and deterministic curved shared province borders; no grid-map fixtures in this test.
+- STGMAP02 concave ring chunk clipping is enabled for simple polygon rings; regression suite validates this fixture.
+- Native CI `51134641025` passed (12/12 CTest, 57 Python tests). Android build `51134641257` passed and uploaded 1,524,782-byte debug APK (expires 5 Jan 2027).
+- Selection ID is now saved/restored across Activity recreation; verify portrait-to-landscape persistence on handset.
+- User must inspect the new map geometry and report visual quality/performance before the stress test is considered handset-validated.
