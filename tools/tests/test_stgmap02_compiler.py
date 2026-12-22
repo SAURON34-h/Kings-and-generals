@@ -1,0 +1,87 @@
+import json
+import struct
+import tempfile
+import unittest
+import zlib
+from pathlib import Path
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from stgmap02_compiler import (
+    MANIFEST_HEADER, CHUNK_DIR_REC, CHUNK_HEADER, EDGE_REC, TOPO_HEADER,
+    CompileError, build_package, compile_package, load_source,
+)
+
+def sq(x0,y0,x1,y1):
+    return [[x0,y0],[x1,y0],[x1,y1],[x0,y1],[x0,y0]]
+
+def feature(pid, ring, terrain=1):
+    return {"type":"Feature","properties":{"province_id":pid,"terrain_id":terrain},
+            "geometry":{"type":"Polygon","coordinates":[ring]}}
+
+class STGMAP02CompilerTests(unittest.TestCase):
+    def setUp(self):
+        self.temp=tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root=Path(self.temp.name)
+        self.geo=self.root/"map.geojson"
+        self.terr=self.root/"terrains.json"
+        self.terr.write_text(json.dumps({"terrains":[{"id":1,"movement_cost":100,"rgba":"778899FF"}]}))
+    def source(self,features):
+        self.geo.write_text(json.dumps({"type":"FeatureCollection","features":features}))
+        return load_source(self.geo,self.terr,6)
+    def test_manifest_topology_and_two_lods(self):
+        ps,ts=self.source([feature(0,sq(0,0,3,3)),feature(1,sq(3,0,6,3))])
+        files,summary=build_package(ps,ts,2,2)
+        manifest=files["map.stgmap2"]
+        h=MANIFEST_HEADER.unpack_from(manifest)
+        self.assertEqual(MANIFEST_HEADER.size,80)
+        self.assertEqual(h[0:8],(b"STGMAP02",2,80,0,2,1,summary["chunks"],0))
+        self.assertGreater(summary["chunks"],0)
+        self.assertTrue(any(p.startswith("chunks/l0/") for p in files))
+        self.assertTrue(any(p.startswith("chunks/l1/") for p in files))
+        topo=files["topology.stgt"]
+        th=TOPO_HEADER.unpack_from(topo)
+        self.assertEqual(th[0:5],(b"STGTOP02",2,2,2,EDGE_REC.size))
+        self.assertEqual(zlib.crc32(topo[TOPO_HEADER.size:])&0xffffffff,th[6])
+    def test_deterministic_output(self):
+        ps,ts=self.source([feature(0,sq(0,0,3,3)),feature(1,sq(3,0,6,3))])
+        a,_=build_package(ps,ts,2,2); b,_=build_package(ps,ts,2,2)
+        self.assertEqual(a,b)
+    def test_concave_crossing_chunk_boundary_rejected(self):
+        concave=[[0,0],[3,0],[3,1],[1,1],[1,3],[0,3],[0,0]]
+        ps,ts=self.source([feature(0,concave)])
+        with self.assertRaisesRegex(CompileError,"concave ring crosses"):
+            build_package(ps,ts,2,2)
+    def test_concave_inside_single_chunk_preserved(self):
+        concave=[[0,0],[3,0],[3,1],[1,1],[1,3],[0,3],[0,0]]
+        ps,ts=self.source([feature(0,concave)])
+        files,_=build_package(ps,ts,4,4)
+        self.assertIn("chunks/l0/0_0.stgc",files)
+    def test_missing_terrain_rejected(self):
+        self.geo.write_text(json.dumps({"type":"FeatureCollection","features":[feature(0,sq(0,0,1,1),7)]}))
+        with self.assertRaisesRegex(CompileError,"missing terrain"):
+            load_source(self.geo,self.terr,6)
+    def test_cross_cell_fragment_keeps_stable_province_id(self):
+        ps,ts=self.source([feature(0,sq(0,0,5,3))])
+        files,_=build_package(ps,ts,2,2)
+        fragments=[]
+        for path,data in files.items():
+            if path.endswith(".stgc"):
+                h=CHUNK_HEADER.unpack_from(data)
+                offset=CHUNK_HEADER.size
+                for _ in range(h[8]):
+                    fragments.append(struct.unpack_from("<I",data,offset)[0])
+                    offset+=20
+        self.assertTrue(fragments)
+        self.assertEqual(set(fragments),{0})
+        self.assertGreater(len(fragments),1)
+    def test_cli_package_output(self):
+        self.geo.write_text(json.dumps({"type":"FeatureCollection","features":[feature(0,sq(0,0,1,1))]}))
+        out=self.root/"package"
+        summary=compile_package(self.geo,self.terr,out,4,4)
+        self.assertTrue((out/"map.stgmap2").is_file())
+        self.assertTrue((out/"topology.stgt").is_file())
+        self.assertEqual(summary["provinces"],1)
+
+if __name__=="__main__": unittest.main()
