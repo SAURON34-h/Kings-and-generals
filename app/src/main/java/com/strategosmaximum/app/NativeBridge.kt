@@ -13,6 +13,7 @@ internal object NativeBridge {
     external fun nativeCreate(): Long
     external fun nativeAbandonContext(handle: Long)
     external fun nativeResize(handle: Long, width: Int, height: Int)
+    external fun nativeSetCamera(handle: Long, zoom: Float, panX: Float, panY: Float)
     external fun nativeDraw(handle: Long)
     external fun nativeDestroy(handle: Long)
 }
