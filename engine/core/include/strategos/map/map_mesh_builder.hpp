@@ -2,6 +2,7 @@
 
 #include "strategos/map/map_dataset.hpp"
 
+#include <cstddef>
 #include <cstdint>
 #include <vector>
 
@@ -20,7 +21,13 @@ struct MapRenderVertex final {
 struct MapRenderMesh final {
     std::vector<MapRenderVertex> fill_vertices;
     std::vector<std::uint32_t> fill_indices;
-    std::vector<MapRenderVertex> boundary_vertices;
+    std::vector<std::uint32_t> boundary_indices;
+
+    [[nodiscard]] std::size_t MemoryBytes() const noexcept {
+        return fill_vertices.capacity() * sizeof(MapRenderVertex) +
+               fill_indices.capacity() * sizeof(std::uint32_t) +
+               boundary_indices.capacity() * sizeof(std::uint32_t);
+    }
 };
 
 enum class MeshBuildCode : std::uint8_t {
