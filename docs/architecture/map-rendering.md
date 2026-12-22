@@ -28,6 +28,6 @@ Province outline lines are drawn from every polygon ring. Ownership border recor
 
 ## Lifecycle and performance
 
-OpenGL resources are created, used and normally released on the GLSurfaceView render thread. If Android recreates the GL context, stale handles are abandoned before a new renderer is created. The static map uses `RENDERMODE_WHEN_DIRTY` to avoid continuous redraws when nothing changes.
+OpenGL resources are created, used and normally released on the GLSurfaceView render thread. If Android recreates the GL context, stale handles are abandoned before a new renderer is created. The map uses `RENDERMODE_WHEN_DIRTY` to avoid continuous redraws when nothing changes. Touch input provides pan and pinch-zoom controls; camera updates are dispatched to the GL render thread.
 
 Mesh data is uploaded once per surface creation. The current renderer is a first implementation and has not been benchmarked on physical low-memory devices.
