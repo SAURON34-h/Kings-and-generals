@@ -21,29 +21,48 @@ A modular, native Android grand-strategy simulation engine.
 7. Add tests and profiling evidence before claiming correctness or performance improvements.
 8. Document architectural decisions and compatibility changes.
 
-## Planned architecture
+## Repository layout
 
 - `app/`: native Android application and platform integration.
-- `engine/core/`: simulation lifecycle, time and shared primitives.
-- `engine/map/`: province topology, terrain, ownership and map queries.
-- `engine/economy/`: configurable economic models and resource systems.
-- `engine/population/`: demographics, classes and employment.
-- `engine/politics/`: governments, laws and administration.
-- `engine/military/`: units, logistics and combat simulation.
-- `engine/diplomacy/`: relations, treaties and alliances.
-- `docs/`: architecture, data formats and development standards.
+- `engine/core/`: platform-independent simulation primitives and map graph.
+- `engine/tests/native/`: host-side native tests.
+- `docs/`: architecture, data contracts and build instructions.
 
-The exact module layout may evolve as implementation begins, but module responsibilities and dependency direction must remain explicit.
+Planned systems such as economy, population, politics, military and diplomacy will be added as independent modules when their foundations are ready.
 
-## Development roadmap
+## Build requirements
 
-1. Foundation and map core.
-2. Province data, terrain, adjacency and map interaction.
-3. 2.5D map presentation and performance profiling.
-4. Configurable economy.
-5. Population, politics, military and diplomacy.
-6. Integration, save compatibility, testing and optimisation.
+- Android Studio
+- JDK 17
+- Android SDK 35
+- Android NDK
+- CMake 3.22.1
+- Gradle 8.9 (used by Android Gradle Plugin 8.7.3)
 
-## Status
+Open the repository in Android Studio and sync the Gradle project. Install any missing SDK, NDK or CMake components through SDK Manager. The Android app currently targets API 23 and supports `armeabi-v7a` and `arm64-v8a`.
 
-The repository is the home of the Strategos Maximum engine. Features are considered implemented only when source code, tests and documentation are committed. Performance claims require measurements on representative Android hardware.
+## Native core tests
+
+The C++ core tests can be built without Android Studio or the Android NDK:
+
+```sh
+cmake -S engine -B build/native -DSTRATEGOS_BUILD_TESTS=ON
+cmake --build build/native --config Release
+ctest --test-dir build/native --output-on-failure
+```
+
+A GitHub Actions workflow runs these tests on pushes to the foundation branch and pull requests targeting main.
+
+## Current implementation
+
+**Foundation v0.1.0 (in development)** establishes:
+
+- Android application shell and JNI bridge.
+- C++20 native engine library.
+- Compact province records and contiguous adjacency storage.
+- Validation for province IDs, adjacency ranges, neighbour IDs, duplicate/unsorted neighbours and symmetric adjacency.
+- Native tests for valid maps and invalid data.
+
+This is an initial engine foundation, not a finished map renderer or complete game. Province geometry, map assets, scenario import, rendering, save/load and gameplay systems are not implemented yet.
+
+No performance claim is made until the engine is built and profiled on representative Android hardware, including a 2 GB RAM device.
