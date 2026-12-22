@@ -105,6 +105,21 @@ class MapCompilerTests(unittest.TestCase):
         second = PROVINCE.unpack_from(data, HEADER.size + PROVINCE.size)
         self.assertEqual((first[3], second[3]), (0, 0))
 
+    def test_rejects_positive_area_province_overlap(self):
+        source = self.write_geojson([
+            feature(0, square(0, 0, 2, 2)),
+            feature(1, square(1, 1, 3, 3)),
+        ])
+        with self.assertRaisesRegex(MapCompileError, "positive-area interior overlap"):
+            load_provinces(source, 6)
+
+    def test_allows_shared_border_without_interior_overlap(self):
+        source = self.write_geojson([
+            feature(0, square(0, 0, 1, 1)),
+            feature(1, square(1, 0, 2, 1)),
+        ])
+        self.assertEqual(len(load_provinces(source, 6)), 2)
+
     def test_rejects_polygon_holes(self):
         source = self.write_geojson([{
             "type": "Feature",
