@@ -30,9 +30,9 @@ int main(int argc, char** argv) {
         return EXIT_FAILURE;
     }
 
-    const std::vector<char> raw_bytes(
-        std::istreambuf_iterator<char>(input),
-        std::istreambuf_iterator<char>());
+    const auto begin = std::istreambuf_iterator<char>{input};
+    const auto end = std::istreambuf_iterator<char>{};
+    const std::vector<char> raw_bytes(begin, end);
     if (raw_bytes.empty()) {
         Fail("generated map asset is empty");
         return EXIT_FAILURE;
