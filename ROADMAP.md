@@ -479,10 +479,10 @@ A phase can only be marked complete when all applicable conditions are met:
 ## 17. Current checkpoint and next session handoff
 
 **Current phase:** Phase A — Map data foundation and scalable world map.  
-**Current branch:** optimisation/low-memory-port-v0.8.0-main (PR pending CI).  
-**Merged milestones:** v0.5.0 STGMAP02 manifest reader (PR #5, 9986e946b3acc3a9bc503543ef820b2a52c8a7c3); v0.6.0 STGTOP02 topology reader (PR #6, 0e61bdb8fa1314246d444add813ba90ab663d703); v0.7.0 map panning/orientation/loader fixes (PR #7, 9273123496a5e8da152924e71c68757e94a54132).  
-**Current v0.8.0 branch:** adds move-owned ProvinceMap/MapDataset loading, capacity-based memory estimates, STGMAP01 reader vector transfer, indexed province boundary lines that reuse fill vertices, native regression tests and a deterministic 100,000-province/one-million-query graph benchmark. Native and Android CI are pending.  
+**Current branch:** `main` (v0.8.0 merged).  
+**Merged milestones:** v0.5.0 STGMAP02 manifest reader (PR #5, 9986e946b3acc3a9bc503543ef820b2a52c8a7c3); v0.6.0 STGTOP02 topology reader (PR #6, 0e61bdb8fa1314246d444add813ba90ab663d703); v0.7.0 map panning/orientation/loader fixes (PR #7, 9273123496a5e8da152924e71c68757e94a54132); v0.8.0 low-memory map pipeline (PR #8, 2de509c99c2a33515b0cdd44913f41e61dc421d6).  
+**Merged v0.8.0:** adds move-owned ProvinceMap/MapDataset loading, capacity-based memory estimates, STGMAP01 reader vector transfer, indexed province boundary lines that reuse fill vertices, native regression tests and a deterministic 100,000-province/one-million-query graph benchmark. Native CI run `51026503214` and Android debug build run `51026503176` both passed.  
 **Known limitations:** Android still loads STGMAP01; STGMAP02 chunk data is not runtime-integrated. Polygon holes are rejected by the supported compilers; the mesh builder does not yet implement hole subtraction. No physical-device or 7,000-province performance claim is made.  
-**Next:** verify v0.8.0 on native and Android CI, then merge if all required checks pass. Continue with STGCHK02 chunk parsing/CRC, actual compiler-generated package integration and a 7,000-province stress fixture.
+**Next:** implement STGCHK02 chunk parsing/CRC, actual compiler-generated package integration and a 7,000-province stress fixture.
 
 **Do not mark STGMAP02 complete** until chunk streaming, cache limits, LOD switching and physical-device profiling are also complete.
