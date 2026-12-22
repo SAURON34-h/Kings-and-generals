@@ -48,8 +48,8 @@ Read `docs/era-map-identity.md`.
 - Current LOD 0/1 differ by spatial cell size only; they are not geometrically simplified.
 - Convex rings can be clipped; concave rings crossing cell boundaries are rejected. Holes are rejected.
 - Compiler currently creates one package per invocation; era identity is external in STGCAT01.
-- New branch `map/stgmap02-manifest-reader-v0.5.0` adds `StgMap02ManifestReader` in `engine/core/include/strategos/map/stgmap02_manifest_reader.hpp` and `engine/core/src/map/stgmap02_manifest_reader.cpp`. It parses and validates only the 80-byte manifest, province directory, terrain table, and chunk directory. It does not parse topology/chunk payloads, verify chunk CRCs, read STGCAT01, or connect to Android.
-- Native tests added in `engine/tests/native/map/stgmap02_manifest_reader_tests.cpp`; CMake registration is present. Native CI run `51022170957` passed on commit `b4f5812ee60de49a376647bf1ac0184017168d6e` (configure, build, CTest and Python map compiler tests). No Android CI or physical-device verification is claimed for this milestone.
+- Merged PR #5 / v0.5.0 (`9986e946b3acc3a9bc503543ef820b2a52c8a7c3`) adds `StgMap02ManifestReader` in `engine/core/include/strategos/map/stgmap02_manifest_reader.hpp` and `engine/core/src/map/stgmap02_manifest_reader.cpp`. It parses and validates the 80-byte manifest, province directory, terrain table and chunk directory. It does not parse chunk payloads, verify chunk CRCs, read STGCAT01 or connect to Android.
+- Native tests are in `engine/tests/native/map/stgmap02_manifest_reader_tests.cpp`. PR #5 passed native CI run `51022299505` and Android debug build run `51022299637`; no physical-device verification is claimed.
 - Added STGLINE01 lineage JSON contract at `docs/stgline01-lineage-spec.md` and offline validator at `tools/era_map_lineage.py`; tests cover split, merge, ID bounds, cardinality, allocation sums and malformed relations. Runtime state migration is not implemented.
 - Added STGCAT01 catalog contract at `docs/stgcat01-catalog-spec.md` and offline validator at `tools/era_map_catalog.py`; validates unique map revisions, province counts, coordinate-system IDs, SHA-256 syntax, safe paths and lineage endpoints. It does not yet verify package hashes or load catalog data at runtime.
 - Initial native CI for lineage commit `57d9d39e713e07ea8cbb651db292a138793daea1` failed at Python test discovery because the new test modules omitted `sys.path` setup. Fixed in `746bc6872254e1bd20bf64168d873501722254d4`. Native CI run `51020822896` passed: all 6 CTest tests and 30 Python tests. Android debug run `51020822711` was still in progress at the checkpoint.
@@ -73,7 +73,7 @@ Read `docs/era-map-identity.md`.
 
 1. Correct the stale STGMAP02 documentation/status contradictions and align the binary spec with map-local IDs and era-map metadata.
 2. Add a versioned era-map descriptor/catalog and lineage format, with validation tests for split/merge and cross-map identity.
-3. Complete strict C++ STGMAP02 readers. The manifest reader is now implemented on `map/stgmap02-manifest-reader-v0.5.0`; next implement topology CRC/reference validation, then chunk parsing and chunk CRC verification.
+3. Complete strict C++ STGMAP02 readers. The manifest reader v0.5.0 is merged; v0.6.0 adds topology CRC/reference validation. Next implement chunk parsing and chunk CRC verification.
 4. Add native tests that consume actual compiler-generated packages, including malformed/truncated/corrupt fixtures.
 5. Add a generated stress fixture around 7,000 provinces; measure vertex counts, package bytes, chunk distribution, startup and peak memory.
 6. Implement bounded caches, camera visibility, asynchronous loading and LOD on the GL-owning thread.
