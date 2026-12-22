@@ -12,3 +12,50 @@ target_compile_options(strategos_core_tests PRIVATE
 )
 
 add_test(NAME strategos_core_tests COMMAND strategos_core_tests)
+
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
+
+add_executable(strategos_map_asset_integration_tests
+    map/map_asset_integration_tests.cpp
+)
+
+target_link_libraries(strategos_map_asset_integration_tests PRIVATE strategos_core)
+target_compile_features(strategos_map_asset_integration_tests PRIVATE cxx_std_20)
+target_compile_options(strategos_map_asset_integration_tests PRIVATE
+    -Wall
+    -Wextra
+    -Wpedantic
+)
+
+get_filename_component(
+    STRATEGOS_REPOSITORY_ROOT
+    "${CMAKE_CURRENT_LIST_DIR}/../../.."
+    ABSOLUTE
+)
+set(STRATEGOS_MAP_SOURCE
+    "${STRATEGOS_REPOSITORY_ROOT}/assets/maps/examples/mini_world.geojson"
+)
+set(STRATEGOS_TERRAIN_SOURCE
+    "${STRATEGOS_REPOSITORY_ROOT}/assets/maps/examples/terrains.json"
+)
+set(STRATEGOS_MAP_ASSET
+    "${CMAKE_CURRENT_BINARY_DIR}/fixtures/mini_world.stgmap"
+)
+
+add_test(
+    NAME strategos_generate_map_fixture
+    COMMAND "${Python3_EXECUTABLE}"
+        "${STRATEGOS_REPOSITORY_ROOT}/tools/map_compiler.py"
+        --input "${STRATEGOS_MAP_SOURCE}"
+        --terrains "${STRATEGOS_TERRAIN_SOURCE}"
+        --output "${STRATEGOS_MAP_ASSET}"
+)
+set_tests_properties(strategos_generate_map_fixture
+    PROPERTIES FIXTURES_SETUP strategos_compiled_map)
+
+add_test(
+    NAME strategos_map_asset_integration
+    COMMAND strategos_map_asset_integration_tests "${STRATEGOS_MAP_ASSET}"
+)
+set_tests_properties(strategos_map_asset_integration
+    PROPERTIES FIXTURES_REQUIRED strategos_compiled_map)

@@ -16,7 +16,7 @@ The renderer requires an Android device with OpenGL ES 3.0 support.
 
 ## Native core tests
 
-The C++ core tests can be built without Android Studio or the Android NDK:
+The C++ core tests can be built without Android Studio or the Android NDK. Python 3 is required for the test-only map asset fixture; CTest invokes the offline compiler and then loads the generated asset through the native C++ reader and mesh builder:
 
 ```sh
 cmake -S engine -B build/native -DSTRATEGOS_BUILD_TESTS=ON -DCMAKE_BUILD_TYPE=Release
