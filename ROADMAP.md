@@ -2,8 +2,8 @@
 
 **Status date:** 22 December 2026  
 **Repository:** [SAURON34-h/Kings-and-generals](https://github.com/SAURON34-h/Kings-and-generals)  
-**Current branch:** `main` (PR #20 merged; province picking and 7,000-province Android stress map verified; next milestone is camera-driven STGMAP02 chunk selection)  
-**Current checkpoint:** Android now loads a generated 7,000-province STGMAP01 stress map and supports province tap selection. STGMAP02 compiler, readers, package integration, 7,000-province package tests and bounded CPU chunk cache are merged. Android has not yet switched to STGMAP02. The current next step is a tested camera-bounds helper and one-cell-padded STGMAP02 chunk selector; asynchronous loading, GL uploads, GPU caching and real geometric LOD remain later work.
+**Current branch:** `main` (PRs #21 and #22 merged; 7,000-province synthetic geography, slanted-border topology fix, camera-visible STGMAP02 chunk selector and map interaction polish merged; next milestone is Android STGMAP02 streaming integration)  
+**Current checkpoint:** Android currently loads the generated 7,000-province STGMAP01 stress map. The slanted-border adjacency fix, synthetic 7,000-province geography fixture, native camera-visible chunk selector and interaction fixes (pinch is never a tap, 32× zoom, unrestricted positive-overflow pan, persistent 3 px selected outline, immediate redraw after tap) are merged. Android has not yet switched to STGMAP02. Next: integrate STGMAP02 manifest/topology/chunk loading into Android with bounded asynchronous CPU/GPU streaming; then genuine geometric LOD and physical-device profiling.
 
 This roadmap describes the intended path from the current foundation to a polished, release-ready Android grand-strategy game engine and a playable game built on it. It is a dependency-aware plan, not a promise of dates. A phase is not complete just because code exists: its acceptance criteria and tests must pass.
 
@@ -555,3 +555,24 @@ A phase can only be marked complete when all applicable conditions are met:
 - The actual `generate_stgmap02_stress_fixture.py` configures 10-unit LOD0 cells and therefore 20-unit LOD1 cells.
 - The selector test's sample rectangles are corrected to target grid (2,2) at 10-unit LOD0 and grid (2,2) at 20-unit LOD1. Runtime selector logic is unchanged.
 - Rerun native and Android CI; PR #21 remains unmerged until both pass.
+
+
+## v0.12.0 — synthetic geography, slanted topology and camera-visible chunk selection (merged)
+
+- PR #21 and PR #22 are merged to `main`. The STGMAP02 visible-chunk selector is implemented and tested against the generated 7,000-province package; this is a native selection primitive, not Android streaming.
+- The slanted-border adjacency implementation uses spatial candidate discovery and direct geometric overlap checks rather than fragile angle/offset buckets. Regression coverage includes 500 deterministic randomized slanted shared-border cases with zero misses, plus split-edge and point-contact cases. Native and Python compiler suites passed on the feature branch.
+- The Android stress fixture is synthetic geography with seven large landmasses, seventy detached island groups, flat control regions and slanted/coastal/rugged regions. It contains 7,000 provinces; it is not production geography.
+- Android interaction now includes pinch-tap suppression, a 32× zoom ceiling, panning for any positive map overflow, a 3 px yellow selected-province triangle outline, selection restoration after EGL surface recreation and an explicit render request after tap selection (fixes the outline appearing only after a later pan).
+- PR #24 was squash-merged to `main` as `a7c71fbf0a3e200c176bdbe1986e2ec7a83b6b44`. The final immediate-redraw fix was committed as `6d655f311d033775d31a1b2db1799f62a5b1c092` and the PR was updated for the agent review/build.
+- The native and Android CI workflows were triggered for the merged main SHA; check their conclusions before distributing a new APK. Automated CI does not replace the user's 2 GB handset test.
+
+## Next map roadmap checkpoint
+
+1. Update Android runtime from STGMAP01 to STGMAP02 package loading while preserving province IDs and selected-province state.
+2. Connect camera-visible chunk selection to asynchronous file I/O and the bounded decoded CPU cache.
+3. Add GL-thread upload/deletion queues and a bounded GPU geometry cache; retain a fallback LOD while higher-detail chunks load.
+4. Add zoom-based LOD selection with hysteresis. Current LOD0/LOD1 are different spatial cell sizes, not geometric simplification.
+5. Add telemetry for resident bytes, cache hits/misses, chunk load latency, upload latency, frame pacing and evictions.
+6. Test cold start, fast pan, pinch, background/foreground recovery and memory pressure on the actual 2 GB handset.
+7. Only after streaming is stable, move to production-licensed geography, province/country borders, labels and data-driven map modes.
+

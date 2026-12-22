@@ -242,3 +242,14 @@ Read `docs/era-map-identity.md`.
 - Initial native CI run `51078868599` compiled all targets, then failed only the new `strategos_stgmap02_chunk_selector_tests` because its sample camera rectangle assumed 4-unit LOD0 cells.
 - Repository stress-fixture generator actually calls the compiler with `cell_width=10.0` and `cell_height=10.0`; LOD1 doubles this to 20.0. Test sample rectangles are being corrected to match.
 - No selector implementation change is implied by this failure. Do not merge until the corrected native CTest and Android workflow pass.
+
+
+## Current checkpoint — 22 December 2026, after PR #24
+
+- PR #24 "Finish map interaction and selection rendering polish" was squash-merged to `main` as `a7c71fbf0a3e200c176bdbe1986e2ec7a83b6b44`.
+- Final implementation commit before merge: `6d655f311d033775d31a1b2db1799f62a5b1c092`. It adds `mapSurface.requestRender()` immediately after the GL-thread selection update. This is required because the map uses `RENDERMODE_WHEN_DIRTY`; without the explicit request, the dirty selected-outline buffer was not drawn until another camera movement.
+- Other merged interaction changes: removed `MIN_PAN_TRAVEL_CLIP`; pan is allowed for any positive overflow; selected province ID is retained across EGL surface recreation; selected outline uses a 3 px screen-space triangle stroke; 32× zoom and pinch-tap suppression are in main.
+- Agent status was updated in PR #24 after the final code commit and again after merge. For every future implementation commit, update this file and `ROADMAP.md` in that same commit, and post a concise agent/PR status update after the commit.
+- CI runs for merged main SHA `a7c71fbf0a3e200c176bdbe1986e2ec7a83b6b44`: Android run 51093531084 and native run 51093531005 were queued at checkpoint. Do not claim these passed until checked.
+- Android still loads STGMAP01; STGMAP02 remains a compiler/package/reader/selector pipeline, not the active Android streaming renderer.
+- Next milestone: Android STGMAP02 runtime integration, asynchronous bounded CPU chunk loading, GL-thread uploads/deletion, bounded GPU cache, real geometric LOD, then physical 2 GB handset profiling.
