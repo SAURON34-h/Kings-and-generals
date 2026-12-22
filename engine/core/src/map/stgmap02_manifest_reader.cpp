@@ -5,6 +5,8 @@
 #include <cstring>
 #include <limits>
 #include <set>
+#include <string_view>
+#include <utility>
 #include <tuple>
 
 namespace strategos::map {
