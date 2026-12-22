@@ -22,9 +22,10 @@ The C++ core tests can be built without Android Studio or the Android NDK:
 cmake -S engine -B build/native -DSTRATEGOS_BUILD_TESTS=ON -DCMAKE_BUILD_TYPE=Release
 cmake --build build/native --parallel 2
 ctest --test-dir build/native --output-on-failure
+./build/native/tests/native/strategos_map_benchmark
 ```
 
-The GitHub Actions workflow runs the native tests on foundation, map and renderer branches and on pull requests targeting main.
+The GitHub Actions workflow runs the native tests and synthetic province benchmark on foundation, map, renderer and optimisation branches and on pull requests targeting main.
 
 ## Build status
 
