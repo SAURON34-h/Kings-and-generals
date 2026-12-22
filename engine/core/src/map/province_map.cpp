@@ -101,8 +101,6 @@ MapValidationResult ProvinceMap::Validate(
 MapValidationResult ProvinceMap::Load(
     const std::span<const ProvinceRecord> provinces,
     const std::span<const ProvinceId> adjacency) {
-    const auto validation = Validate(provinces, adjacency);
-    if (!validation.ok()) return validation;
     return LoadOwned(
         std::vector<ProvinceRecord>(provinces.begin(), provinces.end()),
         std::vector<ProvinceId>(adjacency.begin(), adjacency.end()));
