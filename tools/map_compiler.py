@@ -267,75 +267,18 @@ def load_provinces(path: Path, precision: int) -> list[Province]:
 
 
 def derive_adjacency(provinces: list[Province], precision: int) -> list[list[int]]:
-    """Find neighbours from collinear border overlaps with a tiny snap tolerance.
-
-    Integer-snapped endpoints can land a few units apart after independent
-    rounding of slanted shared borders. Quantized unit directions and normal
-    offsets group those nearly coincident supporting lines; the interval sweep
-    still requires a positive shared length greater than the tolerance.
-    """
-    from math import hypot
-
-    scale = 10 ** precision
-    direction_scale = 5_000_000
-    line_tolerance = 32.0  # snapped coordinate units (16e-6 at precision 6)
-    line_events: dict[tuple[int, int, int], dict[float, tuple[list[int], list[int]]]] = {}
-    for province in provinces:
-        for ring in province.rings:
-            snapped = [(round(x * scale), round(y * scale)) for x, y in ring]
-            for index, first in enumerate(snapped):
-                second = snapped[(index + 1) % len(snapped)]
-                dx, dy = second[0] - first[0], second[1] - first[1]
-                length = hypot(dx, dy)
-                if length == 0.0:
-                    continue
-                ux, uy = dx / length, dy / length
-                if ux < 0.0 or (abs(ux) < 1.0e-15 and uy < 0.0):
-                    ux, uy = -ux, -uy
-                qx, qy = round(ux * direction_scale), round(uy * direction_scale)
-                offset = (-qy * first[0] + qx * first[1]) / direction_scale
-                line_key = (qx, qy, round(offset / line_tolerance))
-                t0 = (qx * first[0] + qy * first[1]) / direction_scale
-                t1 = (qx * second[0] + qy * second[1]) / direction_scale
-                low, high = sorted((t0, t1))
-                events = line_events.setdefault(line_key, {})
-                if low not in events:
-                    events[low] = ([], [])
-                if high not in events:
-                    events[high] = ([], [])
-                events[low][0].append(province.province_id)
-                events[high][1].append(province.province_id)
-
+    """Find neighbours by spatially filtering then geometrically testing edges."""
+    from segment_adjacency import shared_border_pairs
+    pairs = shared_border_pairs(provinces, precision, MapCompileError, "province_id")
     neighbours = [set() for _ in provinces]
-    for events in line_events.values():
-        positions = sorted(events)
-        active: dict[int, int] = {}
-        for position_index, position in enumerate(positions[:-1]):
-            starts, ends = events[position]
-            for owner in ends:
-                remaining = active.get(owner, 0) - 1
-                if remaining > 0:
-                    active[owner] = remaining
-                else:
-                    active.pop(owner, None)
-            for owner in starts:
-                active[owner] = active.get(owner, 0) + 1
-            if positions[position_index + 1] - position <= line_tolerance or len(active) < 2:
-                continue
-            owners = sorted(active)
-            if len(owners) > 2:
-                raise MapCompileError(
-                    "non-manifold border: an overlapping segment belongs to more than two provinces")
-            first, second = owners
-            neighbours[first].add(second)
-            neighbours[second].add(first)
-
+    for first, second in pairs:
+        neighbours[first].add(second)
+        neighbours[second].add(first)
     result = []
     for province_id, entries in enumerate(neighbours):
         ordered = sorted(entries)
         if len(ordered) > U16_MAX:
-            raise MapCompileError(
-                f"province {province_id} exceeds the STGMAP01 neighbour-count limit")
+            raise MapCompileError(f"province {province_id} exceeds the STGMAP01 neighbour-count limit")
         result.append(ordered)
     return result
 
