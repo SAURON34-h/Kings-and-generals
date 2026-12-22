@@ -67,6 +67,16 @@ The repository and latest CI results are authoritative. Check the current main h
 - Earlier native run `51014886338` passed 6 CTest tests and 6 Python compiler tests.
 - Earlier Android runs `51014963675` and `51015134231` passed.
 
+## Latest checkpoint — STGMAP02 offline compiler
+
+- Added `tools/stgmap02_compiler.py` and `tools/tests/test_stgmap02_compiler.py`.
+- Compiler emits `map.stgmap2`, `topology.stgt`, and per-cell chunk files for LOD 0 and LOD 1; IDs are preserved in each fragment.
+- Topology and chunk CRC-32 are generated. Output ordering is deterministic.
+- LOD 0/1 currently differ by spatial cell size only; geometry simplification and runtime LOD selection are not implemented.
+- Convex rings are clipped against cell rectangles. Concave rings crossing a cell boundary are rejected explicitly; holes are rejected.
+- Added `docs/stgmap02-compiler.md` with usage and limits.
+- The compiler is not yet consumed by Android. STGMAP01 remains the runtime format until native readers and integration are complete.
+
 ## Latest checkpoint — STGMAP02 format contract
 
 - Added `docs/stgmap02-binary-spec.md` in commit `82d4361a140e0e45b3dc29d5a3f16a6513f98bd7`.
@@ -77,12 +87,13 @@ The repository and latest CI results are authoritative. Check the current main h
 
 ## Exact next task
 
-1. Read `ROADMAP.md` and `docs/stgmap02-design.md`.
-2. Implement deterministic STGMAP02 compiler output for the 180-province synthetic fixture: manifest, global topology, spatial chunk files and at least two initial LODs.
-3. Add tests for stable province IDs, cross-cell fragments, seam consistency, malformed geometry, missing references and deterministic output.
-4. Add a C++ manifest/chunk reader with strict size, offset, path and checksum validation.
-5. Implement bounded CPU/GPU caches and camera-driven visibility/LOD before replacing the Android map path.
-6. Update ROADMAP.md and this file after every substantive commit; keep statuses evidence-based.
+1. Run the new STGMAP02 compiler tests and compile `large_region_180.geojson` in CI; fix any failures before relying on the package.
+2. Add byte-exact seam, malformed manifest/path, chunk CRC and overflow test vectors.
+3. Implement C++ manifest, topology and chunk readers with strict size, offset, path and checksum validation.
+4. Add native tests that read generated STGMAP02 fixtures.
+5. Implement bounded CPU/GPU caches, camera-driven visibility and runtime LOD selection before replacing the Android map path.
+6. Add proper geometric simplification and robust concave clipping (or GIS pre-processing) without changing stable IDs.
+7. Update ROADMAP.md and this file after every substantive commit; keep statuses evidence-based.
 
 ## Long-term roadmap order
 
