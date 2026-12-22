@@ -283,6 +283,17 @@ void NativeMapRenderer::Draw() noexcept {
     glDisable(GL_BLEND);
 }
 
+void NativeMapRenderer::AbandonContext() noexcept {
+    ready_ = false;
+    program_ = 0;
+    vertex_array_ = 0;
+    fill_buffer_ = 0;
+    index_buffer_ = 0;
+    boundary_buffer_ = 0;
+    index_count_ = 0;
+    boundary_vertex_count_ = 0;
+}
+
 void NativeMapRenderer::Shutdown() noexcept {
     ready_ = false;
     const bool context_available = glGetString(GL_VERSION) != nullptr;
