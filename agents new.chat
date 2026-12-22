@@ -50,6 +50,7 @@ Read `docs/era-map-identity.md`.
 - Compiler currently creates one package per invocation; no era catalog, map identity metadata, or native STGMAP02 reader.
 - Added STGLINE01 lineage JSON contract at `docs/stgline01-lineage-spec.md` and offline validator at `tools/era_map_lineage.py`; tests cover split, merge, ID bounds, cardinality, allocation sums and malformed relations. Runtime state migration is not implemented.
 - Added STGCAT01 catalog contract at `docs/stgcat01-catalog-spec.md` and offline validator at `tools/era_map_catalog.py`; validates unique map revisions, province counts, coordinate-system IDs, SHA-256 syntax, safe paths and lineage endpoints. It does not yet verify package hashes or load catalog data at runtime.
+- Initial native CI for lineage commit `57d9d39e713e07ea8cbb651db292a138793daea1` failed only at Python test discovery because the new test modules omitted `sys.path` setup. Native C++ build and all six CTest tests passed. Both Python test imports have been corrected in the next commit; confirm latest CI before claiming green.
 - Android does not consume STGMAP02 yet. STGMAP01 remains runtime format.
 
 ### STGMAP02 format

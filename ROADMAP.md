@@ -482,7 +482,7 @@ A phase can only be marked complete when all applicable conditions are met:
 **Current subphase:** STGMAP02 compiler and initial integration test are implemented; C++ reader, era catalog/lineage, streaming and runtime LOD remain pending.  
 **Province scale:** approximately 7,000 provinces per era map is the target; province partitions may differ by era. See `docs/era-map-identity.md`.  
 **Latest verified commit before the era-map documentation update:** `fa9337bf28f17958d304c68e8666f0c1166250e9`. Native run `51019212789` and Android run `51019213279` both passed.  
-**Latest implementation:** STGLINE01 lineage contract/validator and STGCAT01 catalog contract/validator added with automated unit tests. Both are offline authoring tools; runtime catalog loading, package-hash verification and state migration remain pending.  
+**Latest implementation:** STGLINE01 lineage and STGCAT01 catalog contracts/validators added with automated unit tests. The first native CI run exposed missing Python test import paths; both test files now add the tools directory to `sys.path`. The corrected commit's CI is pending. Runtime catalog loading, package-hash verification and state migration remain pending.  
 **Next concrete task:** add a versioned era-map catalog/descriptor, then implement strict C++ STGMAP02 readers. Add a 7,000-province stress fixture before claiming scale or device performance. The current compiler supports convex clipping and rejects concave rings crossing chunk boundaries.
 
 **Do not mark STGMAP02 complete** until chunk streaming, cache limits, LOD switching and physical-device profiling are also complete.
