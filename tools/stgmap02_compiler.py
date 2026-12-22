@@ -60,12 +60,23 @@ def _validate_ring(points, province_id, scale):
     if len(set(snapped))!=len(snapped):
         raise CompileError(f"province {province_id}: ring contains a repeated vertex")
     n=len(snapped)
-    for i in range(n):
-        a,b=snapped[i],snapped[(i+1)%n]
-        for j in range(i+1,n):
-            if j==i+1 or (i==0 and j==n-1): continue
-            if _intersects(a,b,snapped[j],snapped[(j+1)%n]):
+    # X-sweep broad phase: only test edge pairs with overlapping bounding boxes.
+    edges=[]
+    for i,a in enumerate(snapped):
+        b=snapped[(i+1)%n]
+        edges.append((min(a[0],b[0]),max(a[0],b[0]),
+                      min(a[1],b[1]),max(a[1],b[1]),i,a,b))
+    edges.sort(key=lambda edge:(edge[0],edge[2],edge[4]))
+    active=[]
+    for min_x,max_x,min_y,max_y,i,a,b in edges:
+        active=[edge for edge in active if edge[1]>=min_x]
+        for other in active:
+            if other[3]<min_y or max_y<other[2]: continue
+            j=other[4]
+            if abs(i-j)==1 or {i,j}=={0,n-1}: continue
+            if _intersects(a,b,other[5],other[6]):
                 raise CompileError(f"province {province_id}: polygon ring self-intersects")
+        active.append((min_x,max_x,min_y,max_y,i,a,b))
 
 def load_source(geojson: Path, terrain_json: Path, precision: int):
     try:
