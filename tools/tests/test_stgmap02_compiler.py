@@ -53,7 +53,7 @@ class STGMAP02CompilerTests(unittest.TestCase):
     def test_slanted_shared_border_tolerates_rounding(self):
         ps,ts=self.source([
             feature(0,[[0,0],[10,10],[0,10],[0,0]]),
-            feature(1,[[10,9.999999],[10,0],[0,0],[10,10.000001]]),
+            feature(1,[[10,9.999999],[10,0],[0,0],[10,9.999999]]),
         ])
         edges=adjacency(ps,6)
         self.assertEqual({(edge[0],edge[1]) for edge in edges},{(0,1),(1,0)})
