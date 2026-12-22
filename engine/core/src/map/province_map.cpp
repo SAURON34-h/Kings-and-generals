@@ -101,6 +101,11 @@ MapValidationResult ProvinceMap::Validate(
 MapValidationResult ProvinceMap::Load(
     const std::span<const ProvinceRecord> provinces,
     const std::span<const ProvinceId> adjacency) {
+    const MapValidationResult validation = Validate(provinces, adjacency);
+    if (!validation.ok()) {
+        return validation;
+    }
+
     std::vector<ProvinceRecord> new_provinces(
         provinces.begin(), provinces.end());
     std::vector<ProvinceId> new_adjacency(
