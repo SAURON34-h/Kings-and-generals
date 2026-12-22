@@ -101,7 +101,7 @@ def _edge_key(a,b):
     return (aa,bb) if aa<=bb else (bb,aa)
 
 def curve_ring(poly):
-    """Subdivide each shared edge with deterministic offsets; reversed neighbours get identical points."""
+    """Subdivide shared edges in canonical direction so both neighbours get identical points."""
     out=[]
     for a,b in zip(poly,poly[1:]+poly[:1]):
         ka,kb=_edge_key(a,b)
@@ -112,19 +112,18 @@ def curve_ring(poly):
         digest=hashlib.blake2b(f"{ka[0]:.7f},{ka[1]:.7f}|{kb[0]:.7f},{kb[1]:.7f}".encode(),digest_size=16).digest()
         phase=int.from_bytes(digest[:4],"little")/2**32*2*math.pi
         amplitude=min(.24,length*.085)
-        forward=(a[0],a[1])==ka
-        sign=1.0 if forward else -1.0
-        nx=-dy/length*sign
-        ny=dx/length*sign
-        out.append((round(a[0],7),round(a[1],7)))
+        nx=-dy/length
+        ny=dx/length
+        canonical_points=[]
         for step in range(1,EDGE_SUBDIVISIONS+1):
             t=step/(EDGE_SUBDIVISIONS+1)
             noise=math.sin(phase+step*2.3999632297)*.62+math.sin(phase*.7+step*1.324717957)*.38
-            wave=math.sin(math.pi*t)*noise
-            offset=amplitude*wave
-            px=a[0]+(b[0]-a[0])*t+nx*offset
-            py=a[1]+(b[1]-a[1])*t+ny*offset
-            out.append((round(px,7),round(py,7)))
+            offset=amplitude*math.sin(math.pi*t)*noise
+            canonical_points.append((round(ka[0]+dx*t+nx*offset,7),
+                                     round(ka[1]+dy*t+ny*offset,7)))
+        forward=(round(a[0],7),round(a[1],7))==ka
+        out.append((round(a[0],7),round(a[1],7)))
+        out.extend(canonical_points if forward else reversed(canonical_points))
     return out
 
 def _add_lake(features):

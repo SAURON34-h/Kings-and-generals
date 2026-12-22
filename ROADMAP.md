@@ -687,3 +687,6 @@ Next map work: validate this rendering path on the handset; then migrate picking
 - Automated fixture checks now assert two landmasses, the 150/50 split, high vertex density and consistent shared-edge curves.
 - This is an AoH2-inspired geometry-density test, not a copy of proprietary AoH2 map data or artwork.
 - Portrait/landscape selection persistence added through Activity saved state. Device verification remains pending.
+
+
+- Geometry generator correction: shared-edge subdivision is now calculated entirely in canonical endpoint order, then reversed for the neighbouring polygon. This guarantees bit-identical shared border points regardless of ring winding.

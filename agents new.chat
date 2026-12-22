@@ -401,3 +401,6 @@ Branch: `feature/android-stgmap02-runtime-foundation`.
 - Automated tests cover count, 150/50 distribution, high vertex density, shared-edge curve identity and retained lake hole.
 - Also preserve selected province ID in Activity saved state to survive portrait/landscape recreation.
 - Await CI before issuing the new stress-test APK. User must inspect geometry and confirm selection survives rotation on device.
+
+
+- Shared curved edges are generated in canonical endpoint order, then reversed for the adjacent province. This avoids cracks caused by direction-dependent interpolation noise.
