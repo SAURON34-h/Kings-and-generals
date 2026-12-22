@@ -171,10 +171,10 @@ MeshBuildResult MapMeshBuilder::Build(
             }
 
             for (std::size_t i = 0; i < points.size(); ++i) {
-                const MapPoint& first = points[i];
-                const MapPoint& second = points[(i + 1) % points.size()];
-                mesh.boundary_vertices.push_back(MakeVertex(first, *terrain));
-                mesh.boundary_vertices.push_back(MakeVertex(second, *terrain));
+                const auto first = static_cast<std::uint32_t>(i);
+                const auto second = static_cast<std::uint32_t>((i + 1) % points.size());
+                mesh.boundary_indices.push_back(base_index + first);
+                mesh.boundary_indices.push_back(base_index + second);
             }
         }
     }
