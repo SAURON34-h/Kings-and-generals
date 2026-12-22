@@ -9,7 +9,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from stgmap02_compiler import (
     MANIFEST_HEADER, CHUNK_DIR_REC, CHUNK_HEADER, EDGE_REC, TOPO_HEADER,
-    CompileError, build_package, compile_package, load_source,
+    CompileError, adjacency, build_package, compile_package, load_source,
 )
 
 def sq(x0,y0,x1,y1):
