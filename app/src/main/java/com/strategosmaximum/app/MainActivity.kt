@@ -242,6 +242,7 @@ private class NativeMapSurfaceRenderer(
     private val onMapError: (String) -> Unit
 ) : GLSurfaceView.Renderer {
     private var nativeHandle = 0L
+    @Volatile private var selectedProvinceId = -1
     // Preserve camera state both across EGL recreation and Activity recreation.
     @Volatile private var desiredZoom = initialZoom
     @Volatile private var desiredPanX = initialPanX
@@ -266,6 +267,7 @@ private class NativeMapSurfaceRenderer(
             // A new EGL context creates a fresh native camera. Restore the last
             // requested view before the first frame is drawn.
             NativeBridge.nativeSetCamera(nativeHandle, desiredZoom, desiredPanX, desiredPanY)
+            NativeBridge.nativeSetSelectedProvince(nativeHandle, selectedProvinceId)
             panLimitZoom = -1.0F
             refreshPanLimits(desiredZoom)
         }
@@ -304,6 +306,7 @@ private class NativeMapSurfaceRenderer(
         else -1
     }
     fun setSelectedProvince(provinceId: Int) {
+        selectedProvinceId = provinceId
         if (nativeHandle != 0L) {
             NativeBridge.nativeSetSelectedProvince(nativeHandle, provinceId)
         }
