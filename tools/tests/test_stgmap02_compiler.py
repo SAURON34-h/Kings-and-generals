@@ -58,6 +58,15 @@ class STGMAP02CompilerTests(unittest.TestCase):
         ps,ts=self.source([feature(0,concave)])
         files,_=build_package(ps,ts,4,4)
         self.assertIn("chunks/l0/0_0.stgc",files)
+    def test_polygon_holes_are_rejected(self):
+        outer=sq(0,0,4,4)
+        inner=sq(1,1,2,2)
+        with self.assertRaisesRegex(CompileError,"holes unsupported"):
+            self.source([{
+                "type":"Feature",
+                "properties":{"province_id":0,"terrain_id":1},
+                "geometry":{"type":"Polygon","coordinates":[outer,inner]},
+            }])
     def test_missing_terrain_rejected(self):
         self.geo.write_text(json.dumps({"type":"FeatureCollection","features":[feature(0,sq(0,0,1,1),7)]}))
         with self.assertRaisesRegex(CompileError,"missing terrain"):
