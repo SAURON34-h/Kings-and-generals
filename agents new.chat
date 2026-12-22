@@ -426,3 +426,10 @@ Branch: `feature/android-stgmap02-runtime-foundation`.
 - Native CI `51134641025` passed (12/12 CTest, 57 Python tests). Android build `51134641257` passed and uploaded 1,524,782-byte debug APK (expires 5 Jan 2027).
 - Selection ID is now saved/restored across Activity recreation; verify portrait-to-landscape persistence on handset.
 - User must inspect the new map geometry and report visual quality/performance before the stress test is considered handset-validated.
+
+
+## 22 December 2026 — Black chunk rectangles and Phase A audit
+
+- User handset screenshot showed hard rectangular black holes over the organic map. They are not intentional. The previous renderer discarded an entire chunk if any one province fragment failed mesh validation/triangulation. The renderer is being changed to build each fragment transactionally and skip only a failing fragment, preserving other provinces in that chunk. If holes remain, inspect remaining fragment-level triangulation failures and GPU upload-budget pressure.
+- ROADMAP Phase A was audited against current branch implementation. Completed non-real-world code work is checked; partial work is marked [~] with explicit limitations. Real-world geography/licensing/projection/production-map tasks and physical-device profiling remain unchecked.
+- Genuine geometric LOD, exhaustive cross-chunk/cross-LOD tests, fuzzing, labels/map modes, and target-device performance remain outstanding.

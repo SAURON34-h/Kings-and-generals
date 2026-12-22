@@ -187,26 +187,51 @@ struct IndexedMapPoint { strategos::map::MapPoint point; std::uint32_t index; };
  const strategos::map::StgMap02Manifest&manifest,strategos::map::MapRenderMesh&destination) {
  struct RingMesh{std::vector<IndexedMapPoint> points;bool hole=false;};
  strategos::map::MapRenderMesh mesh;constexpr float scale=1.0F/255.0F;
+ std::size_t accepted_fragments=0;
  for(const auto&fragment:chunk.fragments){
+  // Build each province transactionally: one bad fragment must not blank its chunk.
+  const auto vertex_mark=mesh.fill_vertices.size(),fill_mark=mesh.fill_indices.size(),boundary_mark=mesh.boundary_indices.size();
+  const auto rollback=[&](){mesh.fill_vertices.resize(vertex_mark);mesh.fill_indices.resize(fill_mark);mesh.boundary_indices.resize(boundary_mark);};
   const auto terrain=std::find_if(manifest.terrains.begin(),manifest.terrains.end(),[&](const auto&t){return t.id==fragment.terrain_id;});
-  if(terrain==manifest.terrains.end()||fragment.ring_count==0||static_cast<std::uint64_t>(fragment.first_ring)+fragment.ring_count>chunk.rings.size())return false;
-  std::vector<RingMesh> rings;rings.reserve(fragment.ring_count);
-  for(std::uint32_t ro=0;ro<fragment.ring_count;++ro){const auto&r=chunk.rings[fragment.first_ring+ro];
-   if(r.vertex_count<3||r.flags>1||static_cast<std::uint64_t>(r.first_vertex)+r.vertex_count>chunk.vertices.size()||mesh.fill_vertices.size()>std::numeric_limits<std::uint32_t>::max()-r.vertex_count)return false;
+  if(terrain==manifest.terrains.end()||fragment.ring_count==0||
+     static_cast<std::uint64_t>(fragment.first_ring)+fragment.ring_count>chunk.rings.size())continue;
+  std::vector<RingMesh> rings;rings.reserve(fragment.ring_count);bool valid=true;
+  for(std::uint32_t ro=0;ro<fragment.ring_count&&valid;++ro){
+   const auto&r=chunk.rings[fragment.first_ring+ro];
+   if(r.vertex_count<3||r.flags>1||static_cast<std::uint64_t>(r.first_vertex)+r.vertex_count>chunk.vertices.size()||
+      mesh.fill_vertices.size()>std::numeric_limits<std::uint32_t>::max()-r.vertex_count){valid=false;break;}
    RingMesh item;item.hole=r.flags==1;const auto base=static_cast<std::uint32_t>(mesh.fill_vertices.size());item.points.reserve(r.vertex_count);
-   for(std::uint32_t vi=0;vi<r.vertex_count;++vi){const auto&p=chunk.vertices[r.first_vertex+vi];if(!std::isfinite(p.x)||!std::isfinite(p.y))return false;item.points.push_back({{p.x,p.y},base+vi});
-    mesh.fill_vertices.push_back({p.x,p.y,static_cast<float>(terrain->elevation),static_cast<float>((terrain->rgba>>24U)&255U)*scale,static_cast<float>((terrain->rgba>>16U)&255U)*scale,static_cast<float>((terrain->rgba>>8U)&255U)*scale,static_cast<float>(terrain->rgba&255U)*scale});}
-   for(std::uint32_t vi=0;vi<r.vertex_count;++vi){const auto&a=chunk.vertices[r.first_vertex+vi];const auto&b=chunk.vertices[r.first_vertex+(vi+1U)%r.vertex_count];if(IsChunkPartitionEdge(chunk,a,b))continue;mesh.boundary_indices.push_back(base+vi);mesh.boundary_indices.push_back(base+(vi+1U)%r.vertex_count);}
+   for(std::uint32_t vi=0;vi<r.vertex_count;++vi){
+    const auto&p=chunk.vertices[r.first_vertex+vi];if(!std::isfinite(p.x)||!std::isfinite(p.y)){valid=false;break;}
+    item.points.push_back({{p.x,p.y},base+vi});
+    mesh.fill_vertices.push_back({p.x,p.y,static_cast<float>(terrain->elevation),
+     static_cast<float>((terrain->rgba>>24U)&255U)*scale,static_cast<float>((terrain->rgba>>16U)&255U)*scale,
+     static_cast<float>((terrain->rgba>>8U)&255U)*scale,static_cast<float>(terrain->rgba&255U)*scale});
+   }
+   if(!valid)break;
+   for(std::uint32_t vi=0;vi<r.vertex_count;++vi){
+    const auto&a=chunk.vertices[r.first_vertex+vi];const auto&b=chunk.vertices[r.first_vertex+(vi+1U)%r.vertex_count];
+    if(IsChunkPartitionEdge(chunk,a,b))continue;
+    mesh.boundary_indices.push_back(base+vi);mesh.boundary_indices.push_back(base+(vi+1U)%r.vertex_count);
+   }
    rings.push_back(std::move(item));
   }
+  if(!valid){rollback();continue;}
   std::vector<bool> assigned(rings.size(),false);
-  for(std::size_t oi=0;oi<rings.size();++oi){if(rings[oi].hole)continue;std::vector<std::vector<IndexedMapPoint>> holes;
-   for(std::size_t hi=0;hi<rings.size();++hi)if(rings[hi].hole&&!assigned[hi]&&PointInRing(rings[hi].points.front().point,rings[oi].points)){holes.push_back(rings[hi].points);assigned[hi]=true;}
-   if(!TriangulateStgMap02Polygon(rings[oi].points,std::move(holes),mesh.fill_indices))return false;
+  for(std::size_t oi=0;oi<rings.size()&&valid;++oi){
+   if(rings[oi].hole)continue;std::vector<std::vector<IndexedMapPoint>> holes;
+   for(std::size_t hi=0;hi<rings.size();++hi)
+    if(rings[hi].hole&&!assigned[hi]&&PointInRing(rings[hi].points.front().point,rings[oi].points)){
+     holes.push_back(rings[hi].points);assigned[hi]=true;
+    }
+   if(!TriangulateStgMap02Polygon(rings[oi].points,std::move(holes),mesh.fill_indices))valid=false;
   }
-  for(std::size_t i=0;i<rings.size();++i)if(rings[i].hole&&!assigned[i])return false;
+  for(std::size_t i=0;i<rings.size();++i)if(rings[i].hole&&!assigned[i])valid=false;
+  if(!valid){rollback();continue;}
+  ++accepted_fragments;
  }
- if(mesh.fill_vertices.empty()||mesh.fill_indices.empty())return false;destination=std::move(mesh);return true;
+ if(accepted_fragments==0||mesh.fill_vertices.empty()||mesh.fill_indices.empty())return false;
+ destination=std::move(mesh);return true;
 }
 
 }  // namespace
