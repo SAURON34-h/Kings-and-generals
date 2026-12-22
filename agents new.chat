@@ -322,3 +322,11 @@ Branch: `feature/android-stgmap02-runtime-foundation`.
 - Taps distinguish an undecoded visible chunk (-2) from no province (-1). The latest tap is retried after the bounded worker queue finishes loading visible chunks.
 - The Android build now uses the 200-province organic test map, not the old regular-grid 180/7,000 fixtures.
 - Polygon holes and physical 2 GB handset profiling remain outstanding; do not claim either complete.
+
+
+## STGMAP02 polygon-hole implementation candidate
+
+- STGMAP02 compiler now accepts contained GeoJSON holes and serializes ring flag bit 0. Outer/hole winding is normalized.
+- STGCHK02 reader validates the new ring flag and outer-first fragment rule.
+- Runtime mesh builder bridges hole rings to their outer ring before ear clipping; boundary strokes retain hole outlines.
+- CI and a rendered donut fixture are required before declaring complete. Concave cross-chunk clipping remains restricted.

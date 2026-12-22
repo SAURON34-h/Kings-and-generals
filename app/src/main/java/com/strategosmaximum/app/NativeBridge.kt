@@ -5,7 +5,6 @@ internal object NativeBridge {
     external fun engineVersion(): String
     external fun nativeCreate(mapData: ByteArray): Long
     external fun nativeCreateStgMap02Index(manifestData: ByteArray): Long
-    external fun nativeCreateStgMap02Renderer(indexHandle: Long): Long
     external fun nativeSelectVisibleChunks(
         handle: Long, viewportAspect: Float, zoom: Float,
         panX: Float, panY: Float, lod: Int

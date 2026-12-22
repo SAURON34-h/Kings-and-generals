@@ -24,7 +24,6 @@ public:
     NativeMapRenderer& operator=(const NativeMapRenderer&) = delete;
 
     [[nodiscard]] bool Initialize(strategos::map::MapDataset dataset, const strategos::map::MapRenderMesh& mesh);
-    [[nodiscard]] bool InitializeStgMap02(const strategos::map::StgMap02Manifest& manifest);
     void Resize(std::int32_t width, std::int32_t height) noexcept;
     void SetCamera(float zoom, float pan_x, float pan_y) noexcept;
     void SetSelectedProvince(std::int32_t province_id) noexcept;

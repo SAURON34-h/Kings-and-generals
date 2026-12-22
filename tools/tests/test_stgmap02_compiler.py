@@ -111,15 +111,19 @@ class STGMAP02CompilerTests(unittest.TestCase):
         ps,ts=self.source([feature(0,concave)])
         files,_=build_package(ps,ts,4,4)
         self.assertIn("chunks/l0/0_0.stgc",files)
-    def test_polygon_holes_are_rejected(self):
-        outer=sq(0,0,4,4)
-        inner=sq(1,1,2,2)
-        with self.assertRaisesRegex(CompileError,"holes unsupported"):
-            self.source([{
-                "type":"Feature",
-                "properties":{"province_id":0,"terrain_id":1},
-                "geometry":{"type":"Polygon","coordinates":[outer,inner]},
-            }])
+    def test_polygon_hole_is_preserved_as_ring_flag(self):
+        outer=sq(0,0,4,4);inner=sq(1,1,2,2)
+        provinces,terrains=self.source([{"type":"Feature","properties":{"province_id":0,"terrain_id":1},"geometry":{"type":"Polygon","coordinates":[outer,inner]}}])
+        self.assertEqual(provinces[0].ring_holes,(False,True))
+        files,_=build_package(provinces,terrains,8,8)
+        chunk=next(data for path,data in files.items() if path.endswith(".stgc") and "/l0/" in path)
+        header=CHUNK_HEADER.unpack_from(chunk);start=CHUNK_HEADER.size+header[10]*20
+        flags=[struct.unpack_from("<I",chunk,start+i*12+8)[0] for i in range(header[11])]
+        self.assertEqual(flags,[0,1])
+
+    def test_hole_must_be_strictly_inside_outer_ring(self):
+        with self.assertRaisesRegex(CompileError,"strictly contained"):
+            self.source([{"type":"Feature","properties":{"province_id":0,"terrain_id":1},"geometry":{"type":"Polygon","coordinates":[sq(0,0,4,4),sq(3,3,5,5)]}}])
     def test_missing_terrain_rejected(self):
         self.geo.write_text(json.dumps({"type":"FeatureCollection","features":[feature(0,sq(0,0,1,1),7)]}))
         with self.assertRaisesRegex(CompileError,"missing terrain"):

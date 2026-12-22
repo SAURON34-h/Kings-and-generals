@@ -134,110 +134,79 @@ constexpr float kChunkEpsilon = 1.0e-6F;
     return inside;
 }
 
-[[nodiscard]] bool TriangulateStgMap02Ring(
-    const std::span<const strategos::map::MapPoint> points,
-    const std::uint32_t base_index,
-    std::vector<std::uint32_t>& indices) {
-    if (points.size() < 3U ||
-        points.size() > std::numeric_limits<std::uint32_t>::max() - base_index) {
-        return false;
-    }
-    const float area = ChunkSignedArea(points);
-    if (std::abs(area) <= kChunkEpsilon) return false;
-    const float orientation = area > 0.0F ? 1.0F : -1.0F;
-    std::vector<std::uint32_t> polygon(points.size());
-    std::iota(polygon.begin(), polygon.end(), 0U);
-    std::size_t remaining = polygon.size();
-    while (remaining > 3U) {
-        bool ear_found = false;
-        for (std::size_t i = 0; i < remaining; ++i) {
-            const auto previous = polygon[(i + remaining - 1U) % remaining];
-            const auto current = polygon[i];
-            const auto next = polygon[(i + 1U) % remaining];
-            const auto& a = points[previous];
-            const auto& b = points[current];
-            const auto& c = points[next];
-            if (ChunkCross(a, b, c) * orientation <= kChunkEpsilon) continue;
-            bool contains_vertex = false;
-            for (std::size_t j = 0; j < remaining; ++j) {
-                const auto candidate = polygon[j];
-                if (candidate == previous || candidate == current || candidate == next) continue;
-                if (ChunkPointInTriangle(points[candidate], a, b, c, orientation)) {
-                    contains_vertex = true;
-                    break;
-                }
-            }
-            if (contains_vertex) continue;
-            indices.push_back(base_index + previous);
-            indices.push_back(base_index + current);
-            indices.push_back(base_index + next);
-            polygon.erase(polygon.begin() + static_cast<std::ptrdiff_t>(i));
-            --remaining;
-            ear_found = true;
-            break;
-        }
-        if (!ear_found) return false;
-    }
-    indices.push_back(base_index + polygon[0]);
-    indices.push_back(base_index + polygon[1]);
-    indices.push_back(base_index + polygon[2]);
-    return true;
+struct IndexedMapPoint { strategos::map::MapPoint point; std::uint32_t index; };
+[[nodiscard]] float RingArea(const std::vector<IndexedMapPoint>& ring) {
+ float area=0;for(std::size_t i=0;i<ring.size();++i){const auto&a=ring[i].point;const auto&b=ring[(i+1)%ring.size()].point;area+=a.x*b.y-b.x*a.y;}return area*.5F;
+}
+[[nodiscard]] bool PointInRing(const strategos::map::MapPoint&p,const std::vector<IndexedMapPoint>&r) {
+ bool in=false;for(std::size_t i=0,j=r.size()-1;i<r.size();j=i++){const auto&a=r[i].point;const auto&b=r[j].point;if(((a.y>p.y)!=(b.y>p.y))&&p.x<(b.x-a.x)*(p.y-a.y)/(b.y-a.y)+a.x)in=!in;}return in;
+}
+[[nodiscard]] bool SamePoint(const strategos::map::MapPoint&a,const strategos::map::MapPoint&b) {
+ return std::abs(a.x-b.x)<=kChunkEpsilon&&std::abs(a.y-b.y)<=kChunkEpsilon;
+}
+[[nodiscard]] bool SegmentsCross(const strategos::map::MapPoint&a,const strategos::map::MapPoint&b,const strategos::map::MapPoint&c,const strategos::map::MapPoint&d) {
+ const float x=ChunkCross(a,b,c),y=ChunkCross(a,b,d),z=ChunkCross(c,d,a),w=ChunkCross(c,d,b);
+ return ((x>kChunkEpsilon&&y< -kChunkEpsilon)||(x< -kChunkEpsilon&&y>kChunkEpsilon))&&((z>kChunkEpsilon&&w< -kChunkEpsilon)||(z< -kChunkEpsilon&&w>kChunkEpsilon));
+}
+[[nodiscard]] bool BridgeHole(std::vector<IndexedMapPoint>&poly,const std::vector<IndexedMapPoint>&hole,
+ const std::vector<IndexedMapPoint>&outer,const std::vector<std::vector<IndexedMapPoint>>&all_holes) {
+ if(hole.size()<3||poly.size()<3)return false;
+ std::size_t hi=0;for(std::size_t i=1;i<hole.size();++i)if(hole[i].point.x>hole[hi].point.x||(hole[i].point.x==hole[hi].point.x&&hole[i].point.y<hole[hi].point.y))hi=i;
+ const auto H=hole[hi].point;std::size_t best=poly.size();float best_d=std::numeric_limits<float>::max();
+ for(std::size_t oi=0;oi<poly.size();++oi){const auto O=poly[oi].point;if(SamePoint(H,O))continue;bool blocked=false;
+  for(std::size_t e=0;e<poly.size();++e){const auto A=poly[e].point,B=poly[(e+1)%poly.size()].point;if(SamePoint(A,O)||SamePoint(B,O))continue;if(SegmentsCross(H,O,A,B)){blocked=true;break;}}
+  if(blocked)continue;
+  for(const auto&r:all_holes){for(std::size_t e=0;e<r.size();++e){const auto A=r[e].point,B=r[(e+1)%r.size()].point;if(SamePoint(A,H)||SamePoint(B,H))continue;if(SegmentsCross(H,O,A,B)){blocked=true;break;}}if(blocked)break;}
+  if(blocked)continue;strategos::map::MapPoint mid{(H.x+O.x)*.5F,(H.y+O.y)*.5F};if(!PointInRing(mid,outer))continue;
+  bool in_hole=false;for(const auto&r:all_holes)if(PointInRing(mid,r)){in_hole=true;break;}if(in_hole)continue;
+  const float dx=H.x-O.x,dy=H.y-O.y,d=dx*dx+dy*dy;if(d<best_d){best_d=d;best=oi;}
+ }
+ if(best==poly.size())return false;
+ std::vector<IndexedMapPoint> merged;merged.reserve(poly.size()+hole.size()+2);
+ merged.insert(merged.end(),poly.begin(),poly.begin()+static_cast<std::ptrdiff_t>(best+1));
+ merged.push_back(hole[hi]);for(std::size_t k=1;k<hole.size();++k)merged.push_back(hole[(hi+k)%hole.size()]);
+ merged.push_back(hole[hi]);merged.push_back(poly[best]);
+ merged.insert(merged.end(),poly.begin()+static_cast<std::ptrdiff_t>(best+1),poly.end());poly=std::move(merged);return true;
+}
+[[nodiscard]] bool StrictTrianglePoint(const strategos::map::MapPoint&p,const strategos::map::MapPoint&a,const strategos::map::MapPoint&b,const strategos::map::MapPoint&c) {
+ return ChunkCross(a,b,p)>kChunkEpsilon&&ChunkCross(b,c,p)>kChunkEpsilon&&ChunkCross(c,a,p)>kChunkEpsilon;
+}
+[[nodiscard]] bool TriangulateStgMap02Polygon(std::vector<IndexedMapPoint> outer,std::vector<std::vector<IndexedMapPoint>> holes,std::vector<std::uint32_t>&out) {
+ if(outer.size()<3)return false;if(RingArea(outer)<0)std::reverse(outer.begin(),outer.end());for(auto&h:holes)if(RingArea(h)>0)std::reverse(h.begin(),h.end());
+ auto poly=outer;for(const auto&h:holes)if(!BridgeHole(poly,h,outer,holes))return false;
+ std::size_t n=poly.size();unsigned stalled=0;
+ while(n>3){bool ear=false;for(std::size_t i=0;i<n;++i){const auto p=(i+n-1)%n,q=(i+1)%n;const auto&a=poly[p].point;const auto&b=poly[i].point;const auto&c=poly[q].point;if(ChunkCross(a,b,c)<=kChunkEpsilon)continue;
+  bool contains=false;for(std::size_t j=0;j<n;++j){if(j==p||j==i||j==q)continue;const auto&v=poly[j].point;if(SamePoint(v,a)||SamePoint(v,b)||SamePoint(v,c))continue;if(StrictTrianglePoint(v,a,b,c)){contains=true;break;}}if(contains)continue;
+  out.insert(out.end(),{poly[p].index,poly[i].index,poly[q].index});poly.erase(poly.begin()+static_cast<std::ptrdiff_t>(i));--n;ear=true;stalled=0;break;}
+  if(!ear){bool removed=false;for(std::size_t i=0;i<n;++i){const auto p=(i+n-1)%n,q=(i+1)%n;if(std::abs(ChunkCross(poly[p].point,poly[i].point,poly[q].point))<=kChunkEpsilon){poly.erase(poly.begin()+static_cast<std::ptrdiff_t>(i));--n;removed=true;break;}}if(!removed||++stalled>2)return false;}
+ }
+ if(n!=3||ChunkCross(poly[0].point,poly[1].point,poly[2].point)<=kChunkEpsilon)return false;out.insert(out.end(),{poly[0].index,poly[1].index,poly[2].index});return true;
 }
 
-[[nodiscard]] bool BuildStgMap02ChunkMesh(
-    const strategos::map::StgMap02ChunkData& chunk,
-    const strategos::map::StgMap02Manifest& manifest,
-    strategos::map::MapRenderMesh& destination) {
-    strategos::map::MapRenderMesh mesh;
-    constexpr float kByteScale = 1.0F / 255.0F;
-    for (const auto& fragment : chunk.fragments) {
-        const auto terrain = std::find_if(
-            manifest.terrains.begin(), manifest.terrains.end(),
-            [&fragment](const auto& value) { return value.id == fragment.terrain_id; });
-        if (terrain == manifest.terrains.end() || fragment.ring_count == 0U ||
-            static_cast<std::uint64_t>(fragment.first_ring) + fragment.ring_count >
-                chunk.rings.size()) {
-            return false;
-        }
-        for (std::uint32_t ring_offset = 0; ring_offset < fragment.ring_count; ++ring_offset) {
-            const auto& ring = chunk.rings[fragment.first_ring + ring_offset];
-            if (ring.vertex_count < 3U ||
-                static_cast<std::uint64_t>(ring.first_vertex) + ring.vertex_count >
-                    chunk.vertices.size() ||
-                mesh.fill_vertices.size() >
-                    std::numeric_limits<std::uint32_t>::max() - ring.vertex_count) {
-                return false;
-            }
-            std::vector<strategos::map::MapPoint> points;
-            points.reserve(ring.vertex_count);
-            const auto base_index = static_cast<std::uint32_t>(mesh.fill_vertices.size());
-            for (std::uint32_t vertex_offset = 0; vertex_offset < ring.vertex_count;
-                 ++vertex_offset) {
-                const auto& point = chunk.vertices[ring.first_vertex + vertex_offset];
-                if (!std::isfinite(point.x) || !std::isfinite(point.y)) return false;
-                points.push_back({point.x, point.y});
-                mesh.fill_vertices.push_back({
-                    point.x, point.y, static_cast<float>(terrain->elevation),
-                    static_cast<float>((terrain->rgba >> 24U) & 0xFFU) * kByteScale,
-                    static_cast<float>((terrain->rgba >> 16U) & 0xFFU) * kByteScale,
-                    static_cast<float>((terrain->rgba >> 8U) & 0xFFU) * kByteScale,
-                    static_cast<float>(terrain->rgba & 0xFFU) * kByteScale
-                });
-            }
-            if (!TriangulateStgMap02Ring(points, base_index, mesh.fill_indices)) return false;
-            for (std::uint32_t i = 0; i < ring.vertex_count; ++i) {
-                const auto& a=chunk.vertices[ring.first_vertex+i];
-                const auto& b=chunk.vertices[ring.first_vertex+(i+1U)%ring.vertex_count];
-                // Chunk-clipping edges are implementation boundaries, not province borders.
-                if(IsChunkPartitionEdge(chunk,a,b)) continue;
-                mesh.boundary_indices.push_back(base_index + i);
-                mesh.boundary_indices.push_back(base_index + (i + 1U) % ring.vertex_count);
-            }
-        }
-    }
-    if (mesh.fill_vertices.empty() || mesh.fill_indices.empty()) return false;
-    destination = std::move(mesh);
-    return true;
+[[nodiscard]] bool BuildStgMap02ChunkMesh(const strategos::map::StgMap02ChunkData&chunk,
+ const strategos::map::StgMap02Manifest&manifest,strategos::map::MapRenderMesh&destination) {
+ struct RingMesh{std::vector<IndexedMapPoint> points;bool hole=false;};
+ strategos::map::MapRenderMesh mesh;constexpr float scale=1.0F/255.0F;
+ for(const auto&fragment:chunk.fragments){
+  const auto terrain=std::find_if(manifest.terrains.begin(),manifest.terrains.end(),[&](const auto&t){return t.id==fragment.terrain_id;});
+  if(terrain==manifest.terrains.end()||fragment.ring_count==0||static_cast<std::uint64_t>(fragment.first_ring)+fragment.ring_count>chunk.rings.size())return false;
+  std::vector<RingMesh> rings;rings.reserve(fragment.ring_count);
+  for(std::uint32_t ro=0;ro<fragment.ring_count;++ro){const auto&r=chunk.rings[fragment.first_ring+ro];
+   if(r.vertex_count<3||r.flags>1||static_cast<std::uint64_t>(r.first_vertex)+r.vertex_count>chunk.vertices.size()||mesh.fill_vertices.size()>std::numeric_limits<std::uint32_t>::max()-r.vertex_count)return false;
+   RingMesh item;item.hole=r.flags==1;const auto base=static_cast<std::uint32_t>(mesh.fill_vertices.size());item.points.reserve(r.vertex_count);
+   for(std::uint32_t vi=0;vi<r.vertex_count;++vi){const auto&p=chunk.vertices[r.first_vertex+vi];if(!std::isfinite(p.x)||!std::isfinite(p.y))return false;item.points.push_back({{p.x,p.y},base+vi});
+    mesh.fill_vertices.push_back({p.x,p.y,static_cast<float>(terrain->elevation),static_cast<float>((terrain->rgba>>24U)&255U)*scale,static_cast<float>((terrain->rgba>>16U)&255U)*scale,static_cast<float>((terrain->rgba>>8U)&255U)*scale,static_cast<float>(terrain->rgba&255U)*scale});}
+   for(std::uint32_t vi=0;vi<r.vertex_count;++vi){const auto&a=chunk.vertices[r.first_vertex+vi];const auto&b=chunk.vertices[r.first_vertex+(vi+1U)%r.vertex_count];if(IsChunkPartitionEdge(chunk,a,b))continue;mesh.boundary_indices.push_back(base+vi);mesh.boundary_indices.push_back(base+(vi+1U)%r.vertex_count);}
+   rings.push_back(std::move(item));
+  }
+  std::vector<bool> assigned(rings.size(),false);
+  for(std::size_t oi=0;oi<rings.size();++oi){if(rings[oi].hole)continue;std::vector<std::vector<IndexedMapPoint>> holes;
+   for(std::size_t hi=0;hi<rings.size();++hi)if(rings[hi].hole&&!assigned[hi]&&PointInRing(rings[hi].points.front().point,rings[oi].points)){holes.push_back(rings[hi].points);assigned[hi]=true;}
+   if(!TriangulateStgMap02Polygon(rings[oi].points,std::move(holes),mesh.fill_indices))return false;
+  }
+  for(std::size_t i=0;i<rings.size();++i)if(rings[i].hole&&!assigned[i])return false;
+ }
+ if(mesh.fill_vertices.empty()||mesh.fill_indices.empty())return false;destination=std::move(mesh);return true;
 }
 
 }  // namespace

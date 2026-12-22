@@ -171,15 +171,6 @@ Java_com_strategosmaximum_app_NativeBridge_nativeCreateStgMap02Index(
     return reinterpret_cast<jlong>(runtime.release());
 }
 
-extern "C" JNIEXPORT jlong JNICALL
-Java_com_strategosmaximum_app_NativeBridge_nativeCreateStgMap02Renderer(JNIEnv*,jobject,jlong index_handle) {
-    auto* runtime=reinterpret_cast<StgMap02RuntimeIndex*>(index_handle);
-    if(runtime==nullptr)return 0;
-    auto renderer=std::make_unique<strategos::android::NativeMapRenderer>();
-    if(!renderer->InitializeStgMap02(runtime->manifest))return 0;
-    return reinterpret_cast<jlong>(renderer.release());
-}
-
 extern "C" JNIEXPORT jintArray JNICALL
 Java_com_strategosmaximum_app_NativeBridge_nativeSelectVisibleChunks(
     JNIEnv* env, jobject, jlong handle, jfloat viewport_aspect,

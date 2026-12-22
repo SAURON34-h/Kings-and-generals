@@ -88,9 +88,18 @@ bool ValidChunk() {
     return Check(result.ok(), "valid chunk loads") &&
            Check(chunk.fragments.size() == 1, "fragment parsed") &&
            Check(chunk.rings.size() == 1, "ring parsed") &&
+           Check(chunk.rings[0].flags == 0, "outer ring flag parsed") &&
            Check(chunk.vertices.size() == 4, "vertices parsed") &&
            Check(chunk.vertices[2].x == 1.0F && chunk.vertices[2].y == 1.0F,
                  "vertex coordinates retained");
+}
+
+bool RejectsHoleAsFirstRing() {
+    auto bytes=Fixture();bytes[76]=std::byte{1};
+    auto manifest=ManifestFor(bytes);manifest.chunks[0].crc32=Crc32(bytes);
+    StgMap02ChunkData chunk;
+    return Check(StgMap02ChunkReader::Read(bytes,manifest,0,chunk).code==
+        StgMap02ChunkCode::kInvalidRing,"fragment must begin with an outer ring");
 }
 
 bool RejectsChecksumAndManifestMismatch() {
@@ -142,7 +151,7 @@ bool FailedReadPreservesDestination() {
 }  // namespace
 
 int main() {
-    if (!ValidChunk() || !RejectsChecksumAndManifestMismatch() ||
+    if (!ValidChunk() || !RejectsHoleAsFirstRing() || !RejectsChecksumAndManifestMismatch() ||
         !RejectsMalformedRecords() || !FailedReadPreservesDestination())
         return EXIT_FAILURE;
     std::cout << "STGCHK02 chunk reader tests passed.\n";
