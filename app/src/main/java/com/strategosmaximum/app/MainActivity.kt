@@ -29,7 +29,7 @@ class MainActivity : Activity() {
 
     private companion object {
         const val MAX_CAMERA_ZOOM = 8.0F
-        const val MAX_PAN_STEP_PER_EVENT = 0.08F
+        const val MIN_PAN_TRAVEL_CLIP = 0.12F
         const val FIT_ZOOM_EPSILON = 0.01F
         const val STATE_CAMERA_ZOOM = "strategos.camera.zoom"
         const val STATE_CAMERA_PAN_X = "strategos.camera.pan_x"
@@ -108,18 +108,15 @@ class MainActivity : Activity() {
                                 mapSurface.width > 0 && mapSurface.height > 0) {
                                 val panLimitX = mapRenderer.panLimitX
                                 val panLimitY = mapRenderer.panLimitY
-                                // Allow panning as soon as any part of the map is
-                                // outside the viewport. Cap each event's normalized
-                                // step so tiny near-fit limits do not create a jump.
-                                if (panLimitX > 1.0e-6F) {
-                                    val stepX = (dx * 2.0F / mapSurface.width / panLimitX)
-                                        .coerceIn(-MAX_PAN_STEP_PER_EVENT, MAX_PAN_STEP_PER_EVENT)
-                                    cameraPanX = (cameraPanX + stepX).coerceIn(-1.0F, 1.0F)
+                                // Ignore negligible overflow near the fit threshold, but
+                                // preserve the full drag delta once there is real travel.
+                                if (panLimitX >= MIN_PAN_TRAVEL_CLIP) {
+                                    cameraPanX = (cameraPanX + dx * 2.0F /
+                                        mapSurface.width / panLimitX).coerceIn(-1.0F, 1.0F)
                                 }
-                                if (panLimitY > 1.0e-6F) {
-                                    val stepY = (-dy * 2.0F / mapSurface.height / panLimitY)
-                                        .coerceIn(-MAX_PAN_STEP_PER_EVENT, MAX_PAN_STEP_PER_EVENT)
-                                    cameraPanY = (cameraPanY + stepY).coerceIn(-1.0F, 1.0F)
+                                if (panLimitY >= MIN_PAN_TRAVEL_CLIP) {
+                                    cameraPanY = (cameraPanY - dy * 2.0F /
+                                        mapSurface.height / panLimitY).coerceIn(-1.0F, 1.0F)
                                 }
                                 updateCamera()
                             }
