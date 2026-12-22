@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <limits>
 #include <numeric>
+#include <utility>
 #include <vector>
 
 namespace strategos::map {
@@ -152,9 +153,10 @@ MeshBuildResult MapMeshBuilder::Build(
 
         for (const PolygonRing& ring : dataset.Rings(province_id)) {
             const std::span<const MapPoint> points = dataset.Vertices(ring);
-            if (points.size() < 3 ||
-                mesh.fill_vertices.size() >
-                    std::numeric_limits<std::uint32_t>::max() - points.size()) {
+            constexpr std::size_t kMaxVertexCount =
+                std::numeric_limits<std::uint32_t>::max();
+            if (points.size() < 3 || points.size() > kMaxVertexCount ||
+                mesh.fill_vertices.size() > kMaxVertexCount - points.size()) {
                 return {MeshBuildCode::kIndexLimitExceeded, province_id};
             }
 
