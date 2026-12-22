@@ -281,7 +281,9 @@ void AppendFloat(std::vector<std::byte>& bytes, const float value) {
     if (!Expect(mesh.fill_vertices.size() == 5, "mesh should retain five vertices")) return false;
     if (!Expect(mesh.fill_indices.size() == 9, "five-vertex polygon should make three triangles")) return false;
     return Expect(mesh.boundary_indices.size() == 10,
-                  "five polygon edges should produce ten boundary indices");
+                  "five polygon edges should produce ten boundary indices") &&
+           Expect(mesh.fill_vertices[0].y == 0.0F && mesh.fill_vertices[2].y == 2.0F,
+                  "mesh construction must preserve geographic northward Y coordinates");
 }
 
 
