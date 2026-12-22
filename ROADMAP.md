@@ -2,7 +2,7 @@
 
 **Status date:** 22 December 2026  
 **Repository:** [SAURON34-h/Kings-and-generals](https://github.com/SAURON34-h/Kings-and-generals)  
-**Current branch:** `fix/map-camera-orientation-loader-v0.7.0` (PR pending verification)  
+**Current branch:** `main` (v0.8.0 merged)  
 **Current checkpoint:** Native Android shell and STGMAP01 pipeline are verified in CI. An offline STGMAP02 compiler and initial tests exist, but STGMAP02 is not yet read by the Android runtime. Era-specific map identity and lineage are now architectural requirements.
 
 This roadmap describes the intended path from the current foundation to a polished, release-ready Android grand-strategy game engine and a playable game built on it. It is a dependency-aware plan, not a promise of dates. A phase is not complete just because code exists: its acceptance criteria and tests must pass.
