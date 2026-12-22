@@ -92,7 +92,7 @@ class MapCompilerTests(unittest.TestCase):
     def test_slanted_shared_border_tolerates_rounding(self):
         provinces = [
             Province(0, 0, 1, 0, (((0, 0), (10, 10), (0, 10)),)),
-            Province(1, 0, 1, 0, (((10, 10.000001), (10, 0), (0, 0)),)),
+            Province(1, 0, 1, 0, (((10, 9.999999), (10, 0), (0, 0)),)),
         ]
         data = compile_map(provinces, self.terrains)
         first = PROVINCE.unpack_from(data, HEADER.size)
