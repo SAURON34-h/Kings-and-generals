@@ -175,3 +175,16 @@ Read `docs/era-map-identity.md`.
 - CI should record counts, package/chunk bytes and read elapsed time. Do not present CI elapsed time as handset performance; process peak RSS is not measured by this test.
 - STGMAP02 is not connected to Android runtime. STGMAP01 remains the displayed map path. Camera-driven streaming, bounded CPU/GPU caches, real geometric LOD, province picking and physical 2 GB device profiling remain future work.
 - Every implementation commit must update both this handoff and ROADMAP.md.
+
+
+## Current checkpoint — 22 December 2026, after PR #17
+
+- PR #17 "Integrate STGMAP02 packages and add 7,000-province stress fixture" was squash-merged to `main` as `c89cdf8bd4948a1507789cc17f21d3da4000554a`.
+- Native CI run `51070664685`: SUCCESS. Native build, CTest, map compiler tests and graph benchmark all passed.
+- Android debug CI run `51070664678`: SUCCESS. Debug APK build and artifact upload passed. Artifact: `strategos-maximum-debug-apk`, 1,090,824 bytes, expires 5 January 2027.
+- Added compiler-generated STGMAP02 package integration across manifest, topology and all chunks, plus corruption/truncation rejection. Added deterministic 7,000-province synthetic grid stress fixture. It is test data, not real geography or a handset benchmark.
+- Current work branch: `feature/stgmap02-bounded-chunk-cache`.
+- Current candidate adds a thread-safe decoded CPU chunk cache with a hard payload budget, shared-pointer leases to protect in-use chunks, and deterministic LRU eviction of unleased chunks. Cache accounting covers vector capacities only, not process RSS, allocator overhead or GPU memory.
+- Native tests cover LRU eviction, lease-protected entries, oversized chunks and clear behaviour. Verification is pending; do not merge until native and Android CI pass.
+- This cache is not yet connected to camera visibility, asynchronous Android asset loading, GL uploads or LOD. Android still displays STGMAP01.
+- Every implementation commit must update both this handoff and ROADMAP.md.

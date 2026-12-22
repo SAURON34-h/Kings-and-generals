@@ -2,8 +2,8 @@
 
 **Status date:** 22 December 2026  
 **Repository:** [SAURON34-h/Kings-and-generals](https://github.com/SAURON34-h/Kings-and-generals)  
-**Current branch:** `feature/stgmap02-package-integration-stress` (compiler-generated package integration and 7,000-province stress validation)  
-**Current checkpoint:** Native Android shell and STGMAP01 pipeline are verified in CI. v0.8.1 corrects the portrait-map aspect inversion and touch-drag scaling. An offline STGMAP02 compiler and initial tests exist, but STGMAP02 is not yet read by the Android runtime. Era-specific map identity and lineage are now architectural requirements.
+**Current branch:** `main` (PR #17 merged; next milestone is a bounded decoded-chunk CPU cache)  
+**Current checkpoint:** Native Android shell and STGMAP01 pipeline are verified in CI. STGMAP02 compiler, manifest/topology/chunk readers, package integration and 7,000-province synthetic stress fixture are merged and CI-verified. STGMAP02 is not yet read by the Android runtime. The next implementation adds a bounded, lease-aware decoded CPU chunk cache; camera streaming and actual LOD remain later work.
 
 This roadmap describes the intended path from the current foundation to a polished, release-ready Android grand-strategy game engine and a playable game built on it. It is a dependency-aware plan, not a promise of dates. A phase is not complete just because code exists: its acceptance criteria and tests must pass.
 
@@ -49,9 +49,10 @@ This roadmap describes the intended path from the current foundation to a polish
 1. Align the STGMAP02 byte specification and status documentation with the implemented compiler.
 2. Define versioned era-map descriptors/catalog and explicit province-lineage data for splits, merges and changed partitions.
 3. Implement strict C++ manifest, topology and chunk readers with corruption and bounds tests. The STGCHK02 chunk reader is merged to `main` as part of PR #16; native and Android CI passed.
-4. Add a generated stress fixture around 7,000 provinces and measure geometry, package size, chunk distribution and memory.
-5. Implement bounded caches, camera-driven streaming and real LOD selection.
-6. Only then scale up to licensed, era-specific real-world geography.
+4. Add a generated stress fixture around 7,000 provinces and measure geometry, package size, chunk distribution and memory. (Merged and CI-verified in PR #17; this is synthetic CI coverage, not a handset performance result.)
+5. Implement a bounded decoded CPU chunk cache with safe leases and deterministic LRU eviction. (Current PR.)
+6. Add camera-driven visibility, asynchronous loading, GL-thread uploads and genuine geometric LOD.
+7. Only then scale up to licensed, era-specific real-world geography.
 
 ---
 
@@ -503,3 +504,14 @@ A phase can only be marked complete when all applicable conditions are met:
 - Added a deterministic synthetic 100 x 70 grid fixture (7,000 provinces), generated during CTest rather than committed as a large binary asset. LOD 0 and LOD 1 chunks come from the offline compiler.
 - CI records province/chunk/edge/fragment/vertex counts, chunk bytes and native read elapsed time. These are CI-runner observations, not handset performance or process peak-RSS measurements.
 - This candidate is not verified until native and Android CI pass. Android still displays STGMAP01; this work validates STGMAP02 generation and native readers, not runtime streaming/rendering.
+
+
+## v0.9.1 candidate — bounded STGCHK02 decoded CPU cache
+
+- Adds a thread-safe decoded-chunk cache with a hard payload-byte budget.
+- Uses shared-pointer leases: chunks currently referenced by a render/use caller cannot be evicted or replaced.
+- Evicts the least-recently-used unleased chunk when an insertion needs space; rejects an insertion if all possible victims are leased or the new chunk exceeds the budget.
+- Accounts vector capacities for fragment, ring and vertex payloads. This is a cache payload budget, not allocator overhead, process RSS or GPU memory.
+- Adds native tests for LRU eviction, lease-protected entries, oversized chunks, clear behaviour and byte accounting.
+- This is a CPU cache primitive only. It is not yet connected to camera visibility, asynchronous asset I/O, renderer uploads or Android. STGMAP01 remains the displayed map path until those pieces are integrated.
+- Merge only after native and Android CI pass.
