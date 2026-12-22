@@ -3,6 +3,7 @@ add_library(strategos_core STATIC
     src/map/map_dataset.cpp
     src/map/map_binary_reader.cpp
     src/map/ownership_borders.cpp
+    src/map/map_mesh_builder.cpp
 )
 
 target_include_directories(strategos_core
