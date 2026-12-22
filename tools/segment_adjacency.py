@@ -29,24 +29,24 @@ def shared_border_pairs(provinces, precision, error_type, id_attr):
     ordered = sorted(lengths)
     cell = max(tolerance * 8.0, ordered[len(ordered) // 2] * 2.0)
     buckets = defaultdict(list)
+    segment_bounds = []
+    long_segments = []
     for index, (owner, a, b, ux, uy, length) in enumerate(segments):
         x0 = int((min(a[0], b[0]) - tolerance) // cell)
         x1 = int((max(a[0], b[0]) + tolerance) // cell)
         y0 = int((min(a[1], b[1]) - tolerance) // cell)
         y1 = int((max(a[1], b[1]) + tolerance) // cell)
-        # Guard pathological giant segments: use a coarser cell for their
-        # candidate envelope rather than allocating an enormous grid footprint.
+        bounds = (min(a[0], b[0]) - tolerance,
+                  max(a[0], b[0]) + tolerance,
+                  min(a[1], b[1]) - tolerance,
+                  max(a[1], b[1]) + tolerance)
+        segment_bounds.append(bounds)
         if (x1 - x0 + 1) * (y1 - y0 + 1) > 4096:
-            cell2 = max(cell, length / 16.0)
-            x0 = int((min(a[0], b[0]) - tolerance) // cell2)
-            x1 = int((max(a[0], b[0]) + tolerance) // cell2)
-            y0 = int((min(a[1], b[1]) - tolerance) // cell2)
-            y1 = int((max(a[1], b[1]) + tolerance) // cell2)
-            # Long segments are additionally compared against all segments
-            # whose bounding boxes overlap; avoid dropping them from the grid.
-            if (x1 - x0 + 1) * (y1 - y0 + 1) > 4096:
-                x0 = x1 = int(((a[0] + b[0]) * 0.5) // cell)
-                y0 = y1 = int(((a[1] + b[1]) * 0.5) // cell)
+            # Keep pathological long edges out of the grid, but never discard
+            # their candidates: a dedicated bounding-box pass below compares
+            # them against every segment and catches split-border matches.
+            long_segments.append(index)
+            continue
         for gx in range(x0, x1 + 1):
             for gy in range(y0, y1 + 1):
                 buckets[(gx, gy)].append(index)
@@ -59,6 +59,17 @@ def shared_border_pairs(provinces, precision, error_type, id_attr):
             for second in unique[pos + 1:]:
                 if segments[second][0] != owner_a:
                     candidates.add((first, second))
+
+    for long_index in long_segments:
+        owner = segments[long_index][0]
+        ax0, ax1, ay0, ay1 = segment_bounds[long_index]
+        for other_index, other in enumerate(segments):
+            if other_index == long_index or other[0] == owner:
+                continue
+            bx0, bx1, by0, by1 = segment_bounds[other_index]
+            if ax1 >= bx0 and bx1 >= ax0 and ay1 >= by0 and by1 >= ay0:
+                candidates.add((min(long_index, other_index),
+                                max(long_index, other_index)))
 
     pairs = set()
     matched = [[] for _ in segments]
