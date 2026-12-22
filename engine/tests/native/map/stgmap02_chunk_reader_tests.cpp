@@ -1,0 +1,150 @@
+#include "strategos/map/stgmap02_chunk_reader.hpp"
+
+#include <bit>
+#include <cstddef>
+#include <cstdint>
+#include <cstdlib>
+#include <iostream>
+#include <string_view>
+#include <vector>
+
+namespace {
+using strategos::map::StgMap02ChunkCode;
+using strategos::map::StgMap02ChunkData;
+using strategos::map::StgMap02ChunkReader;
+using strategos::map::StgMap02Manifest;
+using strategos::map::StgMap02Terrain;
+
+void U8(std::vector<std::byte>& b, std::uint8_t v) {
+    b.push_back(static_cast<std::byte>(v));
+}
+void U16(std::vector<std::byte>& b, std::uint16_t v) {
+    U8(b, static_cast<std::uint8_t>(v));
+    U8(b, static_cast<std::uint8_t>(v >> 8U));
+}
+void U32(std::vector<std::byte>& b, std::uint32_t v) {
+    for (unsigned shift = 0; shift < 32U; shift += 8U)
+        U8(b, static_cast<std::uint8_t>(v >> shift));
+}
+void I32(std::vector<std::byte>& b, std::int32_t v) {
+    U32(b, std::bit_cast<std::uint32_t>(v));
+}
+void F32(std::vector<std::byte>& b, float v) {
+    U32(b, std::bit_cast<std::uint32_t>(v));
+}
+std::uint32_t Crc32(const std::vector<std::byte>& b) {
+    std::uint32_t crc = 0xFFFFFFFFU;
+    for (const auto raw : b) {
+        crc ^= std::to_integer<std::uint8_t>(raw);
+        for (unsigned bit = 0; bit < 8U; ++bit)
+            crc = (crc >> 1U) ^ (0xEDB88320U & (0U - (crc & 1U)));
+    }
+    return crc ^ 0xFFFFFFFFU;
+}
+
+std::vector<std::byte> Fixture() {
+    std::vector<std::byte> b;
+    for (const char c : std::string_view("STGCHK02")) U8(b, static_cast<std::uint8_t>(c));
+    U16(b, 2); U8(b, 0); U8(b, 0);
+    I32(b, 0); I32(b, 0);
+    F32(b, 0); F32(b, 0); F32(b, 1); F32(b, 1);
+    U32(b, 1); U32(b, 1); U32(b, 4);
+    // One province fragment, one ring, four vertices.
+    U32(b, 0); U16(b, 1); U16(b, 0); U32(b, 0);
+    U16(b, 1); U16(b, 0); U32(b, 0);
+    U32(b, 0); U32(b, 4); U32(b, 0);
+    F32(b, 0); F32(b, 0);
+    F32(b, 1); F32(b, 0);
+    F32(b, 1); F32(b, 1);
+    F32(b, 0); F32(b, 1);
+    return b;
+}
+
+StgMap02Manifest ManifestFor(const std::vector<std::byte>& bytes) {
+    StgMap02Manifest manifest;
+    manifest.province_count = 1;
+    manifest.world_min_x = 0;
+    manifest.world_min_y = 0;
+    manifest.world_max_x = 1;
+    manifest.world_max_y = 1;
+    manifest.terrains.push_back(StgMap02Terrain{1, 100, 0, 0, 0x808080FFU});
+    manifest.chunks.push_back({0, 0, 0, 0, 0, 1, 1,
+                               "chunks/l0/0_0.stgc",
+                               static_cast<std::uint32_t>(bytes.size()),
+                               static_cast<std::uint32_t>(bytes.size()), Crc32(bytes)});
+    return manifest;
+}
+
+bool Check(bool condition, std::string_view message) {
+    if (!condition) std::cerr << "FAILED: " << message << '\n';
+    return condition;
+}
+
+bool ValidChunk() {
+    const auto bytes = Fixture();
+    const auto manifest = ManifestFor(bytes);
+    StgMap02ChunkData chunk;
+    const auto result = StgMap02ChunkReader::Read(bytes, manifest, 0, chunk);
+    return Check(result.ok(), "valid chunk loads") &&
+           Check(chunk.fragments.size() == 1, "fragment parsed") &&
+           Check(chunk.rings.size() == 1, "ring parsed") &&
+           Check(chunk.vertices.size() == 4, "vertices parsed") &&
+           Check(chunk.vertices[2].x == 1.0F && chunk.vertices[2].y == 1.0F,
+                 "vertex coordinates retained");
+}
+
+bool RejectsChecksumAndManifestMismatch() {
+    auto bytes = Fixture();
+    auto manifest = ManifestFor(bytes);
+    bytes.back() ^= std::byte{1};
+    StgMap02ChunkData chunk;
+    if (!Check(StgMap02ChunkReader::Read(bytes, manifest, 0, chunk).code ==
+               StgMap02ChunkCode::kCrcMismatch, "CRC mismatch rejected")) return false;
+    bytes = Fixture();
+    manifest = ManifestFor(bytes);
+    manifest.chunks[0].grid_x = 4;
+    return Check(StgMap02ChunkReader::Read(bytes, manifest, 0, chunk).code ==
+                 StgMap02ChunkCode::kInvalidHeader, "manifest identity mismatch rejected");
+}
+
+bool RejectsMalformedRecords() {
+    auto bytes = Fixture();
+    auto manifest = ManifestFor(bytes);
+    StgMap02ChunkData chunk;
+    // Terrain ID in the fragment record.
+    bytes[50] = std::byte{9};
+    manifest.chunks[0].crc32 = Crc32(bytes);
+    if (!Check(StgMap02ChunkReader::Read(bytes, manifest, 0, chunk).code ==
+               StgMap02ChunkCode::kInvalidFragment, "unknown terrain rejected")) return false;
+
+    bytes = Fixture();
+    manifest = ManifestFor(bytes);
+    // First vertex x is outside the chunk bounds.
+    bytes[80] = std::byte{0};
+    bytes[81] = std::byte{0};
+    bytes[82] = std::byte{0};
+    bytes[83] = std::byte{0x40};
+    manifest.chunks[0].crc32 = Crc32(bytes);
+    return Check(StgMap02ChunkReader::Read(bytes, manifest, 0, chunk).code ==
+                 StgMap02ChunkCode::kInvalidVertex, "out-of-bounds vertex rejected");
+}
+
+bool FailedReadPreservesDestination() {
+    const auto bytes = Fixture();
+    const auto manifest = ManifestFor(bytes);
+    StgMap02ChunkData chunk;
+    chunk.grid_x = 42;
+    const std::vector<std::byte> invalid{std::byte{0}};
+    const auto result = StgMap02ChunkReader::Read(invalid, manifest, 0, chunk);
+    return Check(!result.ok(), "invalid input rejected") &&
+           Check(chunk.grid_x == 42, "failed read preserves destination");
+}
+}  // namespace
+
+int main() {
+    if (!ValidChunk() || !RejectsChecksumAndManifestMismatch() ||
+        !RejectsMalformedRecords() || !FailedReadPreservesDestination())
+        return EXIT_FAILURE;
+    std::cout << "STGCHK02 chunk reader tests passed.\n";
+    return EXIT_SUCCESS;
+}
