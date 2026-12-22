@@ -279,6 +279,7 @@ void NativeMapRenderer::Draw() noexcept {
         2, 4, GL_FLOAT, GL_FALSE, stride,
         reinterpret_cast<const void*>(offsetof(strategos::map::MapRenderVertex, red)));
 
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, index_buffer_);
     glUniform1f(boundary_factor_location_, 1.0F);
     glDrawElements(GL_TRIANGLES, index_count_, GL_UNSIGNED_INT, nullptr);
 
