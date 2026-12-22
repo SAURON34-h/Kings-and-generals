@@ -362,3 +362,13 @@ Branch: `feature/android-stgmap02-runtime-foundation`.
 ## Organic map test harness correction
 
 - The 200-province compiler test now provides the fixture's complete four-terrain table. The previous failure was a test setup mismatch, not a production compiler failure.
+
+
+## Current consolidated checkpoint — 22 December 2026
+
+- Active Android geography is one generated 200-province organic Voronoi map across four curved landmasses, including a small in-chunk lake hole for render validation.
+- Old 180/7,000 grid assets and unused generators have been deleted from the active repository paths.
+- STGMAP02 is authoritative for Android drawing, province picking and selection outlines. Android no longer loads the STGMAP01 dataset/mesh.
+- Taps wait for visible chunk decoding and retry; they no longer report a false no-province result on a cache miss.
+- STGMAP02 compiler and reader carry hole flags; the renderer bridges holes before ear clipping. Inspect the lake in the APK before considering visual hole support validated.
+- CI still needs to pass on the latest consolidated commit. Physical Android 9 / 2 GB memory and frame-pacing tests remain user-device validation.

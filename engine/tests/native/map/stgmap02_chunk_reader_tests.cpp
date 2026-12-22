@@ -42,6 +42,20 @@ std::uint32_t Crc32(const std::vector<std::byte>& b) {
     return crc ^ 0xFFFFFFFFU;
 }
 
+std::vector<std::byte> HoleFixture() {
+    std::vector<std::byte> b;
+    for(const char c:std::string_view("STGCHK02"))U8(b,static_cast<std::uint8_t>(c));
+    U16(b,2);U8(b,0);U8(b,0);I32(b,0);I32(b,0);
+    F32(b,0);F32(b,0);F32(b,1);F32(b,1);
+    U32(b,1);U32(b,2);U32(b,8);
+    U32(b,0);U16(b,1);U16(b,0);U32(b,0);U16(b,2);U16(b,0);U32(b,0);
+    U32(b,0);U32(b,4);U32(b,0);
+    U32(b,4);U32(b,4);U32(b,1);
+    const float xy[]={0,0,1,0,1,1,0,1,.2F,.2F,.2F,.4F,.4F,.4F,.4F,.2F};
+    for(float v:xy)F32(b,v);
+    return b;
+}
+
 std::vector<std::byte> Fixture() {
     std::vector<std::byte> b;
     for (const char c : std::string_view("STGCHK02")) U8(b, static_cast<std::uint8_t>(c));
@@ -102,6 +116,14 @@ bool RejectsHoleAsFirstRing() {
         StgMap02ChunkCode::kInvalidRing,"fragment must begin with an outer ring");
 }
 
+bool HoleRingRoundTrip() {
+    const auto bytes=HoleFixture();const auto manifest=ManifestFor(bytes);
+    StgMap02ChunkData chunk;const auto result=StgMap02ChunkReader::Read(bytes,manifest,0,chunk);
+    return Check(result.ok(),"outer plus hole rings load")&&
+        Check(chunk.rings.size()==2,"both rings retained")&&
+        Check(chunk.rings[0].flags==0&&chunk.rings[1].flags==1,"hole flag retained");
+}
+
 bool RejectsChecksumAndManifestMismatch() {
     auto bytes = Fixture();
     auto manifest = ManifestFor(bytes);
@@ -151,7 +173,7 @@ bool FailedReadPreservesDestination() {
 }  // namespace
 
 int main() {
-    if (!ValidChunk() || !RejectsHoleAsFirstRing() || !RejectsChecksumAndManifestMismatch() ||
+    if (!ValidChunk() || !HoleRingRoundTrip() || !RejectsHoleAsFirstRing() || !RejectsChecksumAndManifestMismatch() ||
         !RejectsMalformedRecords() || !FailedReadPreservesDestination())
         return EXIT_FAILURE;
     std::cout << "STGCHK02 chunk reader tests passed.\n";
