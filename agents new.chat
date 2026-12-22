@@ -152,3 +152,14 @@ Read `docs/era-map-identity.md`.
 - Fixed the lifecycle issue where `onSurfaceCreated()` rebuilt the native renderer with its default camera while the Activity retained old zoom/pan values.
 - `NativeMapSurfaceRenderer` now stores the desired camera state independently of the EGL context, reapplies it immediately after native renderer recreation, and refreshes pan limits using the restored zoom after surface resize.
 - Verification pending: Android debug build and native CI must pass before merge. The user still needs to test background/foreground recovery on the physical handset.
+
+
+## STGCHK02 chunk reader — implementation checkpoint (verification pending)
+
+- Active implementation branch: `feature/stgchk02-chunk-reader`, created from current `main`.
+- Added `StgMap02ChunkReader` as a separate C++20 reader consuming the already validated `StgMap02Manifest` and a manifest chunk-directory index.
+- Validates complete-file CRC-32 before decoding, exact encoded/decoded length, a 64 MiB per-chunk cap, version/flags, LOD/grid identity, manifest bounds, count limits, exact section lengths, province and terrain references, reserved fields, canonical ring/vertex coverage, and finite vertices within chunk bounds.
+- Parsing is transactional: destination data remains unchanged on failure.
+- Added native regression tests for valid decoding, checksum corruption, manifest identity mismatch, unknown terrain, out-of-bounds vertices and destination preservation.
+- Added the reader and test target to CMake. CI has not yet been run for this checkpoint; do not describe the implementation as verified or merged until native and Android workflows pass.
+- The reader is not yet connected to Android asset I/O, camera-visible streaming, CPU/GPU caches or LOD selection. The STGMAP01 renderer path remains the current Android runtime path.

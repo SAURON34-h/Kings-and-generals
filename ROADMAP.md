@@ -2,7 +2,7 @@
 
 **Status date:** 22 December 2026  
 **Repository:** [SAURON34-h/Kings-and-generals](https://github.com/SAURON34-h/Kings-and-generals)  
-**Current branch:** `main` (v0.8.1 merged)  
+**Current branch:** `feature/stgchk02-chunk-reader` (STGCHK02 reader implementation in progress)  
 **Current checkpoint:** Native Android shell and STGMAP01 pipeline are verified in CI. v0.8.1 corrects the portrait-map aspect inversion and touch-drag scaling. An offline STGMAP02 compiler and initial tests exist, but STGMAP02 is not yet read by the Android runtime. Era-specific map identity and lineage are now architectural requirements.
 
 This roadmap describes the intended path from the current foundation to a polished, release-ready Android grand-strategy game engine and a playable game built on it. It is a dependency-aware plan, not a promise of dates. A phase is not complete just because code exists: its acceptance criteria and tests must pass.
@@ -48,7 +48,7 @@ This roadmap describes the intended path from the current foundation to a polish
 
 1. Align the STGMAP02 byte specification and status documentation with the implemented compiler.
 2. Define versioned era-map descriptors/catalog and explicit province-lineage data for splits, merges and changed partitions.
-3. Implement strict C++ manifest, topology and chunk readers with corruption and bounds tests.
+3. Implement strict C++ manifest, topology and chunk readers with corruption and bounds tests. The STGCHK02 chunk reader is now implemented on `feature/stgchk02-chunk-reader`; CI verification is pending.
 4. Add a generated stress fixture around 7,000 provinces and measure geometry, package size, chunk distribution and memory.
 5. Implement bounded caches, camera-driven streaming and real LOD selection.
 6. Only then scale up to licensed, era-specific real-world geography.
@@ -83,7 +83,7 @@ This roadmap describes the intended path from the current foundation to a polish
 
 - [x] Implement manifest reader without loading geometry chunks (v0.5.0 merged to main).
 - [~] Validate manifest magic, version, feature flags, counts, offsets, paths and bounds; chunk-file CRC verification remains part of the chunk reader.
-- [ ] Implement independent chunk reader and safe decode limits.
+- [~] Implement independent STGCHK02 chunk reader with manifest identity, length, CRC, record-reference, terrain, finite-coordinate and bounds validation; 64 MiB per-chunk input cap and native regression tests added on `feature/stgchk02-chunk-reader` (CI pending).
 - [ ] Reject malformed or oversized inputs before allocation.
 - [ ] Add a stable province directory and ID-to-runtime-slot mapping.
 - [x] Add global topology reader with typed edges: land, sea, strait, canal, river crossing and impassable; CRC and manifest province-count cross-check implemented on v0.6.0 branch.
@@ -479,12 +479,12 @@ A phase can only be marked complete when all applicable conditions are met:
 ## 17. Current checkpoint and next session handoff
 
 **Current phase:** Phase A — Map data foundation and scalable world map.  
-**Current branch:** `main` (v0.8.1 merged).  
+**Current branch:** `feature/stgchk02-chunk-reader` (STGCHK02 reader implementation; verification pending).  
 **Merged milestones:** v0.5.0 STGMAP02 manifest reader (PR #5, 9986e946b3acc3a9bc503543ef820b2a52c8a7c3); v0.6.0 STGTOP02 topology reader (PR #6, 0e61bdb8fa1314246d444add813ba90ab663d703); v0.7.0 map panning/orientation/loader fixes (PR #7, 9273123496a5e8da152924e71c68757e94a54132); v0.8.0 low-memory map pipeline (PR #8, 2de509c99c2a33515b0cdd44913f41e61dc421d6); v0.8.1 aspect correction and drag scaling (PR #9, 53350037d66437922ba5a41130a61cb0ffac1dbc).  
 **Merged v0.8.0:** adds move-owned ProvinceMap/MapDataset loading, capacity-based memory estimates, STGMAP01 reader vector transfer, indexed province boundary lines that reuse fill vertices, native regression tests and a deterministic 100,000-province/one-million-query graph benchmark. Native CI run `51026503214` and Android debug build run `51026503176` both passed.  
 **Merged v0.8.1:** fixes inverted map aspect correction by using `correctionX=min(1,mapAspect/viewportAspect)` and `correctionY=min(1,viewportAspect/mapAspect)`. The shared native camera helper now supplies the exact correction used by the shader. Pan limits are corrected (map aspect 2, viewport aspect 1, zoom 8 gives X=7/Y=3), and Kotlin drag scaling uses those limits. Replaced the misleading unused north-up helper test with a mesh-coordinate preservation check. Added STGMAP02 explicit hole-rejection regression coverage. PR #9 squash-merged as `53350037d66437922ba5a41130a61cb0ffac1dbc`; native CI run `51029214442` and Android debug run `51029214428` both passed.  
 **Known limitations:** Android still loads STGMAP01; STGMAP02 chunk data is not runtime-integrated. Polygon holes are rejected by both supported compilers; the mesh builder does not implement hole subtraction. No physical-device or 7,000-province performance claim is made.  
-**Next:** implement STGCHK02 chunk parsing/CRC, actual compiler-generated package integration and a 7,000-province stress fixture.
+**Current work:** STGCHK02 chunk parsing is implemented on `feature/stgchk02-chunk-reader`: strict file-length and CRC checks, manifest/chunk identity cross-checks, bounded record counts, province/terrain references, canonical ring/vertex coverage, finite in-bounds coordinates and transactional destination updates. Native and Android CI are pending; compiler-generated package integration and a 7,000-province stress fixture remain next.
 
 **Do not mark STGMAP02 complete** until chunk streaming, cache limits, LOD switching and physical-device profiling are also complete.
 
