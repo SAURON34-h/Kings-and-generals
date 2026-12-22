@@ -28,5 +28,8 @@ jobs:
       - name: Build native core and tests
         run: cmake --build build/native --parallel 2
 
-      - name: Run tests
+      - name: Run native tests
         run: ctest --test-dir build/native --output-on-failure
+
+      - name: Run map compiler tests
+        run: python3 -m unittest discover -s tools/tests -v

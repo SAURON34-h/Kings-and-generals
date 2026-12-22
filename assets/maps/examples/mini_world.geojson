@@ -1,0 +1,24 @@
+{
+  "type": "FeatureCollection",
+  "name": "Strategos Maximum mini-world compiler example",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {"province_id": 0, "owner_id": 1, "terrain_id": 1, "flags": 0, "name": "Westland"},
+      "geometry": {"type": "Polygon", "coordinates": [[[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]]]}
+    },
+    {
+      "type": "Feature",
+      "properties": {"province_id": 1, "owner_id": 1, "terrain_id": 2, "flags": 0, "name": "Eastland"},
+      "geometry": {"type": "Polygon", "coordinates": [[[1, 0], [2, 0], [2, 1], [1, 1], [1, 0]]]}
+    },
+    {
+      "type": "Feature",
+      "properties": {"province_id": 2, "owner_id": 2, "terrain_id": 3, "flags": 0, "name": "South Isle"},
+      "geometry": {"type": "MultiPolygon", "coordinates": [
+        [[[0.3, -0.8], [0.7, -0.8], [0.7, -0.4], [0.3, -0.4], [0.3, -0.8]]],
+        [[[1.3, -0.7], [1.7, -0.7], [1.7, -0.3], [1.3, -0.3], [1.3, -0.7]]]
+      ]}
+    }
+  ]
+}

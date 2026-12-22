@@ -1,0 +1,7 @@
+{
+  "terrains": [
+    {"id": 1, "movement_cost": 100, "elevation": 0, "flags": 0, "rgba": "#799B68FF"},
+    {"id": 2, "movement_cost": 115, "elevation": 1, "flags": 0, "rgba": "#9B9A70FF"},
+    {"id": 3, "movement_cost": 125, "elevation": 0, "flags": 0, "rgba": "#7796A8FF"}
+  ]
+}
