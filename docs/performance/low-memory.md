@@ -23,6 +23,19 @@ The native benchmark constructs a 100,000-province line graph and runs one milli
 - query count and successful query count,
 - query time.
 
+### Recorded CI sample
+
+One GitHub Actions Linux run reported:
+
+| Measurement | Result |
+|---|---:|
+| Provinces | 100,000 |
+| Province + adjacency vector capacity | 2,800,000 bytes |
+| Graph load | 1,156 microseconds |
+| Adjacency queries | 1,000,000 |
+| Successful queries | 1,000,000 |
+| Query time | 4,710 microseconds |
+
 Benchmark results are runner-specific. They are not an Android performance guarantee.
 
 ## 2 GB RAM target
