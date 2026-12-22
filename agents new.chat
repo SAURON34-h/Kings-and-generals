@@ -47,7 +47,8 @@ Read `docs/era-map-identity.md`.
 - Deterministic output, CRC-32, stable map-local province IDs and cross-cell fragments.
 - Current LOD 0/1 differ by spatial cell size only; they are not geometrically simplified.
 - Convex rings can be clipped; concave rings crossing cell boundaries are rejected. Holes are rejected.
-- Compiler currently creates one package per invocation; no era catalog, map identity metadata, lineage, or native STGMAP02 reader.
+- Compiler currently creates one package per invocation; no era catalog, map identity metadata, or native STGMAP02 reader.
+- Added STGLINE01 lineage JSON contract at `docs/stgline01-lineage-spec.md` and offline validator at `tools/era_map_lineage.py`; tests cover split, merge, ID bounds, cardinality, allocation sums and malformed relations. Runtime state migration is not implemented.
 - Android does not consume STGMAP02 yet. STGMAP01 remains runtime format.
 
 ### STGMAP02 format

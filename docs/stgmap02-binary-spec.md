@@ -7,6 +7,8 @@
 
 ## 1. Package layout
 
+A package is a directory or Android asset namespace for exactly one immutable era-map revision. The package's era-map identity is currently supplied by an external scenario/catalog descriptor; the 80-byte manifest header below does not encode that identity. Do not infer identity from province IDs or filesystem order. See `docs/era-map-identity.md` and `docs/stgline01-lineage-spec.md`.
+
 A package is a directory or Android asset namespace:
 
 - `map.stgmap2` — manifest, province directory, terrain table and chunk directory.
@@ -46,7 +48,7 @@ All sections must be in-bounds, non-overlapping, and in canonical order: header,
 | 0 | u32 | province_id |
 | 4 | u32 | static_flags |
 
-Records are sorted by province_id and IDs are dense from zero in version 2. IDs are permanent once published: append only, never recycle or renumber. Ownership, population, economy and other scenario state are not stored here.
+Records are sorted by province_id and IDs are dense from zero within this one era-map package in version 2. Province IDs are map-local: the same numeric ID in another era-map package is a different province unless an explicit lineage document relates them. Within one immutable map revision, IDs are append-only and never recycled or renumbered. A changed province partition requires a new era-map revision. Ownership, population, economy and other scenario state are not stored here.
 
 ### 2.3 Terrain table (12 bytes per terrain)
 

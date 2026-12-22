@@ -70,6 +70,7 @@ This roadmap describes the intended path from the current foundation to a polish
 - [x] Emit a manifest index and independent chunk files with CRC-32 checksums.
 - [x] Add compiler tests including compilation of the repository's 180-province fixture.
 - [ ] Define and implement production-ready clipping for concave polygons crossing chunk boundaries; current compiler rejects these cases.
+- [x] Define STGLINE01 era-map lineage JSON contract and offline validator with split/merge/cardinality/allocation checks; runtime state migration remains pending.
 - [ ] Implement geometric simplification and a genuine overview LOD.
 - [ ] Preserve the same province ID across every chunk fragment and LOD.
 - [ ] Simplify coarse LOD geometry while protecting narrow provinces and important borders.
@@ -480,6 +481,7 @@ A phase can only be marked complete when all applicable conditions are met:
 **Current subphase:** STGMAP02 compiler and initial integration test are implemented; C++ reader, era catalog/lineage, streaming and runtime LOD remain pending.  
 **Province scale:** approximately 7,000 provinces per era map is the target; province partitions may differ by era. See `docs/era-map-identity.md`.  
 **Latest verified commit before the era-map documentation update:** `fa9337bf28f17958d304c68e8666f0c1166250e9`. Native run `51019212789` and Android run `51019213279` both passed.  
-**Next concrete task:** align the STGMAP02 binary spec with map-local era identities, then implement versioned era-map descriptors/lineage and strict C++ readers. Add a 7,000-province stress fixture before claiming scale or device performance. The current compiler supports convex clipping and rejects concave rings crossing chunk boundaries.
+**Latest implementation:** STGLINE01 lineage contract, validator and eight unit tests added in the latest checkpoint. The validator is offline tooling only; it does not migrate runtime state.  
+**Next concrete task:** add a versioned era-map catalog/descriptor, then implement strict C++ STGMAP02 readers. Add a 7,000-province stress fixture before claiming scale or device performance. The current compiler supports convex clipping and rejects concave rings crossing chunk boundaries.
 
 **Do not mark STGMAP02 complete** until chunk streaming, cache limits, LOD switching and physical-device profiling are also complete.

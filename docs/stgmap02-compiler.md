@@ -44,3 +44,7 @@ or simplified geometry. STGMAP01 remains the only runtime-readable format until
 the native reader and integration tests are complete. The compiler has automated
 tests in `tools/tests/test_stgmap02_compiler.py`; CI is the authoritative
 execution environment for this repository change.
+
+## Era-map identity
+
+Province IDs in each compiled package are map-local. Compile each historical era partition as its own immutable package/revision. The current compiler does not emit an era catalog or lineage file; use the separate STGLINE01 authoring/validation contract documented in `docs/stgline01-lineage-spec.md`. Do not treat matching numeric IDs across packages as province continuity.
