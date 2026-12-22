@@ -70,6 +70,7 @@ The repository and latest CI results are authoritative. Check the current main h
 ## Latest checkpoint — STGMAP02 format contract
 
 - Added `docs/stgmap02-binary-spec.md` in commit `82d4361a140e0e45b3dc29d5a3f16a6513f98bd7`.
+- Updated `ROADMAP.md` in commit `fd2a00bf69c8b6d91ef79bc366b1d2a0d29dd8b6`.
 - The draft defines little-endian manifest, topology and chunk layouts, record sizes, paths, CRC-32, grid rules, LOD IDs and validation requirements.
 - This is a specification only: no STGMAP02 compiler, reader, chunks or streaming code has been implemented yet.
 - Important design safeguard: concave polygon clipping must either produce valid disconnected pieces with a robust algorithm or fail explicitly; never emit invalid geometry.
