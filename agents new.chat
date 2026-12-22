@@ -433,3 +433,14 @@ Branch: `feature/android-stgmap02-runtime-foundation`.
 - User handset screenshot showed hard rectangular black holes over the organic map. They are not intentional. The previous renderer discarded an entire chunk if any one province fragment failed mesh validation/triangulation. The renderer is being changed to build each fragment transactionally and skip only a failing fragment, preserving other provinces in that chunk. If holes remain, inspect remaining fragment-level triangulation failures and GPU upload-budget pressure.
 - ROADMAP Phase A was audited against current branch implementation. Completed non-real-world code work is checked; partial work is marked [~] with explicit limitations. Real-world geography/licensing/projection/production-map tasks and physical-device profiling remain unchecked.
 - Genuine geometric LOD, exhaustive cross-chunk/cross-LOD tests, fuzzing, labels/map modes, and target-device performance remain outstanding.
+
+
+## Architecture guardrails
+
+- Keep simulation independent from Android UI/rendering/platform services.
+- Separate immutable map geometry/topology from mutable scenario state, joined by stable map/province identity.
+- Connect systems through narrow interfaces, typed commands/events and read models; avoid cross-system implementation coupling.
+- Put era/scenario variation in validated data and replaceable policy modules, not scattered hard-coded branches.
+- Bound memory and work queues; prefer compact data structures and streaming for 2 GB Android targets.
+- Version schemas/formats and make migrations explicit; preserve deterministic simulation and reproducible asset builds.
+- Phase A audit: only verified implementation is checked. Genuine LOD, arbitrary polygon clipping, full seam/fuzz coverage, diagnostics, map layers/UI and device profiling remain open; real-world geography tasks are deferred by user direction.

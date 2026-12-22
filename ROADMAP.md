@@ -3,9 +3,22 @@
 **Status date:** 22 December 2026  
 **Repository:** [SAURON34-h/Kings-and-generals](https://github.com/SAURON34-h/Kings-and-generals)  
 **Current branch:** `feature/android-stgmap02-runtime-foundation` (PR #25 open against `main`).
-**Current checkpoint:** Android now renders the 200-province organic STGMAP02 map. STGMAP02 drives drawing, province picking and selection; the STGMAP01 full-map dataset is no longer loaded at startup. Visible-chunk taps retry after decode. Hole-ring compilation/decoding and runtime hole triangulation are implemented, with an embedded lake fixture. Native CI and Android debug build pass on commit `bfdae9329d97489439564b5ec236bab6ef53ed82`. Next: user-side visual inspection of the lake, then physical Android 9 / 2 GB profiling for startup memory, frame pacing and tap latency; geometric LOD remains future work.
+**Current checkpoint:** Android renders the 200-province, two-landmass organic STGMAP02 fixture; STGMAP02 is the sole runtime map source for drawing, picking and selection. The STGMAP01 dataset is not loaded at startup. Hole-ring compilation, decoding and runtime triangulation are implemented; handset visual verification is still required. Latest code commit `a420948267bd1c873ebe853e4f5ff6b04d2de1e9` passed native CI run `51136906849` and Android debug run `51136906792`. The renderer now isolates invalid province fragments instead of discarding an entire chunk. User screenshot still needs confirmation against this newer APK before black rectangular gaps can be called fixed. Phase A audit is recorded below; genuine geometric LOD, complete cross-chunk validation, fuzzing, runtime diagnostics/metrics, and target-device profiling remain open.
 
 This roadmap describes the intended path from the current foundation to a polished, release-ready Android grand-strategy game engine and a playable game built on it. It is a dependency-aware plan, not a promise of dates. A phase is not complete just because code exists: its acceptance criteria and tests must pass.
+
+## Architecture guardrails — apply to every phase
+
+These are design constraints, not optional future polish:
+
+- Keep the simulation/data model independent of Android UI, rendering and platform services.
+- Keep map geometry/topology immutable at runtime; keep ownership, population, economy, armies and other scenario state in separate data stores keyed by stable map identity and province ID.
+- Use narrow interfaces between subsystems (map, economy, population, politics, military, diplomacy, AI and persistence); systems communicate through typed commands/events or explicit read models rather than reaching into each other's implementation.
+- Put era/scenario variation in validated data definitions and replaceable policy modules, not hard-coded branches scattered through core code. Currency, economic accounting, calendar and unit rosters must be configurable.
+- Make large datasets streamable and cache-bounded. Avoid per-province heavyweight objects where compact arrays/IDs and indexed tables suffice on 2 GB devices.
+- Version serialized formats and schemas; migrations must be explicit and testable.
+- Keep deterministic simulation and reproducible asset compilation as CI-tested contracts.
+- New features must declare ownership, dependencies, data schema, memory budget, tests and extension points before being treated as complete.
 
 ## Status legend
 
@@ -715,3 +728,16 @@ Next map work: validate this rendering path on the handset; then migrate picking
 - Native CI `51134641025`: 12/12 CTest tests and 57 Python tests passed.
 - Android debug build `51134641257`: SUCCESS; APK artifact `strategos-maximum-debug-apk`, 1,524,782 bytes, expires 5 January 2027.
 - Portrait/landscape selection persistence is implemented but awaits handset confirmation. The new geography also awaits visual inspection on the handset.
+
+
+## Phase A audit interpretation
+
+Only items backed by implementation and repeatable tests are marked [x]. The remaining non-real-world Phase A work is intentionally still open rather than being ticked by assumption:
+
+- A1: genuine geometric overview LOD and protected simplification; robust arbitrary concave/multipolygon chunk clipping; complete seam/degenerate-fragment validation; independent binary-spec conformance vectors.
+- A2: exhaustive seam/cross-LOD identity tests, fuzz/property testing, and complete missing/corrupt-file recovery diagnostics.
+- A3: zoom-based LOD with hysteresis, lower-detail fallback, staging back-pressure/telemetry, and systematic lifecycle/rapid-pan/low-memory tests. Physical 2 GB device profiling is a separate required gate.
+- A4: selected-province read model, political overlay, configurable layers, labels, data-driven markers, future-system map modes and accessibility work.
+- A5: intentionally deferred production/real-world geography, licensing, projection, GIS pipeline and real-world map validation.
+
+A completed checkbox means the described acceptance criterion is implemented and tested; it does not mean the entire subsection or Phase A is complete.
