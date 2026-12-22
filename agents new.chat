@@ -298,3 +298,11 @@ Branch: `feature/android-stgmap02-runtime-foundation`.
 - STGMAP01 remains loaded during renderer initialization to provide existing GL resource setup and camera limits, so its startup-memory cost remains.
 - Point-in-ring uses even-odd parity across rings in each fragment. The compiler currently rejects polygon holes and the mesh triangulator does not subtract holes; hole support is incomplete.
 - CI and physical-device verification are pending. An in-view chunk that has not finished decoding can temporarily be unselectable.
+
+
+## STGMAP02 chunk-seam rendering correction — 22 December 2026
+
+- A follow-up commit suppresses line segments lying on a chunk's clipping rectangle in both province-boundary rendering and selected-province outlines.
+- These edges are spatial partition seams, not geographic borders. Drawing them creates visible rectangular grid lines even when province geometry is irregular.
+- Province edges crossing chunk interiors remain rendered. The spatial chunk grid remains an internal loading/indexing structure, not a visual province grid.
+- Native and Android CI plus handset inspection are required to verify this correction.

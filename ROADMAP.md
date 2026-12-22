@@ -613,3 +613,11 @@ Next map work: validate this rendering path on the handset; then migrate picking
 - STGMAP01 is no longer used for the displayed underlay, Android hit-testing or selection-outline geometry. It remains loaded during renderer initialization, so its startup-memory dependency is not yet removed.
 - The current compiler rejects polygon holes and the runtime chunk triangulator does not subtract holes. This is not a completed polygon-topology migration.
 - CI and physical-device verification are pending; chunks still decoding can temporarily be unselectable.
+
+
+## STGMAP02 chunk seam suppression — implementation candidate
+
+- Chunk-fragment edges lying on the chunk clipping rectangle are excluded from province-boundary rendering and selected-province outline generation.
+- This prevents internal spatial partition edges from appearing as rectangular grid lines.
+- Chunk partitioning remains an internal streaming/indexing mechanism, not map border geometry.
+- CI and handset verification are pending.

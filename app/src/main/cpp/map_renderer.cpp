@@ -102,6 +102,21 @@ constexpr float kChunkEpsilon = 1.0e-6F;
            ChunkCross(c, a, point) * orientation >= -kChunkEpsilon;
 }
 
+[[nodiscard]] bool IsChunkPartitionEdge(
+    const strategos::map::StgMap02ChunkData& chunk,
+    const strategos::map::StgMap02Vertex& a,
+    const strategos::map::StgMap02Vertex& b) noexcept {
+    const float span_x=std::max(chunk.max_x-chunk.min_x,1.0F);
+    const float span_y=std::max(chunk.max_y-chunk.min_y,1.0F);
+    const float ex=std::max(1.0e-6F,span_x*1.0e-6F);
+    const float ey=std::max(1.0e-6F,span_y*1.0e-6F);
+    const bool vertical=std::abs(a.x-b.x)<=ex &&
+        (std::abs(a.x-chunk.min_x)<=ex || std::abs(a.x-chunk.max_x)<=ex);
+    const bool horizontal=std::abs(a.y-b.y)<=ey &&
+        (std::abs(a.y-chunk.min_y)<=ey || std::abs(a.y-chunk.max_y)<=ey);
+    return vertical || horizontal;
+}
+
 [[nodiscard]] bool PointInStgMap02Ring(
     const strategos::map::StgMap02ChunkData& chunk,
     const strategos::map::StgMap02Ring& ring, float x, float y) noexcept {
@@ -211,6 +226,10 @@ constexpr float kChunkEpsilon = 1.0e-6F;
             }
             if (!TriangulateStgMap02Ring(points, base_index, mesh.fill_indices)) return false;
             for (std::uint32_t i = 0; i < ring.vertex_count; ++i) {
+                const auto& a=chunk.vertices[ring.first_vertex+i];
+                const auto& b=chunk.vertices[ring.first_vertex+(i+1U)%ring.vertex_count];
+                // Chunk-clipping edges are implementation boundaries, not province borders.
+                if(IsChunkPartitionEdge(chunk,a,b)) continue;
                 mesh.boundary_indices.push_back(base_index + i);
                 mesh.boundary_indices.push_back(base_index + (i + 1U) % ring.vertex_count);
             }
@@ -606,6 +625,7 @@ bool NativeMapRenderer::DrawStgMap02(
                             for(std::uint32_t i=0;i<ring.vertex_count;++i) {
                                 const auto& a=lease->vertices[ring.first_vertex+i];
                                 const auto& b=lease->vertices[ring.first_vertex+(i+1U)%ring.vertex_count];
+                                if(IsChunkPartitionEdge(*lease,a,b)) continue;
                                 const float dx=(b.x-a.x)/world_size_x*sx, dy=(b.y-a.y)/world_size_y*sy, len=std::hypot(dx,dy);
                                 if(!(len>1.0e-5F)) continue;
                                 const float nx=-dy/len*half, ny=dx/len*half, ox=nx*world_size_x/sx, oy=ny*world_size_y/sy;
