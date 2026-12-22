@@ -1,0 +1,17 @@
+# Gradle and Android
+.gradle/
+**/build/
+local.properties
+*.iml
+.idea/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Native build output
+cmake-build-*/
+build/
+
+# OS/editor files
+.DS_Store
+Thumbs.db
