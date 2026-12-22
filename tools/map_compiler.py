@@ -107,6 +107,48 @@ def _point(raw: Any, feature_number: int, coordinate_number: int) -> tuple[float
     return x, y
 
 
+
+def _orientation(a: tuple[int, int], b: tuple[int, int],
+                 c: tuple[int, int]) -> int:
+    value = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+    return (value > 0) - (value < 0)
+
+
+def _on_segment(a: tuple[int, int], b: tuple[int, int],
+                p: tuple[int, int]) -> bool:
+    return (min(a[0], b[0]) <= p[0] <= max(a[0], b[0]) and
+            min(a[1], b[1]) <= p[1] <= max(a[1], b[1]))
+
+
+def _segments_intersect(a: tuple[int, int], b: tuple[int, int],
+                        c: tuple[int, int], d: tuple[int, int]) -> bool:
+    o1, o2 = _orientation(a, b, c), _orientation(a, b, d)
+    o3, o4 = _orientation(c, d, a), _orientation(c, d, b)
+    if o1 != o2 and o3 != o4:
+        return True
+    return ((o1 == 0 and _on_segment(a, b, c)) or
+            (o2 == 0 and _on_segment(a, b, d)) or
+            (o3 == 0 and _on_segment(c, d, a)) or
+            (o4 == 0 and _on_segment(c, d, b)))
+
+
+def _validate_simple_ring(snapped: list[tuple[int, int]], feature_number: int) -> None:
+    if len(set(snapped)) != len(snapped):
+        raise MapCompileError(
+            f"feature {feature_number}: ring contains a repeated vertex")
+    count = len(snapped)
+    for first in range(count):
+        a, b = snapped[first], snapped[(first + 1) % count]
+        for second in range(first + 1, count):
+            # Consecutive edges share their expected endpoint; first/last do too.
+            if second == first + 1 or (first == 0 and second == count - 1):
+                continue
+            c, d = snapped[second], snapped[(second + 1) % count]
+            if _segments_intersect(a, b, c, d):
+                raise MapCompileError(
+                    f"feature {feature_number}: polygon ring self-intersects")
+
+
 def _parse_ring(raw: Any, feature_number: int, precision_scale: int):
     if not isinstance(raw, list):
         raise MapCompileError(f"feature {feature_number}: polygon ring must be an array")
@@ -120,9 +162,11 @@ def _parse_ring(raw: Any, feature_number: int, precision_scale: int):
             points.pop()
     if len(points) < 3:
         raise MapCompileError(f"feature {feature_number}: polygon ring needs at least 3 points")
-    snapped = {(round(x * precision_scale), round(y * precision_scale)) for x, y in points}
-    if len(snapped) < 3:
+    snapped_points = [(round(x * precision_scale), round(y * precision_scale))
+                      for x, y in points]
+    if len(set(snapped_points)) < 3:
         raise MapCompileError(f"feature {feature_number}: ring collapses at selected precision")
+    _validate_simple_ring(snapped_points, feature_number)
     area_twice = sum(
         points[i][0] * points[(i + 1) % len(points)][1] -
         points[(i + 1) % len(points)][0] * points[i][1]
@@ -193,27 +237,64 @@ def load_provinces(path: Path, precision: int) -> list[Province]:
 
 
 def derive_adjacency(provinces: list[Province], precision: int) -> list[list[int]]:
-    """Find neighbours from identical shared edge segments after coordinate snapping."""
+    """Find neighbours for any positive-length collinear shared-border overlap.
+
+    Each snapped segment is grouped by its canonical integer supporting line.
+    A sweep over its one-dimensional intervals finds partial as well as exact
+    overlaps in O(E log E), without an all-pairs polygon-edge comparison.
+    Point contacts do not create adjacency.
+    """
+    from math import gcd
+
     scale = 10 ** precision
-    edge_owners: dict[tuple[tuple[int, int], tuple[int, int]], set[int]] = {}
+    line_events: dict[tuple[int, int, int], dict[int, tuple[list[int], list[int]]]] = {}
     for province in provinces:
         for ring in province.rings:
             snapped = [(round(x * scale), round(y * scale)) for x, y in ring]
-            for index, start in enumerate(snapped):
-                end = snapped[(index + 1) % len(snapped)]
-                if start == end:
+            for index, first in enumerate(snapped):
+                second = snapped[(index + 1) % len(snapped)]
+                dx, dy = second[0] - first[0], second[1] - first[1]
+                if dx == 0 and dy == 0:
                     continue
-                edge = (start, end) if start < end else (end, start)
-                edge_owners.setdefault(edge, set()).add(province.province_id)
+                divisor = gcd(abs(dx), abs(dy))
+                ux, uy = dx // divisor, dy // divisor
+                if ux < 0 or (ux == 0 and uy < 0):
+                    ux, uy = -ux, -uy
+                line_key = (ux, uy, ux * first[1] - uy * first[0])
+                t0, t1 = ux * first[0] + uy * first[1], ux * second[0] + uy * second[1]
+                low, high = sorted((t0, t1))
+                events = line_events.setdefault(line_key, {})
+                if low not in events:
+                    events[low] = ([], [])
+                if high not in events:
+                    events[high] = ([], [])
+                events[low][0].append(province.province_id)
+                events[high][1].append(province.province_id)
+
     neighbours = [set() for _ in provinces]
-    for owners in edge_owners.values():
-        if len(owners) > 2:
-            raise MapCompileError(
-                "non-manifold border: one edge is shared by more than two provinces")
-        if len(owners) == 2:
-            first, second = sorted(owners)
+    for events in line_events.values():
+        positions = sorted(events)
+        active: dict[int, int] = {}
+        for position_index, position in enumerate(positions[:-1]):
+            starts, ends = events[position]
+            for owner in ends:
+                remaining = active.get(owner, 0) - 1
+                if remaining > 0:
+                    active[owner] = remaining
+                else:
+                    active.pop(owner, None)
+            for owner in starts:
+                active[owner] = active.get(owner, 0) + 1
+            if positions[position_index + 1] <= position or len(active) < 2:
+                continue
+            owners = sorted(active)
+            if len(owners) > 2:
+                raise MapCompileError(
+                    "non-manifold border: an overlapping segment belongs to more than two provinces")
+            first, second = owners
             neighbours[first].add(second)
             neighbours[second].add(first)
+
     result = []
     for province_id, entries in enumerate(neighbours):
         ordered = sorted(entries)
