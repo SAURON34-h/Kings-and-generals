@@ -24,12 +24,13 @@ class MainActivity : Activity() {
     private var lastTouchX = 0.0F
     private var lastTouchY = 0.0F
     private var dragStarted = false
+    private var multiTouchOccurred = false
     private lateinit var mapErrorView: TextView
     private lateinit var mapStatusView: TextView
 
     private companion object {
-        const val MAX_CAMERA_ZOOM = 8.0F
-        const val MAX_PAN_STEP_PER_EVENT = 0.08F
+        const val MAX_CAMERA_ZOOM = 32.0F
+        const val MIN_PAN_TRAVEL_CLIP = 0.12F
         const val FIT_ZOOM_EPSILON = 0.01F
         const val STATE_CAMERA_ZOOM = "strategos.camera.zoom"
         const val STATE_CAMERA_PAN_X = "strategos.camera.pan_x"
@@ -87,11 +88,14 @@ class MainActivity : Activity() {
             scaleDetector.onTouchEvent(event)
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
-                    lastTouchX = event.x; lastTouchY = event.y; dragStarted = false
+                    lastTouchX = event.x; lastTouchY = event.y
+                    dragStarted = false
+                    multiTouchOccurred = false
                 }
                 MotionEvent.ACTION_POINTER_DOWN -> {
-                    // A second finger starts a pinch, not a one-finger drag.
-                    // The remaining finger is re-anchored on POINTER_UP below.
+                    // Any gesture involving multiple fingers must never become a tap,
+                    // even if the final finger is released without moving.
+                    multiTouchOccurred = true
                     dragStarted = false
                 }
                 MotionEvent.ACTION_MOVE -> {
@@ -108,18 +112,15 @@ class MainActivity : Activity() {
                                 mapSurface.width > 0 && mapSurface.height > 0) {
                                 val panLimitX = mapRenderer.panLimitX
                                 val panLimitY = mapRenderer.panLimitY
-                                // Allow panning as soon as any part of the map is
-                                // outside the viewport. Cap each event's normalized
-                                // step so tiny near-fit limits do not create a jump.
-                                if (panLimitX > 1.0e-6F) {
-                                    val stepX = (dx * 2.0F / mapSurface.width / panLimitX)
-                                        .coerceIn(-MAX_PAN_STEP_PER_EVENT, MAX_PAN_STEP_PER_EVENT)
-                                    cameraPanX = (cameraPanX + stepX).coerceIn(-1.0F, 1.0F)
+                                // Ignore negligible overflow near the fit threshold, but
+                                // preserve the full drag delta once there is real travel.
+                                if (panLimitX >= MIN_PAN_TRAVEL_CLIP) {
+                                    cameraPanX = (cameraPanX + dx * 2.0F /
+                                        mapSurface.width / panLimitX).coerceIn(-1.0F, 1.0F)
                                 }
-                                if (panLimitY > 1.0e-6F) {
-                                    val stepY = (-dy * 2.0F / mapSurface.height / panLimitY)
-                                        .coerceIn(-MAX_PAN_STEP_PER_EVENT, MAX_PAN_STEP_PER_EVENT)
-                                    cameraPanY = (cameraPanY + stepY).coerceIn(-1.0F, 1.0F)
+                                if (panLimitY >= MIN_PAN_TRAVEL_CLIP) {
+                                    cameraPanY = (cameraPanY - dy * 2.0F /
+                                        mapSurface.height / panLimitY).coerceIn(-1.0F, 1.0F)
                                 }
                                 updateCamera()
                             }
@@ -142,11 +143,12 @@ class MainActivity : Activity() {
                     dragStarted = false
                 }
                 MotionEvent.ACTION_UP -> {
-                    if (!dragStarted && !scaleDetector.isInProgress) {
+                    if (!dragStarted && !multiTouchOccurred && !scaleDetector.isInProgress) {
                         val tapX = event.x
                         val tapY = event.y
                         mapSurface.queueEvent {
                             val provinceId = mapRenderer.hitTest(tapX, tapY)
+                            mapRenderer.setSelectedProvince(provinceId)
                             runOnUiThread {
                                 mapStatusView.text = if (provinceId >= 0)
                                     "Selected province: $provinceId"
@@ -301,6 +303,11 @@ private class NativeMapSurfaceRenderer(
         return if (nativeHandle != 0L)
             NativeBridge.nativeHitTest(nativeHandle, x, y)
         else -1
+    }
+    fun setSelectedProvince(provinceId: Int) {
+        if (nativeHandle != 0L) {
+            NativeBridge.nativeSetSelectedProvince(nativeHandle, provinceId)
+        }
     }
     fun release() {
         if (nativeHandle != 0L) {

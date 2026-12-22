@@ -199,50 +199,13 @@ def ring_bounds(r):
     return min(x for x,y in r),min(y for x,y in r),max(x for x,y in r),max(y for x,y in r)
 
 def adjacency(provinces, precision):
-    """Return neighbours for nearly collinear positive-length shared borders."""
-    from math import hypot
-    scale=10**precision
-    direction_scale=5_000_000
-    line_tolerance=32.0
-    line_events={}
-    for p in provinces:
-        for ring in p.rings:
-            q=[(round(x*scale),round(y*scale)) for x,y in ring]
-            for i,a in enumerate(q):
-                b=q[(i+1)%len(q)]
-                dx,dy=b[0]-a[0],b[1]-a[1]
-                length=hypot(dx,dy)
-                if length==0.0: continue
-                ux,uy=dx/length,dy/length
-                if ux<0.0 or (abs(ux)<1.0e-15 and uy<0.0): ux,uy=-ux,-uy
-                qx,qy=round(ux*direction_scale),round(uy*direction_scale)
-                offset=(-qy*a[0]+qx*a[1])/direction_scale
-                key=(qx,qy,round(offset/line_tolerance))
-                t0=(qx*a[0]+qy*a[1])/direction_scale
-                t1=(qx*b[0]+qy*b[1])/direction_scale
-                lo,hi=sorted((t0,t1))
-                events=line_events.setdefault(key,{})
-                events.setdefault(lo,([],[]))[0].append(p.id)
-                events.setdefault(hi,([],[]))[1].append(p.id)
-    pairs=set()
-    for events in line_events.values():
-        positions=sorted(events)
-        active={}
-        for i,pos in enumerate(positions[:-1]):
-            starts,ends=events[pos]
-            for owner in ends:
-                count=active.get(owner,0)-1
-                if count>0: active[owner]=count
-                else: active.pop(owner,None)
-            for owner in starts: active[owner]=active.get(owner,0)+1
-            if positions[i+1]-pos<=line_tolerance or len(active)<2: continue
-            owners=sorted(active)
-            if len(owners)>2: raise CompileError("non-manifold overlapping border segment")
-            pairs.add((owners[0],owners[1]))
-    edges=set()
-    for a,b in pairs:
-        edges.add((a,b,0,0,100))
-        edges.add((b,a,0,0,100))
+    """Return symmetric neighbours for positive-length shared borders."""
+    from segment_adjacency import shared_border_pairs
+    pairs = shared_border_pairs(provinces, precision, CompileError, "id")
+    edges = set()
+    for a, b in pairs:
+        edges.add((a, b, 0, 0, 100))
+        edges.add((b, a, 0, 0, 100))
     return sorted(edges)
 
 def make_chunk(lod,gx,gy,bounds,fragments):
