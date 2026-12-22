@@ -69,8 +69,16 @@ public:
         std::span<const ProvinceShape> shapes,
         std::span<const PolygonRing> rings,
         std::span<const MapPoint> vertices);
+    [[nodiscard]] DatasetValidationResult LoadOwned(
+        std::vector<ProvinceRecord> provinces,
+        std::vector<ProvinceId> adjacency,
+        std::vector<TerrainDefinition> terrains,
+        std::vector<ProvinceShape> shapes,
+        std::vector<PolygonRing> rings,
+        std::vector<MapPoint> vertices);
 
     void Clear() noexcept;
+    [[nodiscard]] std::size_t MemoryBytes() const noexcept;
 
     [[nodiscard]] const ProvinceMap& province_map() const noexcept;
     [[nodiscard]] ProvinceMap& province_map() noexcept;
