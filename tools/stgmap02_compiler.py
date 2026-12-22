@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-MANIFEST_HEADER = struct.Struct("<8sHHIIIIIddddQIII")
+MANIFEST_HEADER = struct.Struct("<8sHHIIIIIddddQII")
 PROVINCE_REC = struct.Struct("<II")
 TERRAIN_REC = struct.Struct("<HHhHI")
 CHUNK_DIR_REC = struct.Struct("<BBHii4fIHHIII")
