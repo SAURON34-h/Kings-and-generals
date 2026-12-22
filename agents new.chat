@@ -75,6 +75,7 @@ The repository and latest CI results are authoritative. Check the current main h
 - LOD 0/1 currently differ by spatial cell size only; geometry simplification and runtime LOD selection are not implemented.
 - Convex rings are clipped against cell rectangles. Concave rings crossing a cell boundary are rejected explicitly; holes are rejected.
 - Added `docs/stgmap02-compiler.md` with usage and limits.
+- Added an integration test that compiles the repository's actual 180-province fixture.
 - The compiler is not yet consumed by Android. STGMAP01 remains the runtime format until native readers and integration are complete.
 
 ## Latest checkpoint — STGMAP02 format contract
