@@ -35,9 +35,9 @@ private:
     GLuint vertex_array_ = 0;
     GLuint fill_buffer_ = 0;
     GLuint index_buffer_ = 0;
-    GLuint boundary_buffer_ = 0;
+    GLuint boundary_index_buffer_ = 0;
     GLsizei index_count_ = 0;
-    GLsizei boundary_vertex_count_ = 0;
+    GLsizei boundary_index_count_ = 0;
     GLint map_min_location_ = -1;
     GLint map_size_location_ = -1;
     GLint viewport_aspect_location_ = -1;
