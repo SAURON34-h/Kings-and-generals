@@ -104,21 +104,20 @@ Read `docs/era-map-identity.md`.
 - PR #8 merged to main as `2de509c99c2a33515b0cdd44913f41e61dc421d6`. Native CI run `51026503214` and Android debug build run `51026503176` passed. The benchmark reported 100,000 provinces, 2,800,000 adjacency-memory bytes, 1,426 μs load and 5,481 μs for one million adjacency queries on the CI runner; these are not handset performance claims.
 
 ## Low-memory port scope
-- The old optimisation/v0.4.0 branch is diverged from main. This branch ports the relevant safe changes selectively rather than merging it wholesale.
+- The old optimisation/v0.4.0 branch is diverged from main and was not merged wholesale.
+- PR #8 selectively ported move-owned loading, capacity-based memory estimates, indexed boundary buffers and a deterministic native graph benchmark.
 - MemoryBytes reports vector-capacity payload estimates only, not process RSS or GPU/driver memory.
 
 ## Next engineering sequence
 
-1. Correct the stale STGMAP02 documentation/status contradictions and align the binary spec with map-local IDs and era-map metadata.
-2. Add a versioned era-map descriptor/catalog and lineage format, with validation tests for split/merge and cross-map identity.
-3. Complete strict C++ STGMAP02 readers. v0.5.0 manifest reader and v0.6.0 topology reader are merged; next implement chunk parsing and chunk CRC verification.
-4. Port verified low-memory optimisations from the diverged `optimisation/v0.4.0` branch selectively, rather than merging the stale branch wholesale.
-5. Add native tests that consume actual compiler-generated packages, including malformed/truncated/corrupt fixtures.
-6. Add a generated stress fixture around 7,000 provinces; measure vertex counts, package bytes, chunk distribution, startup and peak memory.
-6. Implement bounded caches, camera visibility, asynchronous loading and LOD on the GL-owning thread.
-7. Add robust concave clipping and true geometric simplification before production geography.
-8. Only after pipeline validation, add licensed era-specific real-world maps and reviewed lineage.
-9. Profile on the actual 2 GB target handset before making performance claims.
+1. Implement the STGCHK02 chunk reader with strict header, length, CRC and manifest cross-reference validation.
+2. Add native integration tests that load complete packages emitted by the STGMAP02 compiler, including malformed, truncated and corrupt fixtures.
+3. Add a generated stress fixture around 7,000 provinces; measure vertex counts, package bytes, chunk distribution, startup and peak memory.
+4. Implement bounded caches, camera visibility, asynchronous loading and LOD on the GL-owning thread.
+5. Complete the versioned era-map descriptor/catalog and lineage format, with split/merge and cross-map identity tests.
+6. Add robust concave clipping and true geometric simplification before production geography.
+7. Only after pipeline validation, add licensed era-specific real-world maps and reviewed lineage.
+8. Profile on the actual 2 GB target handset before making performance claims.
 
 ## Engineering rules
 
