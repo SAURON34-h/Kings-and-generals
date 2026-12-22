@@ -5,7 +5,7 @@
 ## Project identity and constraints
 
 - Repository: https://github.com/SAURON34-h/Kings-and-generals
-- Branch: main
+- Branch: `optimisation/low-memory-port-v0.8.0-main` (PR pending CI)
 - Engine: **Strategos Maximum**
 - Native Android: Kotlin shell, C++20 core, JNI, OpenGL ES 3.0.
 - Design target: deep, modular grand strategy; 2 GB RAM is the minimum design target, not yet a verified performance claim.
@@ -90,6 +90,23 @@ Read `docs/era-map-identity.md`.
 - Relevant changes to port selectively: payload preflight before allocation; move-owned dataset vectors; capacity-based memory accounting; indexed province boundary buffers instead of duplicated boundary vertices; and a native graph benchmark/CI coverage.
 - Review each change against current v0.6.0 topology additions and v0.7.0 renderer fixes before porting.
 
+## v0.7.0 map correctness — merged
+- PR #7 merged to main as 9273123496a5e8da152924e71c68757e94a54132.
+- Native CTest and Python compiler tests passed; Android debug APK build passed.
+- Pan uses normalized Kotlin/C++ fractions with aspect-aware native limits; shader Y inversion removed; loader preflight and visible failure UI added.
+
+## Current v0.8.0 low-memory port — pending CI
+- Added ProvinceMap::LoadOwned and MapDataset::LoadOwned. Span-based Load remains and delegates through owned copies; the binary reader now moves decoded vectors into the dataset.
+- Added MemoryBytes capacity estimates for ProvinceMap, MapDataset and MapRenderMesh.
+- Replaced duplicated boundary vertex records with boundary indices referencing existing fill vertices; renderer draws province outlines using an indexed GL_LINES pass.
+- Added native tests for ownership transfer, memory accounting and indexed boundary reuse.
+- Added a deterministic 100,000-province graph benchmark with one million adjacency queries; native CI executes it.
+- CI has not yet run for this branch. Do not merge until native and Android checks pass.
+
+## Low-memory port scope
+- The old optimisation/v0.4.0 branch is diverged from main. This branch ports the relevant safe changes selectively rather than merging it wholesale.
+- MemoryBytes reports vector-capacity payload estimates only, not process RSS or GPU/driver memory.
+
 ## Next engineering sequence
 
 1. Correct the stale STGMAP02 documentation/status contradictions and align the binary spec with map-local IDs and era-map metadata.
@@ -97,7 +114,7 @@ Read `docs/era-map-identity.md`.
 3. Complete strict C++ STGMAP02 readers. v0.5.0 manifest reader and v0.6.0 topology reader are merged; next implement chunk parsing and chunk CRC verification.
 4. Port verified low-memory optimisations from the diverged `optimisation/v0.4.0` branch selectively, rather than merging the stale branch wholesale.
 5. Add native tests that consume actual compiler-generated packages, including malformed/truncated/corrupt fixtures.
-5. Add a generated stress fixture around 7,000 provinces; measure vertex counts, package bytes, chunk distribution, startup and peak memory.
+6. Add a generated stress fixture around 7,000 provinces; measure vertex counts, package bytes, chunk distribution, startup and peak memory.
 6. Implement bounded caches, camera visibility, asynchronous loading and LOD on the GL-owning thread.
 7. Add robust concave clipping and true geometric simplification before production geography.
 8. Only after pipeline validation, add licensed era-specific real-world maps and reviewed lineage.
