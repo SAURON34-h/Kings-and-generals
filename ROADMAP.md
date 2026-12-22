@@ -2,8 +2,8 @@
 
 **Status date:** 22 December 2026  
 **Repository:** [SAURON34-h/Kings-and-generals](https://github.com/SAURON34-h/Kings-and-generals)  
-**Current branch:** `main` (PR #17 merged; next milestone is a bounded decoded-chunk CPU cache)  
-**Current checkpoint:** Native Android shell and STGMAP01 pipeline are verified in CI. STGMAP02 compiler, manifest/topology/chunk readers, package integration and 7,000-province synthetic stress fixture are merged and CI-verified. STGMAP02 is not yet read by the Android runtime. The next implementation adds a bounded, lease-aware decoded CPU chunk cache; camera streaming and actual LOD remain later work.
+**Current branch:** `main` (PR #18 merged; decoded CPU chunk cache verified; next milestone is camera-driven streaming and genuine geometric LOD)  
+**Current checkpoint:** Native Android shell and STGMAP01 pipeline are verified in CI. STGMAP02 compiler, manifest/topology/chunk readers, package integration and 7,000-province synthetic stress fixture are merged and CI-verified. STGMAP02 is not yet read by the Android runtime. A bounded, lease-aware decoded CPU chunk cache is now merged and CI-verified; camera streaming and actual LOD remain later work.
 
 This roadmap describes the intended path from the current foundation to a polished, release-ready Android grand-strategy game engine and a playable game built on it. It is a dependency-aware plan, not a promise of dates. A phase is not complete just because code exists: its acceptance criteria and tests must pass.
 
@@ -50,7 +50,7 @@ This roadmap describes the intended path from the current foundation to a polish
 2. Define versioned era-map descriptors/catalog and explicit province-lineage data for splits, merges and changed partitions.
 3. Implement strict C++ manifest, topology and chunk readers with corruption and bounds tests. The STGCHK02 chunk reader is merged to `main` as part of PR #16; native and Android CI passed.
 4. Add a generated stress fixture around 7,000 provinces and measure geometry, package size, chunk distribution and memory. (Merged and CI-verified in PR #17; this is synthetic CI coverage, not a handset performance result.)
-5. Implement a bounded decoded CPU chunk cache with safe leases and deterministic LRU eviction. (Current PR.)
+5. Implement a bounded decoded CPU chunk cache with safe leases and deterministic LRU eviction. (Merged and CI-verified in PR #18.)
 6. Add camera-driven visibility, asynchronous loading, GL-thread uploads and genuine geometric LOD.
 7. Only then scale up to licensed, era-specific real-world geography.
 
@@ -515,3 +515,12 @@ A phase can only be marked complete when all applicable conditions are met:
 - Adds native tests for LRU eviction, lease-protected entries, oversized chunks, clear behaviour and byte accounting.
 - This is a CPU cache primitive only. It is not yet connected to camera visibility, asynchronous asset I/O, renderer uploads or Android. STGMAP01 remains the displayed map path until those pieces are integrated.
 - Merge only after native and Android CI pass.
+
+
+## v0.9.2 — CI action runtime maintenance
+
+- PR #18 merged to main as `6eb20e4506e99a1be5695c7b7d7993e5f0f73ce4`. Native and Android CI passed; the Android workflow produced a fresh debug APK artifact.
+- The Android workflow reported GitHub Actions maintenance annotations for the Node.js 20 action runtime and deprecated `actions/setup-java@v4`.
+- This maintenance change upgrades checkout to v5, setup-java to v5, Gradle setup to v5 and upload-artifact to v6; native CI checkout is also upgraded to v5.
+- These changes target Node.js 24-compatible action releases. Java remains pinned to Temurin 17 and Gradle remains pinned to 8.9; this is not a game-engine runtime or Android API upgrade.
+- CI must pass on both workflows before merging.
