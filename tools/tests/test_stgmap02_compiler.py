@@ -50,6 +50,20 @@ class STGMAP02CompilerTests(unittest.TestCase):
         with self.assertRaisesRegex(CompileError,"self-intersects"):
             self.source([feature(0,ring)])
 
+    def test_slanted_shared_border_tolerates_rounding(self):
+        ps,ts=self.source([
+            feature(0,[[0,0],[10,10],[0,10],[0,0]]),
+            feature(1,[[10,10.000001],[10,0],[0,0],[10,10.000001]]),
+        ])
+        edges=adjacency(ps,6)
+        self.assertEqual({(edge[0],edge[1]) for edge in edges},{(0,1),(1,0)})
+
+    def test_rejects_vertices_collapsed_by_float32_storage(self):
+        ring=[[100,100],[100.000001,100],[101,100],
+              [101,101],[100,101],[100,100]]
+        with self.assertRaisesRegex(CompileError,"float32 conversion"):
+            self.source([feature(0,ring)])
+
     def test_manifest_topology_and_two_lods(self):
         ps,ts=self.source([feature(0,sq(0,0,3,3)),feature(1,sq(3,0,6,3))])
         files,summary=build_package(ps,ts,2,2)
