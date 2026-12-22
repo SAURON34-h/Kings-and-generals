@@ -39,8 +39,7 @@ private:
     GLsizei boundary_index_count_ = 0;
     GLint map_min_location_ = -1;
     GLint map_size_location_ = -1;
-    GLint viewport_aspect_location_ = -1;
-    GLint map_aspect_location_ = -1;
+    GLint map_correction_location_ = -1;
     GLint elevation_scale_location_ = -1;
     GLint boundary_factor_location_ = -1;
     GLint camera_zoom_location_ = -1;
