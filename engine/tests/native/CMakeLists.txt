@@ -169,3 +169,14 @@ target_link_libraries(strategos_province_hit_tester_tests PRIVATE strategos_core
 target_compile_features(strategos_province_hit_tester_tests PRIVATE cxx_std_20)
 target_compile_options(strategos_province_hit_tester_tests PRIVATE -Wall -Wextra -Wpedantic)
 add_test(NAME strategos_province_hit_tester_tests COMMAND strategos_province_hit_tester_tests)
+
+add_executable(strategos_stgmap02_chunk_selector_tests map/stgmap02_chunk_selector_tests.cpp)
+target_link_libraries(strategos_stgmap02_chunk_selector_tests PRIVATE strategos_core)
+target_compile_features(strategos_stgmap02_chunk_selector_tests PRIVATE cxx_std_20)
+target_compile_options(strategos_stgmap02_chunk_selector_tests PRIVATE -Wall -Wextra -Wpedantic)
+add_test(
+    NAME strategos_stgmap02_chunk_selector_tests
+    COMMAND strategos_stgmap02_chunk_selector_tests "${STRATEGOS_STGMAP02_STRESS_PACKAGE}"
+)
+set_tests_properties(strategos_stgmap02_chunk_selector_tests
+    PROPERTIES FIXTURES_REQUIRED strategos_stgmap02_stress_package)

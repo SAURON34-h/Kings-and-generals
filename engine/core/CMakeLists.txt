@@ -9,6 +9,7 @@ add_library(strategos_core STATIC
     src/map/ownership_borders.cpp
     src/map/map_mesh_builder.cpp
     src/map/province_hit_tester.cpp
+    src/map/stgmap02_chunk_selector.cpp
 )
 
 target_include_directories(strategos_core

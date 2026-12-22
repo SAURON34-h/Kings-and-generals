@@ -2,8 +2,8 @@
 
 **Status date:** 22 December 2026  
 **Repository:** [SAURON34-h/Kings-and-generals](https://github.com/SAURON34-h/Kings-and-generals)  
-**Current branch:** `main` (PR #18 merged; decoded CPU chunk cache verified; next milestone is camera-driven streaming and genuine geometric LOD)  
-**Current checkpoint:** Native Android shell and STGMAP01 pipeline are verified in CI. STGMAP02 compiler, manifest/topology/chunk readers, package integration and 7,000-province synthetic stress fixture are merged and CI-verified. STGMAP02 is not yet read by the Android runtime. A bounded, lease-aware decoded CPU chunk cache is now merged and CI-verified; camera streaming and actual LOD remain later work.
+**Current branch:** `main` (PR #20 merged; province picking and 7,000-province Android stress map verified; next milestone is camera-driven STGMAP02 chunk selection)  
+**Current checkpoint:** Android now loads a generated 7,000-province STGMAP01 stress map and supports province tap selection. STGMAP02 compiler, readers, package integration, 7,000-province package tests and bounded CPU chunk cache are merged. Android has not yet switched to STGMAP02. The current next step is a tested camera-bounds helper and one-cell-padded STGMAP02 chunk selector; asynchronous loading, GL uploads, GPU caching and real geometric LOD remain later work.
 
 This roadmap describes the intended path from the current foundation to a polished, release-ready Android grand-strategy game engine and a playable game built on it. It is a dependency-aware plan, not a promise of dates. A phase is not complete just because code exists: its acceptance criteria and tests must pass.
 
@@ -95,12 +95,12 @@ This roadmap describes the intended path from the current foundation to a polish
 
 ### A3. Runtime streaming, LOD and memory
 
-- [ ] Add a camera-visible chunk query with a one-cell safety margin.
+- [~] Add a camera-visible chunk query with a one-cell safety margin. Native camera-to-world bounds helper and indexed STGMAP02 selector are implemented and tested; Android runtime/package integration remains pending.
 - [ ] Select LOD by zoom with hysteresis to prevent flicker.
 - [ ] Keep a lower-detail fallback visible while a higher-detail chunk loads.
 - [ ] Load/decode chunks away from the render thread.
 - [ ] Queue OpenGL uploads and buffer deletion on the GL context-owning thread.
-- [ ] Add a bounded decoded CPU chunk cache.
+- [x] Add a bounded decoded CPU chunk cache. The reusable STGCHK02 cache primitive is merged; Android runtime integration into the streaming pipeline remains pending.
 - [ ] Add a bounded GPU geometry cache.
 - [ ] Add an explicit staging-memory budget and back-pressure.
 - [ ] Implement deterministic LRU eviction without evicting chunks in active render use.
@@ -115,7 +115,7 @@ This roadmap describes the intended path from the current foundation to a polish
 
 - [ ] Add screen-to-world coordinate conversion.
 - [ ] Add spatial index for candidate province lookup.
-- [ ] Add point-in-polygon hit testing with boundary tolerance.
+- [x] Add point-in-polygon hit testing with boundary tolerance.
 - [ ] Add province selection, hover/pressed feedback and stable selection across LOD changes.
 - [ ] Add selected-province information model independent from UI.
 - [ ] Add political ownership overlay without rebuilding static geometry.
@@ -526,13 +526,24 @@ A phase can only be marked complete when all applicable conditions are met:
 - CI must pass on both workflows before merging.
 
 
-## v0.10.0 candidate — province picking and 7,000-province handset stress map
 
-- Adds a native province picker using a 64×32 uniform-grid broad phase and exact point-in-ring tests.
-- Screen taps are inverse-transformed using the renderer's aspect correction, zoom and pan; drag and pinch gestures are not interpreted as taps.
-- The selected map-local province ID is displayed in the Android UI.
-- Android preBuild generates and bundles a deterministic 7,000-province STGMAP01 stress asset. The 180-province bundled map is no longer the active Android demo.
-- Native CI generates and loads the same 7,000-province STGMAP01 fixture and builds its mesh; native hit tests cover both provinces and out-of-map taps.
-- This synthetic 100×70 grid tests province count and baseline load/mesh/picking behaviour only. It is not real-world geography or a realistic polygon-complexity benchmark.
-- Physical handset startup time, frame pacing, memory and touch-picking responsiveness must be measured on device. CI success is not a 2 GB performance guarantee.
-- Camera-driven streaming, asynchronous chunk loading, GPU cache eviction and genuine geometric LOD remain subsequent milestones. Full-map STGMAP01 loading remains in use for this stress pass.
+## v0.10.0 — province picking and 7,000-province handset stress map (merged)
+
+- PR #20 merged to main as `257fe0542cb2f4add7058478c7780c47536af11b`; native CI run `51076009635` and Android debug run `51076009534` passed.
+- Android preBuild generates a deterministic 7,000-province STGMAP01 asset from a 100×70 synthetic grid. The Android app loads this asset instead of the earlier 180-province example.
+- Added a native 64×32 uniform-grid broad phase and exact point-in-ring picker; screen coordinates are inverse-transformed through the renderer's aspect correction, zoom and pan.
+- Android taps display the map-local province ID. Gesture handling separates taps from map drag and pinch; selection state remains visible while the camera moves.
+- User-reported handset observation: the map loaded and rendered, province selection returned IDs, and selection remained stable through camera movement. The user reported a maximum RAM reading of 202 MB and an average below 1 MB; the average metric/unit is unclear and should not be treated as a process-RAM average until its source is clarified.
+- The test map is synthetic and made of regular quadrilateral cells. It verifies province count and baseline load/mesh/render/picking paths, not realistic geography or complex polygon boundaries.
+- Android artifact: `strategos-maximum-debug-apk`, about 1.23 MB, from run `51076009534`; retention expires 5 January 2027.
+- Full STGMAP01 data is still loaded at once. This successful 7,000-province test does not establish full-world real-geometry performance or a general 2 GB RAM guarantee.
+
+## v0.11.0 candidate — camera bounds and STGMAP02 visible-chunk selector
+
+- Adds an exact inverse-camera helper that maps viewport bounds through map aspect correction, zoom and pan into world coordinates.
+- Adds a prebuilt STGMAP02 chunk-grid index per LOD and queries the cells intersecting the camera world rectangle.
+- Adds an optional one-cell safety margin, stable manifest-index output ordering, world-edge clipping and invalid-input rejection.
+- Verifies grid metadata and chunk bounds during selector construction so malformed/non-regular manifests are rejected instead of queried with guessed cell sizes.
+- Native CTest uses the generated 7,000-province STGMAP02 package and tests camera bounds, LOD0/LOD1, one-cell padding, map edges, out-of-map views and invalid queries.
+- This is a native selection primitive only. It is not yet connected to Android STGMAP02 asset loading, background file I/O, decoded chunk cache use or GL uploads. STGMAP01 remains the Android stress-map path.
+- Do not call the scalable streaming milestone complete until asynchronous loading, GL-thread upload/deletion, CPU/GPU/staging budgets, LOD switching and physical-device profiling are integrated and tested.
