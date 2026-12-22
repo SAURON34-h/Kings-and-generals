@@ -410,3 +410,6 @@ Branch: `feature/android-stgmap02-runtime-foundation`.
 
 
 - Compiler limitation found: STGMAP02 previously refused concave rings crossing chunk boundaries. Removed the blanket rejection and use its polygon-vs-rectangle clipping path for the simple, shallow concave stress geometry; native compiler/integration tests must validate output before release.
+
+
+- Updated STGMAP02 selector fixture expectation for disconnected geography: test now finds a real boundary chunk instead of assuming the rectangular grid's min-X/min-Y corner is occupied. The organic map compiler and both package integration tests now pass; rerun complete CI.

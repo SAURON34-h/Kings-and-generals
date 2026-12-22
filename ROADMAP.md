@@ -696,3 +696,6 @@ Next map work: validate this rendering path on the handset; then migrate picking
 
 
 - STGMAP02 compiler now clips simple concave province rings against rectangular chunk cells instead of rejecting every concave ring that crosses a cell boundary. The generated stress fixture is validated by compiler and native integration tests.
+
+
+- Updated chunk-selector test to account for disconnected landmasses: it now selects an actually existing boundary chunk rather than assuming the world-grid minimum-X/minimum-Y corner must contain land.
