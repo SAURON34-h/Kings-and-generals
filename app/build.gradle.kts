@@ -42,3 +42,16 @@ android {
         }
     }
 }
+
+val generatePhoneStressMap by tasks.registering(Exec::class) {
+    workingDir(rootProject.projectDir)
+    commandLine(
+        "python3",
+        rootProject.file("tools/generate_stgmap01_phone_stress_map.py").absolutePath,
+        "--output",
+        layout.projectDirectory.file("src/main/assets/maps/stress_7000.stgmap").asFile.absolutePath
+    )
+}
+tasks.named("preBuild").configure {
+    dependsOn(generatePhoneStressMap)
+}

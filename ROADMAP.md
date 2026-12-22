@@ -524,3 +524,15 @@ A phase can only be marked complete when all applicable conditions are met:
 - This maintenance change upgrades checkout to v5, setup-java to v5, Gradle setup to v5 and upload-artifact to v6; native CI checkout is also upgraded to v5.
 - These changes target Node.js 24-compatible action releases. Java remains pinned to Temurin 17 and Gradle remains pinned to 8.9; this is not a game-engine runtime or Android API upgrade.
 - CI must pass on both workflows before merging.
+
+
+## v0.10.0 candidate — province picking and 7,000-province handset stress map
+
+- Adds a native province picker using a 64×32 uniform-grid broad phase and exact point-in-ring tests.
+- Screen taps are inverse-transformed using the renderer's aspect correction, zoom and pan; drag and pinch gestures are not interpreted as taps.
+- The selected map-local province ID is displayed in the Android UI.
+- Android preBuild generates and bundles a deterministic 7,000-province STGMAP01 stress asset. The 180-province bundled map is no longer the active Android demo.
+- Native CI generates and loads the same 7,000-province STGMAP01 fixture and builds its mesh; native hit tests cover both provinces and out-of-map taps.
+- This synthetic 100×70 grid tests province count and baseline load/mesh/picking behaviour only. It is not real-world geography or a realistic polygon-complexity benchmark.
+- Physical handset startup time, frame pacing, memory and touch-picking responsiveness must be measured on device. CI success is not a 2 GB performance guarantee.
+- Camera-driven streaming, asynchronous chunk loading, GPU cache eviction and genuine geometric LOD remain subsequent milestones. Full-map STGMAP01 loading remains in use for this stress pass.

@@ -9,6 +9,7 @@
 #include <cstdint>
 #include <memory>
 #include <span>
+#include <utility>
 
 namespace {
 constexpr char kEngineVersion[] = "Strategos Maximum native core v0.4.0";
@@ -39,7 +40,7 @@ Java_com_strategosmaximum_app_NativeBridge_nativeCreate(
     strategos::map::MapRenderMesh mesh;
     if (!strategos::map::MapMeshBuilder::Build(dataset, mesh).ok()) return 0;
     auto renderer = std::make_unique<strategos::android::NativeMapRenderer>();
-    if (!renderer->Initialize(mesh)) return 0;
+    if (!renderer->Initialize(std::move(dataset), mesh)) return 0;
     return reinterpret_cast<jlong>(renderer.release());
 }
 
@@ -80,4 +81,11 @@ Java_com_strategosmaximum_app_NativeBridge_nativeGetCameraPanLimits(
     jfloatArray result = env->NewFloatArray(2);
     if (result != nullptr) env->SetFloatArrayRegion(result, 0, 2, values);
     return result;
+}
+
+extern "C" JNIEXPORT jint JNICALL
+Java_com_strategosmaximum_app_NativeBridge_nativeHitTest(
+    JNIEnv*, jobject, jlong handle, jfloat pixel_x, jfloat pixel_y) {
+    auto* renderer = reinterpret_cast<strategos::android::NativeMapRenderer*>(handle);
+    return renderer != nullptr ? renderer->HitTestScreen(pixel_x, pixel_y) : -1;
 }

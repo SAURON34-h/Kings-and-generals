@@ -2,6 +2,7 @@
 
 #include "strategos/map/map_mesh_builder.hpp"
 #include "strategos/map/map_camera.hpp"
+#include "strategos/map/province_hit_tester.hpp"
 
 #include <GLES3/gl3.h>
 
@@ -17,12 +18,13 @@ public:
     NativeMapRenderer(const NativeMapRenderer&) = delete;
     NativeMapRenderer& operator=(const NativeMapRenderer&) = delete;
 
-    [[nodiscard]] bool Initialize(const strategos::map::MapRenderMesh& mesh);
+    [[nodiscard]] bool Initialize(strategos::map::MapDataset dataset, const strategos::map::MapRenderMesh& mesh);
     void Resize(std::int32_t width, std::int32_t height) noexcept;
     void SetCamera(float zoom, float pan_x, float pan_y) noexcept;
     [[nodiscard]] strategos::map::CameraPanLimits GetCameraPanLimits(
         float zoom) const noexcept;
     void Draw() noexcept;
+    [[nodiscard]] std::int32_t HitTestScreen(float pixel_x, float pixel_y) const noexcept;
     void Shutdown() noexcept;
     void AbandonContext() noexcept;
 
@@ -51,6 +53,10 @@ private:
     float map_size_x_ = 1.0F;
     float map_size_y_ = 1.0F;
     float viewport_aspect_ = 1.0F;
+    std::int32_t viewport_width_ = 0;
+    std::int32_t viewport_height_ = 0;
+    strategos::map::MapDataset dataset_;
+    strategos::map::ProvinceHitTester hit_tester_;
     bool ready_ = false;
 };
 

@@ -200,3 +200,16 @@ Read `docs/era-map-identity.md`.
 - The update is a CI maintenance change only; it does not alter game code or Android runtime behaviour. Verify both workflows and ensure the warnings are cleared before merge.
 - Map status: bounded decoded CPU chunk cache is merged. It is not yet connected to camera visibility, asynchronous loading, GL uploads or LOD. Android still displays STGMAP01.
 - Every implementation commit must update both this handoff and ROADMAP.md.
+
+
+## Current checkpoint — 22 December 2026, province picking / 7,000-province phone stress candidate
+
+- PR #19 "Update GitHub Actions to Node 24-compatible releases" merged to main as `6614f4e62e02cc730310e88bd1349e8d3a55da18`. Native CI passed; Android workflow was still in progress at the start of this task.
+- Active branch: `feature/province-hit-testing-7000-phone-stress`.
+- Adds a native province picker using a 64×32 uniform-grid broad phase and exact point-in-ring checks. Screen pixels are inverse-transformed through the renderer's aspect correction, camera zoom and pan. Android tap selection displays the map-local province ID; drags and pinches are excluded.
+- Android preBuild generates a deterministic 7,000-province STGMAP01 asset from a 100×70 synthetic grid and packages it as `maps/stress_7000.stgmap`. MainActivity loads this asset instead of the previous 180-province asset.
+- Native CTest generates and loads the same 7,000-province STGMAP01 fixture and builds its mesh. Native hit-test tests cover two adjacent provinces and outside-map taps.
+- The fixture is synthetic and has regular quadrilateral cells. It tests count and basic pipeline scale, not real geography or realistic boundary complexity.
+- Physical handset profiling is required: cold start, memory, frame pacing, and touch-picking response. No 2 GB performance claim until the actual handset is measured.
+- Camera-driven streaming, asynchronous chunk loading, GPU cache eviction and genuine geometric LOD are not implemented by this candidate and remain subsequent milestones.
+- Every implementation commit updates both this handoff and ROADMAP.md.
