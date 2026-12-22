@@ -1,5 +1,6 @@
 #include "strategos/map/stgmap02_chunk_cache.hpp"
 
+#include <algorithm>
 #include <limits>
 #include <utility>
 
@@ -36,6 +37,7 @@ bool StgMap02ChunkCache::MakeRoom(
         if (victim == entries_.end()) return false;
         resident_bytes_ -= victim->second.bytes;
         entries_.erase(victim);
+        ++evictions_;
     }
     return true;
 }
@@ -58,6 +60,7 @@ bool StgMap02ChunkCache::Insert(
     ++clock_;
     entries_.emplace(chunk_index, Entry{std::move(value), bytes, clock_});
     resident_bytes_ += bytes;
+    peak_resident_bytes_ = std::max(peak_resident_bytes_, resident_bytes_);
     return true;
 }
 
@@ -65,7 +68,11 @@ StgMap02ChunkCache::ChunkPtr StgMap02ChunkCache::Get(
     const std::uint32_t chunk_index) {
     std::lock_guard lock(mutex_);
     const auto found = entries_.find(chunk_index);
-    if (found == entries_.end()) return {};
+    if (found == entries_.end()) {
+        ++misses_;
+        return {};
+    }
+    ++hits_;
     ++clock_;
     found->second.last_use = clock_;
     return found->second.chunk;
@@ -90,6 +97,12 @@ void StgMap02ChunkCache::ClearUnleased() noexcept {
             ++it;
         }
     }
+}
+
+StgMap02ChunkCache::Stats StgMap02ChunkCache::GetStats() const noexcept {
+    std::lock_guard lock(mutex_);
+    return Stats{entries_.size(), resident_bytes_, budget_bytes_,
+                 hits_, misses_, evictions_, peak_resident_bytes_};
 }
 
 std::size_t StgMap02ChunkCache::resident_bytes() const noexcept {

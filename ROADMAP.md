@@ -117,7 +117,7 @@ These are design constraints, not optional future polish:
 - [x] Add bounded GPU geometry cache with visible-set-aware LRU eviction.
 - [x] Bound chunk read size, worker queue and per-frame upload work; a separately instrumented staging-memory budget/back-pressure policy remains incomplete.
 - [x] Implement deterministic LRU eviction without evicting chunks in the active visible render set.
-- [~] Track cache residency and eviction information; CPU/GPU resident byte budgets and LRU state exist, but a complete metrics surface for hit/miss/load/upload latency is not exposed.
+- [~] Track cache residency and eviction information. CPU cache now exposes entry count, resident/budget/peak bytes, hits, misses and evictions through a JNI diagnostics snapshot; load/upload latency, worker queue pressure and GPU-cache metrics remain open.
 - [~] Handle missing/corrupt chunks without crashing or blanking unrelated map regions; cache misses retry, and mesh construction is being changed to isolate bad province fragments instead of discarding the whole chunk.
 - [ ] Test rapid panning, zoom changes, background/foreground transitions and low-memory pressure systematically on target hardware.
 - [ ] Profile on the actual 2 GB target phone; adjust provisional cache caps from measurements.
@@ -750,3 +750,10 @@ A completed checkbox means the described acceptance criterion is implemented and
 - Regression coverage checks reversed clipping invariance, exact opposite direction for shared organic segments, province-ID presence in both LODs, and deterministic chunk-reader byte-mutation/truncation behavior.
 - These changes require CI and a new handset visual check. They are not yet proof that all tiny seams are eliminated.
 - Genuine geometric LOD/simplification, disconnected concave/multipolygon clipping, comprehensive topology coverage tests, continuous fuzzing, streaming telemetry/fallback, map-layer UI, real-world geography and target-device memory/performance validation remain outstanding as detailed above.
+
+## Runtime cache diagnostics checkpoint
+
+- Added a thread-safe CPU chunk-cache statistics snapshot and exposed it through JNI/Kotlin: entries, resident bytes, byte budget, hit/miss counts, eviction count and peak resident bytes.
+- Native regression tests verify counters and the peak remains within the configured budget.
+- This is a diagnostics API, not a user-facing monitor panel. It does not report process RSS, allocator overhead, GPU-driver memory, asset read latency, mesh build time or GL upload time.
+- Cache/load/upload timing, queue-depth telemetry, a debug UI and physical-device profiling remain open.

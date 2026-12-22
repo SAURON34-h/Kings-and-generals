@@ -259,3 +259,23 @@ Java_com_strategosmaximum_app_NativeBridge_nativeStgMap02CachedChunkCount(
     auto* runtime = reinterpret_cast<StgMap02RuntimeIndex*>(handle);
     return runtime == nullptr ? 0 : static_cast<jint>(runtime->cache.size());
 }
+
+extern "C" JNIEXPORT jlongArray JNICALL
+Java_com_strategosmaximum_app_NativeBridge_nativeGetStgMap02CacheStats(
+    JNIEnv* env, jobject, jlong handle) {
+    auto* runtime = reinterpret_cast<StgMap02RuntimeIndex*>(handle);
+    if (runtime == nullptr) return env->NewLongArray(0);
+    const auto stats = runtime->cache.GetStats();
+    const jlong values[] = {
+        static_cast<jlong>(stats.entries),
+        static_cast<jlong>(stats.resident_bytes),
+        static_cast<jlong>(stats.budget_bytes),
+        static_cast<jlong>(stats.hits),
+        static_cast<jlong>(stats.misses),
+        static_cast<jlong>(stats.evictions),
+        static_cast<jlong>(stats.peak_resident_bytes)
+    };
+    jlongArray result = env->NewLongArray(7);
+    if (result != nullptr) env->SetLongArrayRegion(result, 0, 7, values);
+    return result;
+}

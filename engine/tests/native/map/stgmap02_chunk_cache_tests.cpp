@@ -35,7 +35,15 @@ bool BoundedLruEviction() {
         !Check(cache.Get(1) != nullptr, "recent chunk retained") ||
         !Check(cache.resident_bytes() <= cache.budget_bytes(), "resident payload stays within budget"))
         return false;
-    return true;
+    const auto stats = cache.GetStats();
+    return Check(stats.hits == 2, "cache hit counter") &&
+           Check(stats.misses == 1, "cache miss counter") &&
+           Check(stats.evictions == 1, "cache eviction counter") &&
+           Check(stats.entries == 2, "cache entry count") &&
+           Check(stats.resident_bytes == stats.budget_bytes,
+                 "cache resident bytes reflect current budget use") &&
+           Check(stats.peak_resident_bytes == stats.budget_bytes,
+                 "cache high-water mark is bounded");
 }
 
 bool LeasesPreventEviction() {

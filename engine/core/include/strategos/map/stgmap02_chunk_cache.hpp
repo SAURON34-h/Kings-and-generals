@@ -21,8 +21,19 @@ class StgMap02ChunkCache final {
 public:
     using ChunkPtr = std::shared_ptr<const StgMap02ChunkData>;
 
+    struct Stats final {
+        std::size_t entries = 0;
+        std::size_t resident_bytes = 0;
+        std::size_t budget_bytes = 0;
+        std::uint64_t hits = 0;
+        std::uint64_t misses = 0;
+        std::uint64_t evictions = 0;
+        std::size_t peak_resident_bytes = 0;
+    };
+
     explicit StgMap02ChunkCache(std::size_t budget_bytes) noexcept;
 
+    [[nodiscard]] Stats GetStats() const noexcept;
     [[nodiscard]] bool Insert(std::uint32_t chunk_index, StgMap02ChunkData chunk);
     [[nodiscard]] ChunkPtr Get(std::uint32_t chunk_index);
     [[nodiscard]] bool Erase(std::uint32_t chunk_index);
@@ -48,7 +59,11 @@ private:
     mutable std::mutex mutex_;
     std::unordered_map<std::uint32_t, Entry> entries_;
     std::size_t resident_bytes_ = 0;
+    std::size_t peak_resident_bytes_ = 0;
     std::uint64_t clock_ = 0;
+    std::uint64_t hits_ = 0;
+    std::uint64_t misses_ = 0;
+    std::uint64_t evictions_ = 0;
 };
 
 }  // namespace strategos::map
