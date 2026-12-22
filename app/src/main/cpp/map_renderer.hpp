@@ -21,6 +21,7 @@ public:
     [[nodiscard]] bool Initialize(strategos::map::MapDataset dataset, const strategos::map::MapRenderMesh& mesh);
     void Resize(std::int32_t width, std::int32_t height) noexcept;
     void SetCamera(float zoom, float pan_x, float pan_y) noexcept;
+    void SetSelectedProvince(std::int32_t province_id) noexcept;
     [[nodiscard]] strategos::map::CameraPanLimits GetCameraPanLimits(
         float zoom) const noexcept;
     void Draw() noexcept;
@@ -37,6 +38,8 @@ private:
     GLuint fill_buffer_ = 0;
     GLuint index_buffer_ = 0;
     GLuint boundary_index_buffer_ = 0;
+    GLuint selected_boundary_buffer_ = 0;
+    GLsizei selected_boundary_vertex_count_ = 0;
     GLsizei index_count_ = 0;
     GLsizei boundary_index_count_ = 0;
     GLint map_min_location_ = -1;
