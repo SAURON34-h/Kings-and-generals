@@ -4,6 +4,8 @@
 #include "strategos/map/map_mesh_builder.hpp"
 #include "strategos/map/stgmap02_manifest_reader.hpp"
 #include "strategos/map/stgmap02_chunk_selector.hpp"
+#include "strategos/map/stgmap02_chunk_reader.hpp"
+#include "strategos/map/stgmap02_chunk_cache.hpp"
 #include "strategos/map/map_camera.hpp"
 
 #include <jni.h>
@@ -15,6 +17,7 @@
 #include <vector>
 #include <span>
 #include <utility>
+#include <string>
 
 namespace {
 constexpr char kEngineVersion[] = "Strategos Maximum native core v0.4.0";
@@ -22,6 +25,7 @@ constexpr char kEngineVersion[] = "Strategos Maximum native core v0.4.0";
 struct StgMap02RuntimeIndex final {
     strategos::map::StgMap02Manifest manifest;
     strategos::map::StgMap02ChunkSelector selector;
+    strategos::map::StgMap02ChunkCache cache{32U * 1024U * 1024U};
 };
 }
 
@@ -160,4 +164,49 @@ extern "C" JNIEXPORT void JNICALL
 Java_com_strategosmaximum_app_NativeBridge_nativeDestroyStgMap02Index(
     JNIEnv*, jobject, jlong handle) {
     delete reinterpret_cast<StgMap02RuntimeIndex*>(handle);
+}
+
+extern "C" JNIEXPORT jstring JNICALL
+Java_com_strategosmaximum_app_NativeBridge_nativeGetStgMap02ChunkPath(
+    JNIEnv* env, jobject, jlong handle, jint chunk_index) {
+    auto* runtime = reinterpret_cast<StgMap02RuntimeIndex*>(handle);
+    if (runtime == nullptr || chunk_index < 0 ||
+        static_cast<std::size_t>(chunk_index) >= runtime->manifest.chunks.size()) {
+        return nullptr;
+    }
+    const auto& path = runtime->manifest.chunks[static_cast<std::size_t>(chunk_index)].path;
+    return env->NewStringUTF(path.c_str());
+}
+
+extern "C" JNIEXPORT jboolean JNICALL
+Java_com_strategosmaximum_app_NativeBridge_nativeCacheStgMap02Chunk(
+    JNIEnv* env, jobject, jlong handle, jint chunk_index, jbyteArray chunk_data) {
+    auto* runtime = reinterpret_cast<StgMap02RuntimeIndex*>(handle);
+    if (runtime == nullptr || chunk_data == nullptr || chunk_index < 0 ||
+        static_cast<std::size_t>(chunk_index) >= runtime->manifest.chunks.size()) {
+        return JNI_FALSE;
+    }
+    const jsize byte_count = env->GetArrayLength(chunk_data);
+    if (byte_count <= 0) return JNI_FALSE;
+    const auto expected = runtime->manifest.chunks[static_cast<std::size_t>(chunk_index)].encoded_bytes;
+    if (static_cast<std::uint32_t>(byte_count) != expected) return JNI_FALSE;
+    jbyte* raw_bytes = env->GetByteArrayElements(chunk_data, nullptr);
+    if (raw_bytes == nullptr) return JNI_FALSE;
+    strategos::map::StgMap02ChunkData decoded;
+    const auto bytes = std::span<const std::byte>(
+        reinterpret_cast<const std::byte*>(raw_bytes),
+        static_cast<std::size_t>(byte_count));
+    const auto result = strategos::map::StgMap02ChunkReader::Read(
+        bytes, runtime->manifest, static_cast<std::uint32_t>(chunk_index), decoded);
+    env->ReleaseByteArrayElements(chunk_data, raw_bytes, JNI_ABORT);
+    if (!result.ok()) return JNI_FALSE;
+    return runtime->cache.Insert(static_cast<std::uint32_t>(chunk_index), std::move(decoded))
+        ? JNI_TRUE : JNI_FALSE;
+}
+
+extern "C" JNIEXPORT jint JNICALL
+Java_com_strategosmaximum_app_NativeBridge_nativeStgMap02CachedChunkCount(
+    JNIEnv*, jobject, jlong handle) {
+    auto* runtime = reinterpret_cast<StgMap02RuntimeIndex*>(handle);
+    return runtime == nullptr ? 0 : static_cast<jint>(runtime->cache.size());
 }

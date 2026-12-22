@@ -9,6 +9,9 @@ internal object NativeBridge {
         handle: Long, viewportAspect: Float, zoom: Float,
         panX: Float, panY: Float, lod: Int
     ): IntArray
+    external fun nativeGetStgMap02ChunkPath(handle: Long, chunkIndex: Int): String?
+    external fun nativeCacheStgMap02Chunk(handle: Long, chunkIndex: Int, bytes: ByteArray): Boolean
+    external fun nativeStgMap02CachedChunkCount(handle: Long): Int
     external fun nativeDestroyStgMap02Index(handle: Long)
     external fun nativeAbandonContext(handle: Long)
     external fun nativeResize(handle: Long, width: Int, height: Int)

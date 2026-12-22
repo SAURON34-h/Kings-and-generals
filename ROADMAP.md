@@ -583,3 +583,12 @@ A phase can only be marked complete when all applicable conditions are met:
 6. Test cold start, fast pan, pinch, background/foreground recovery and memory pressure on the actual 2 GB handset.
 7. Only after streaming is stable, move to production-licensed geography, province/country borders, labels and data-driven map modes.
 
+
+
+## Android STGMAP02 async chunk loading checkpoint
+
+- Android now requests selected LOD0 chunk files on a single background worker with a fixed 64-task queue; camera/GL work does not perform file I/O.
+- JNI resolves validated relative paths from the parsed manifest, strictly decodes STGCHK02 chunks with CRC and structural checks, then inserts decoded geometry into the existing 32 MiB byte-bounded LRU CPU cache.
+- Transient Java chunk reads are capped at 8 MiB per file. Cache insertions can fail safely when a chunk exceeds budget or all eviction candidates are leased. Old queued chunks may populate the LRU cache, but the queue is bounded.
+- The runtime handle is protected by a lock during worker decode and EGL lifecycle replacement/destruction. The visible renderer remains STGMAP01; loaded STGMAP02 geometry is not yet drawn or used for hit-testing.
+- Next: create GL-thread upload/deletion queue and bounded GPU cache; then draw chunk meshes and switch province hit-testing to the chunk-backed dataset. Do not claim full runtime migration yet.

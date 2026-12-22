@@ -1,6 +1,7 @@
 package com.strategosmaximum.app
 
 import android.app.Activity
+import android.content.res.AssetManager
 import android.opengl.GLSurfaceView
 import android.os.Bundle
 import android.view.MotionEvent
@@ -13,6 +14,11 @@ import android.widget.TextView
 import javax.microedition.khronos.egl.EGLConfig
 import javax.microedition.khronos.opengles.GL10
 import kotlin.math.abs
+import java.util.concurrent.ArrayBlockingQueue
+import java.util.concurrent.ThreadPoolExecutor
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.RejectedExecutionException
+import java.util.concurrent.ConcurrentHashMap
 
 class MainActivity : Activity() {
     private lateinit var mapSurface: GLSurfaceView
@@ -62,7 +68,7 @@ class MainActivity : Activity() {
             return
         }
         mapRenderer = NativeMapSurfaceRenderer(
-            mapData, stgMap02Manifest, cameraZoom, cameraPanX, cameraPanY
+            assets, mapData, stgMap02Manifest, cameraZoom, cameraPanX, cameraPanY
         ) { message ->
             runOnUiThread { showMapError(message) }
         }
@@ -245,6 +251,7 @@ class MainActivity : Activity() {
 }
 
 private class NativeMapSurfaceRenderer(
+    private val assets: AssetManager,
     private val mapData: ByteArray,
     private val stgMap02ManifestData: ByteArray,
     initialZoom: Float,
@@ -254,6 +261,11 @@ private class NativeMapSurfaceRenderer(
 ) : GLSurfaceView.Renderer {
     private var nativeHandle = 0L
     private var stgMap02IndexHandle = 0L
+    private val stgMap02Lock = Any()
+    private val pendingChunkLoads = ConcurrentHashMap.newKeySet<Int>()
+    private val chunkLoader = ThreadPoolExecutor(
+        1, 1, 0L, TimeUnit.MILLISECONDS, ArrayBlockingQueue(64)
+    )
     @Volatile private var viewportAspect = 1.0F
     @Volatile var visibleChunkIndices: IntArray = intArrayOf()
         private set
@@ -275,10 +287,12 @@ private class NativeMapSurfaceRenderer(
             nativeHandle = 0L
         }
         nativeHandle = NativeBridge.nativeCreate(mapData)
-        if (stgMap02IndexHandle != 0L) {
-            NativeBridge.nativeDestroyStgMap02Index(stgMap02IndexHandle)
+        synchronized(stgMap02Lock) {
+            if (stgMap02IndexHandle != 0L) {
+                NativeBridge.nativeDestroyStgMap02Index(stgMap02IndexHandle)
+            }
+            stgMap02IndexHandle = NativeBridge.nativeCreateStgMap02Index(stgMap02ManifestData)
         }
-        stgMap02IndexHandle = NativeBridge.nativeCreateStgMap02Index(stgMap02ManifestData)
         panLimitZoom = -1.0F
         if (nativeHandle == 0L) {
             onMapError("Map could not be loaded. The map data may be invalid or unsupported.")
@@ -324,10 +338,52 @@ private class NativeMapSurfaceRenderer(
         // LOD0 is the initial close-detail package. The next milestone will
         // load these selected files asynchronously and feed decoded geometry
         // into the bounded CPU cache and GL-thread upload queue.
-        visibleChunkIndices = NativeBridge.nativeSelectVisibleChunks(
-            stgMap02IndexHandle, viewportAspect, desiredZoom,
-            desiredPanX, desiredPanY, 0
-        )
+        visibleChunkIndices = synchronized(stgMap02Lock) {
+            if (stgMap02IndexHandle == 0L) intArrayOf()
+            else NativeBridge.nativeSelectVisibleChunks(
+                stgMap02IndexHandle, viewportAspect, desiredZoom,
+                desiredPanX, desiredPanY, 0
+            )
+        }
+        scheduleVisibleChunkLoads(visibleChunkIndices)
+    }
+    private fun scheduleVisibleChunkLoads(indices: IntArray) {
+        for (chunkIndex in indices) {
+            if (!pendingChunkLoads.add(chunkIndex)) continue
+            try {
+                chunkLoader.execute {
+                    try {
+                        synchronized(stgMap02Lock) {
+                            val handle = stgMap02IndexHandle
+                            if (handle != 0L) {
+                                val relativePath = NativeBridge.nativeGetStgMap02ChunkPath(
+                                    handle, chunkIndex
+                                )
+                                if (!relativePath.isNullOrBlank()) {
+                                    // STGCHK02 v2 is uncompressed. Keep each transient
+                                    // Java byte array bounded independently of manifest data.
+                                    assets.open("maps/stress_7000_stgmap02/" + relativePath).use {
+                                        val bytes = it.readBytes(8 * 1024 * 1024)
+                                        if (bytes.isNotEmpty()) {
+                                            NativeBridge.nativeCacheStgMap02Chunk(
+                                                handle, chunkIndex, bytes
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    } catch (error: Exception) {
+                        onMapError("STGMAP02 chunk $chunkIndex failed to load: " +
+                            (error.message ?: "unknown error"))
+                    } finally {
+                        pendingChunkLoads.remove(chunkIndex)
+                    }
+                }
+            } catch (_: RejectedExecutionException) {
+                pendingChunkLoads.remove(chunkIndex)
+            }
+        }
     }
     private fun refreshPanLimits(zoom: Float) {
         if (zoom == panLimitZoom) return
@@ -350,9 +406,12 @@ private class NativeMapSurfaceRenderer(
         }
     }
     fun release() {
-        if (stgMap02IndexHandle != 0L) {
-            NativeBridge.nativeDestroyStgMap02Index(stgMap02IndexHandle)
-            stgMap02IndexHandle = 0L
+        chunkLoader.shutdownNow()
+        synchronized(stgMap02Lock) {
+            if (stgMap02IndexHandle != 0L) {
+                NativeBridge.nativeDestroyStgMap02Index(stgMap02IndexHandle)
+                stgMap02IndexHandle = 0L
+            }
         }
         if (nativeHandle != 0L) {
             NativeBridge.nativeAbandonContext(nativeHandle)

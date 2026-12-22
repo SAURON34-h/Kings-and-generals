@@ -267,3 +267,11 @@ Branch: `feature/android-stgmap02-runtime-foundation`.
 
 
 - Follow-up build-script review found and corrected Gradle Kotlin DSL declaration order: the STGMAP02 generator task is now declared before `preBuild` references it. This is a build-script correctness fix, not a feature expansion.
+
+
+## Async STGMAP02 chunk decode/cache integration — 22 December 2026
+
+- Native and Android CI for initial manifest/selector foundation commit `ac7b153fcad01b1193539406e92bfb60ac181284` passed: native run `51095244749`, Android run `51095244734`.
+- Next implementation commit adds background Android asset chunk reads (one worker, bounded 64-task queue), manifest-resolved paths, 8 MiB transient file-read cap, JNI strict STGCHK02 decode/CRC validation and insertion into the existing 32 MiB native LRU CPU cache.
+- Worker and EGL lifecycle synchronize access to the native package handle. STGMAP01 remains visible; STGMAP02 chunk payloads are decoded/cached but not uploaded or rendered yet.
+- Next checkpoint is a GL-thread upload/deletion queue and bounded GPU cache. Keep agent and roadmap updates in every implementation commit.
