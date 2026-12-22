@@ -26,7 +26,13 @@ class MainActivity : Activity() {
     private var dragStarted = false
     private lateinit var mapErrorView: TextView
 
-    private companion object { const val MAX_CAMERA_ZOOM = 8.0F }
+    private companion object {
+        const val MAX_CAMERA_ZOOM = 8.0F
+        // Near the fit zoom, the available pan distance approaches zero. Dividing
+        // touch deltas by that tiny range makes a small drag jump across the map.
+        const val MIN_PAN_TRAVEL_CLIP = 0.12F
+        const val FIT_ZOOM_EPSILON = 0.01F
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -52,6 +58,13 @@ class MainActivity : Activity() {
             object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
                 override fun onScale(detector: ScaleGestureDetector): Boolean {
                     cameraZoom = (cameraZoom * detector.scaleFactor).coerceIn(1.0F, MAX_CAMERA_ZOOM)
+                    // Once the map fits the viewport, there is no valid pan range.
+                    // Clear latent normalized offsets so they cannot reappear as a jump
+                    // on the next small zoom-in.
+                    if (cameraZoom <= 1.0F + FIT_ZOOM_EPSILON) {
+                        cameraPanX = 0.0F
+                        cameraPanY = 0.0F
+                    }
                     updateCamera()
                     return true
                 }
@@ -81,11 +94,11 @@ class MainActivity : Activity() {
                                 mapSurface.width > 0 && mapSurface.height > 0) {
                                 val panLimitX = mapRenderer.panLimitX
                                 val panLimitY = mapRenderer.panLimitY
-                                if (panLimitX > 1.0e-6F) {
+                                if (panLimitX >= MIN_PAN_TRAVEL_CLIP) {
                                     cameraPanX = (cameraPanX + dx * 2.0F /
                                         mapSurface.width / panLimitX).coerceIn(-1.0F, 1.0F)
                                 }
-                                if (panLimitY > 1.0e-6F) {
+                                if (panLimitY >= MIN_PAN_TRAVEL_CLIP) {
                                     cameraPanY = (cameraPanY - dy * 2.0F /
                                         mapSurface.height / panLimitY).coerceIn(-1.0F, 1.0F)
                                 }
