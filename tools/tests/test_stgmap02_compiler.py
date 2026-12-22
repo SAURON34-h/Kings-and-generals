@@ -76,6 +76,17 @@ class STGMAP02CompilerTests(unittest.TestCase):
         self.assertTrue(fragments)
         self.assertEqual(set(fragments),{0})
         self.assertGreater(len(fragments),1)
+    def test_real_180_province_fixture_compiles(self):
+        root=Path(__file__).resolve().parents[2]
+        source=root/"assets/maps/examples/large_region_180.geojson"
+        terrain=root/"assets/maps/examples/large_region_180.terrains.json"
+        provinces,terrains=load_source(source,terrain,6)
+        files,summary=build_package(provinces,terrains,4,4)
+        self.assertEqual(summary["provinces"],180)
+        self.assertGreater(summary["chunks"],2)
+        self.assertIn("map.stgmap2",files)
+        self.assertIn("topology.stgt",files)
+
     def test_cli_package_output(self):
         self.geo.write_text(json.dumps({"type":"FeatureCollection","features":[feature(0,sq(0,0,1,1))]}))
         out=self.root/"package"
