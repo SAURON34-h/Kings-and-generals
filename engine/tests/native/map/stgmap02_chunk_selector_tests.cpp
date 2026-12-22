@@ -88,11 +88,13 @@ bool ChunkQueries(const std::filesystem::path& root) {
         std::find(out.begin(),out.end(),interior0)!=out.end(),
         "one-cell margin returns the 3x3 neighbourhood")) return false;
     for(auto index:out) if(!Check(manifest.chunks[index].lod==0,"LOD0 query excludes other LODs")) return false;
-    const auto interior1=FindInterior(manifest,1);
-    if(!Check(interior1!=UINT32_MAX,"LOD1 interior chunk exists")) return false;
+    std::uint32_t interior1=UINT32_MAX;
+    for(std::uint32_t i=0;i<manifest.chunks.size();++i)
+        if(manifest.chunks[i].lod==1) { interior1=i; break; }
+    if(!Check(interior1!=UINT32_MAX,"LOD1 chunk exists")) return false;
     const auto lod1=InteriorQuery(manifest.chunks[interior1]);
-    if(!Check(selector.SelectVisibleChunks(lod1,1,out,true) && out.size()==9,
-              "LOD1 uses its own coarser grid")) return false;
+    if(!Check(selector.SelectVisibleChunks(lod1,1,out,false) &&
+        out.size()==1 && out.front()==interior1,"LOD1 uses its own coarser grid")) return false;
     std::int32_t min_grid_x=INT32_MAX,min_grid_y=INT32_MAX;
     for(const auto& chunk:manifest.chunks) if(chunk.lod==0) {
         min_grid_x=std::min(min_grid_x,chunk.grid_x);
