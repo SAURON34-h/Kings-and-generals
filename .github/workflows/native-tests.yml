@@ -33,3 +33,6 @@ jobs:
 
       - name: Run map compiler tests
         run: python3 -m unittest discover -s tools/tests -v
+
+      - name: Run map graph benchmark
+        run: ./build/native/tests/native/strategos_map_benchmark
