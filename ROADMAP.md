@@ -2,7 +2,7 @@
 
 **Status date:** 22 December 2026  
 **Repository:** [SAURON34-h/Kings-and-generals](https://github.com/SAURON34-h/Kings-and-generals)  
-**Current branch:** `feature/stgchk02-chunk-reader` (STGCHK02 reader implementation in progress)  
+**Current branch:** `feature/stgmap02-package-integration-stress` (compiler-generated package integration and 7,000-province stress validation)  
 **Current checkpoint:** Native Android shell and STGMAP01 pipeline are verified in CI. v0.8.1 corrects the portrait-map aspect inversion and touch-drag scaling. An offline STGMAP02 compiler and initial tests exist, but STGMAP02 is not yet read by the Android runtime. Era-specific map identity and lineage are now architectural requirements.
 
 This roadmap describes the intended path from the current foundation to a polished, release-ready Android grand-strategy game engine and a playable game built on it. It is a dependency-aware plan, not a promise of dates. A phase is not complete just because code exists: its acceptance criteria and tests must pass.
@@ -48,7 +48,7 @@ This roadmap describes the intended path from the current foundation to a polish
 
 1. Align the STGMAP02 byte specification and status documentation with the implemented compiler.
 2. Define versioned era-map descriptors/catalog and explicit province-lineage data for splits, merges and changed partitions.
-3. Implement strict C++ manifest, topology and chunk readers with corruption and bounds tests. The STGCHK02 chunk reader is now implemented on `feature/stgchk02-chunk-reader`; CI verification is pending.
+3. Implement strict C++ manifest, topology and chunk readers with corruption and bounds tests. The STGCHK02 chunk reader is merged to `main` as part of PR #16; native and Android CI passed.
 4. Add a generated stress fixture around 7,000 provinces and measure geometry, package size, chunk distribution and memory.
 5. Implement bounded caches, camera-driven streaming and real LOD selection.
 6. Only then scale up to licensed, era-specific real-world geography.
@@ -83,7 +83,7 @@ This roadmap describes the intended path from the current foundation to a polish
 
 - [x] Implement manifest reader without loading geometry chunks (v0.5.0 merged to main).
 - [~] Validate manifest magic, version, feature flags, counts, offsets, paths and bounds; chunk-file CRC verification remains part of the chunk reader.
-- [~] Implement independent STGCHK02 chunk reader with manifest identity, length, CRC, record-reference, terrain, finite-coordinate and bounds validation; 64 MiB per-chunk input cap and native regression tests added on `feature/stgchk02-chunk-reader` (CI pending).
+- [x] Implement independent STGCHK02 chunk reader with manifest identity, length, CRC, record-reference, terrain, finite-coordinate and bounds validation; 64 MiB per-chunk input cap and native regression tests (PR #16 merged; native and Android CI passed).
 - [ ] Reject malformed or oversized inputs before allocation.
 - [ ] Add a stable province directory and ID-to-runtime-slot mapping.
 - [x] Add global topology reader with typed edges: land, sea, strait, canal, river crossing and impassable; CRC and manifest province-count cross-check implemented on v0.6.0 branch.
@@ -494,3 +494,12 @@ A phase can only be marked complete when all applicable conditions are met:
 - Fixes camera state loss when Android recreates the EGL surface while the Activity and renderer remain alive.
 - The renderer retains the desired zoom and normalized pan independently of the native GL context, reapplies them after native renderer recreation, and refreshes pan limits using the restored zoom after resize.
 - Automated Android CI and native CI must pass before merge. Physical-device background/foreground verification remains required; no handset result is claimed.
+
+
+## v0.9.0 candidate — compiler package integration and 7,000-province stress fixture
+
+- PR #16 merged to main as c1d89e152ceb1c90079b89b883188250ec72723d; STGCHK02 reader and native tests passed native CI run 51069051617 and Android debug build run 51069051555.
+- Added a native end-to-end integration executable that reads a compiler-generated STGMAP02 manifest, STGTOP02 topology and every STGCHK02 chunk, verifies every province is represented, and checks corrupt/truncated chunk rejection.
+- Added a deterministic synthetic 100 x 70 grid fixture (7,000 provinces), generated during CTest rather than committed as a large binary asset. LOD 0 and LOD 1 chunks come from the offline compiler.
+- CI records province/chunk/edge/fragment/vertex counts, chunk bytes and native read elapsed time. These are CI-runner observations, not handset performance or process peak-RSS measurements.
+- This candidate is not verified until native and Android CI pass. Android still displays STGMAP01; this work validates STGMAP02 generation and native readers, not runtime streaming/rendering.

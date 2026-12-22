@@ -126,3 +126,32 @@ target_link_libraries(strategos_stgmap02_chunk_tests PRIVATE strategos_core)
 target_compile_features(strategos_stgmap02_chunk_tests PRIVATE cxx_std_20)
 target_compile_options(strategos_stgmap02_chunk_tests PRIVATE -Wall -Wextra -Wpedantic)
 add_test(NAME strategos_stgmap02_chunk_tests COMMAND strategos_stgmap02_chunk_tests)
+
+add_executable(strategos_stgmap02_package_integration_tests
+    map/stgmap02_package_integration_tests.cpp
+)
+target_link_libraries(strategos_stgmap02_package_integration_tests PRIVATE strategos_core)
+target_compile_features(strategos_stgmap02_package_integration_tests PRIVATE cxx_std_20)
+target_compile_options(strategos_stgmap02_package_integration_tests PRIVATE -Wall -Wextra -Wpedantic)
+
+set(STRATEGOS_STGMAP02_STRESS_PACKAGE
+    "${CMAKE_CURRENT_BINARY_DIR}/fixtures/stgmap02_stress_7000"
+)
+add_test(
+    NAME strategos_generate_stgmap02_stress_package
+    COMMAND "${Python3_EXECUTABLE}"
+        "${STRATEGOS_REPOSITORY_ROOT}/tools/generate_stgmap02_stress_fixture.py"
+        --output "${STRATEGOS_STGMAP02_STRESS_PACKAGE}"
+)
+set_tests_properties(strategos_generate_stgmap02_stress_package
+    PROPERTIES FIXTURES_SETUP strategos_stgmap02_stress_package
+)
+add_test(
+    NAME strategos_stgmap02_package_integration
+    COMMAND strategos_stgmap02_package_integration_tests
+        "${STRATEGOS_STGMAP02_STRESS_PACKAGE}" 7000
+)
+set_tests_properties(strategos_stgmap02_package_integration
+    PROPERTIES FIXTURES_REQUIRED strategos_stgmap02_stress_package
+)
+

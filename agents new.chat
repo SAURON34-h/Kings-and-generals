@@ -163,3 +163,15 @@ Read `docs/era-map-identity.md`.
 - Added native regression tests for valid decoding, checksum corruption, manifest identity mismatch, unknown terrain, out-of-bounds vertices and destination preservation.
 - Added the reader and test target to CMake. CI has not yet been run for this checkpoint; do not describe the implementation as verified or merged until native and Android workflows pass.
 - The reader is not yet connected to Android asset I/O, camera-visible streaming, CPU/GPU caches or LOD selection. The STGMAP01 renderer path remains the current Android runtime path.
+
+
+## Current checkpoint — 22 December 2026, after PR #16
+
+- PR #16 Implement bounded STGCHK02 chunk reader was squash-merged to main as c1d89e152ceb1c90079b89b883188250ec72723d.
+- Native CI run 51069051617 and Android debug build run 51069051555 both passed. The Android workflow produced the strategos-maximum-debug-apk artifact; this does not mean STGMAP02 is connected to the Android renderer.
+- STGCHK02 is on main. It validates chunk identity, encoded length, CRC-32, bounded records, manifest province/terrain references, ring/vertex coverage, finite coordinates and chunk bounds. Destination updates are transactional.
+- Current branch for next work: feature/stgmap02-package-integration-stress.
+- Next two tasks: native end-to-end integration of compiler-generated STGMAP02 manifest + STGTOP02 topology + every STGCHK02 chunk, including corrupt/truncated cases; then a deterministic 7,000-province synthetic stress package generated during CTest.
+- CI should record counts, package/chunk bytes and read elapsed time. Do not present CI elapsed time as handset performance; process peak RSS is not measured by this test.
+- STGMAP02 is not connected to Android runtime. STGMAP01 remains the displayed map path. Camera-driven streaming, bounded CPU/GPU caches, real geometric LOD, province picking and physical 2 GB device profiling remain future work.
+- Every implementation commit must update both this handoff and ROADMAP.md.
