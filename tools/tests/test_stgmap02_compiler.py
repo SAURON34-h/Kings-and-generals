@@ -145,6 +145,12 @@ class STGMAP02CompilerTests(unittest.TestCase):
     def test_organic_200_map_and_embedded_hole_compile(self):
         from generate_organic_200_map import build_features
         self.geo.write_text(json.dumps({"type":"FeatureCollection","features":build_features()}))
+        self.terr.write_text(json.dumps({"terrains":[
+            {"id":1,"movement_cost":100,"rgba":"78966AFF"},
+            {"id":2,"movement_cost":125,"elevation":420,"rgba":"A29A70FF"},
+            {"id":3,"movement_cost":175,"elevation":1250,"rgba":"888D91FF"},
+            {"id":4,"movement_cost":110,"elevation":20,"rgba":"B8B98AFF"},
+        ]}))
         provinces,terrains=load_source(self.geo,self.terr,6)
         self.assertEqual(len(provinces),200)
         self.assertEqual(sum(sum(p.ring_holes) for p in provinces),1)

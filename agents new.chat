@@ -357,3 +357,8 @@ Branch: `feature/android-stgmap02-runtime-foundation`.
 
 - Deleted the bundled 180-province STGMAP01 asset, 180-province GeoJSON/terrain fixture, and unused 7,000-province fixture generators/test source.
 - The only active large-map test geography is the generated 200-province organic Voronoi map with one in-chunk hole.
+
+
+## Organic map test harness correction
+
+- The 200-province compiler test now provides the fixture's complete four-terrain table. The previous failure was a test setup mismatch, not a production compiler failure.

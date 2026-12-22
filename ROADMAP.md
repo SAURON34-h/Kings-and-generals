@@ -28,3 +28,8 @@ undefined
 
 - Removed the bundled 180-province STGMAP01 sample and the unused 180/7,000-province grid fixture sources/generators from the repository.
 - Active map tests now generate the deterministic organic 200-province Voronoi fixture. Android packages the STGMAP02 build, including its embedded lake hole.
+
+
+## Organic map compiler test correction
+
+- The compiler integration test now supplies all four terrain definitions used by the generated 200-province geography. This fixes a test-harness fixture mismatch; runtime terrain validation remains strict.
