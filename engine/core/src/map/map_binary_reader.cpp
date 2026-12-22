@@ -117,6 +117,28 @@ MapLoadResult MapBinaryReader::Load(
         return {MapLoadCode::kInvalidDataset, {}};
     }
 
+    constexpr std::uint64_t kProvinceBytes = 20U;
+    constexpr std::uint64_t kTerrainBytes = 12U;
+    constexpr std::uint64_t kShapeBytes = 12U;
+    constexpr std::uint64_t kRingBytes = 12U;
+    constexpr std::uint64_t kVertexBytes = 8U;
+    const std::uint64_t expected_payload_bytes =
+        static_cast<std::uint64_t>(province_count) * kProvinceBytes +
+        static_cast<std::uint64_t>(adjacency_count) * sizeof(ProvinceId) +
+        static_cast<std::uint64_t>(terrain_count) * kTerrainBytes +
+        static_cast<std::uint64_t>(shape_count) * kShapeBytes +
+        static_cast<std::uint64_t>(ring_count) * kRingBytes +
+        static_cast<std::uint64_t>(vertex_count) * kVertexBytes;
+
+    if (expected_payload_bytes != reader.remaining()) {
+        return {
+            expected_payload_bytes > reader.remaining()
+                ? MapLoadCode::kTruncatedData
+                : MapLoadCode::kInvalidDataset,
+            {}
+        };
+    }
+
     std::vector<ProvinceRecord> provinces(province_count);
     std::vector<ProvinceId> adjacency(adjacency_count);
     std::vector<TerrainDefinition> terrains(terrain_count);
