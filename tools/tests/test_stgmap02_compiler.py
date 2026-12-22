@@ -50,6 +50,16 @@ class STGMAP02CompilerTests(unittest.TestCase):
         with self.assertRaisesRegex(CompileError,"self-intersects"):
             self.source([feature(0,ring)])
 
+    def test_rejects_positive_area_province_overlap(self):
+        with self.assertRaisesRegex(CompileError,"positive-area interior overlap"):
+            self.source([feature(0,sq(0,0,2,2)),feature(1,sq(1,1,3,3))])
+
+    def test_allows_shared_border_without_interior_overlap(self):
+        provinces,terrains=self.source([
+            feature(0,sq(0,0,1,1)),feature(1,sq(1,0,2,1))
+        ])
+        self.assertEqual(len(provinces),2)
+
     def test_manifest_topology_and_two_lods(self):
         ps,ts=self.source([feature(0,sq(0,0,3,3)),feature(1,sq(3,0,6,3))])
         files,summary=build_package(ps,ts,2,2)
