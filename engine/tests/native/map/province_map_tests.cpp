@@ -284,6 +284,27 @@ void AppendFloat(std::vector<std::byte>& bytes, const float value) {
     return Expect(mesh.MemoryBytes() > 0, "render mesh should report memory usage");
 }
 
+[[nodiscard]] bool TestBinaryReaderPreflightsLargeCounts() {
+    std::vector<std::byte> header;
+    constexpr char magic[] = "STGMAP01";
+    for (std::size_t i = 0; i < sizeof(magic) - 1; ++i) {
+        header.push_back(static_cast<std::byte>(magic[i]));
+    }
+    AppendU16(header, 1);
+    AppendU16(header, 0);
+    AppendU32(header, 4'000'000U);
+    AppendU32(header, 4'000'000U);
+    AppendU32(header, 1);
+    AppendU32(header, 4'000'000U);
+    AppendU32(header, 4'000'000U);
+    AppendU32(header, 4'000'000U);
+
+    MapDataset dataset;
+    const auto result = MapBinaryReader::Load(header, dataset);
+    return Expect(result.code == MapLoadCode::kTruncatedData,
+                  "large counts without payload should fail before allocation");
+}
+
 [[nodiscard]] bool TestBinaryMapReader() {
     const std::vector<std::byte> bytes = MakeValidMapBytes();
     MapDataset dataset;
@@ -314,6 +335,7 @@ int main() {
         TestRejectsInvalidGeometry() &&
         TestOwnershipBorders() &&
         TestConcavePolygonTriangulation() &&
+        TestBinaryReaderPreflightsLargeCounts() &&
         TestBinaryMapReader();
 
     if (!passed) {
