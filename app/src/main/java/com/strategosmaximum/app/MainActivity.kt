@@ -148,6 +148,7 @@ private class NativeMapSurfaceRenderer : GLSurfaceView.Renderer {
 
     fun release() {
         if (nativeHandle != 0L) {
+            NativeBridge.nativeAbandonContext(nativeHandle)
             NativeBridge.nativeDestroy(nativeHandle)
             nativeHandle = 0L
         }
