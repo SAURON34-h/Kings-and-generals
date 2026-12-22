@@ -1,9 +1,8 @@
 package com.strategosmaximum.app
 
 /**
- * Narrow JNI boundary between the Android application and native engine.
- *
- * Simulation logic must remain in the native engine, not in this bridge.
+ * Narrow JNI boundary between Android presentation and native engine.
+ * Calls that touch OpenGL must run on the GLSurfaceView render thread.
  */
 internal object NativeBridge {
     init {
@@ -11,4 +10,8 @@ internal object NativeBridge {
     }
 
     external fun engineVersion(): String
+    external fun nativeCreate(): Long
+    external fun nativeResize(handle: Long, width: Int, height: Int)
+    external fun nativeDraw(handle: Long)
+    external fun nativeDestroy(handle: Long)
 }
