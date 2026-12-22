@@ -75,7 +75,7 @@ int main(int argc, char** argv) {
     }
     if (mesh.fill_vertices.size() != 16 ||
         mesh.fill_indices.size() != 24 ||
-        mesh.boundary_vertices.size() != 32) {
+        mesh.boundary_indices.size() != 32) {
         Fail("unexpected native mesh counts for the generated fixture");
         return EXIT_FAILURE;
     }
