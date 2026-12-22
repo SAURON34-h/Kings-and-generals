@@ -96,6 +96,20 @@ Java_com_strategosmaximum_app_NativeBridge_nativeResize(
 }
 
 extern "C" JNIEXPORT void JNICALL
+Java_com_strategosmaximum_app_NativeBridge_nativeSetCamera(
+    JNIEnv* /* environment */,
+    jobject /* receiver */,
+    const jlong handle,
+    const jfloat zoom,
+    const jfloat pan_x,
+    const jfloat pan_y) {
+    auto* renderer = reinterpret_cast<strategos::android::NativeMapRenderer*>(handle);
+    if (renderer != nullptr) {
+        renderer->SetCamera(zoom, pan_x, pan_y);
+    }
+}
+
+extern "C" JNIEXPORT void JNICALL
 Java_com_strategosmaximum_app_NativeBridge_nativeDraw(
     JNIEnv* /* environment */,
     jobject /* receiver */,
