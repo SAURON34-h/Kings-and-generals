@@ -1,5 +1,6 @@
 #include "strategos/map/map_binary_reader.hpp"
 #include "strategos/map/map_dataset.hpp"
+#include "strategos/map/map_mesh_builder.hpp"
 #include "strategos/map/ownership_borders.hpp"
 #include "strategos/map/province_map.hpp"
 
@@ -257,6 +258,30 @@ void AppendFloat(std::vector<std::byte>& bytes, const float value) {
                   "unclaimed border should use frontier kind");
 }
 
+[[nodiscard]] bool TestConcavePolygonTriangulation() {
+    constexpr ProvinceRecord provinces[] = {{0, 1, 0, 0, 1, 0}};
+    constexpr TerrainDefinition terrains[] = {{1, 100, 2, 0, 0x6080A0FFU}};
+    constexpr ProvinceShape shapes[] = {{0, 0, 1, 0}};
+    constexpr PolygonRing rings[] = {{0, 5, 0}};
+    constexpr MapPoint vertices[] = {
+        {0.0F, 0.0F}, {2.0F, 0.0F}, {2.0F, 2.0F},
+        {1.0F, 1.0F}, {0.0F, 2.0F}
+    };
+
+    MapDataset dataset;
+    const auto loaded = dataset.Load(
+        provinces, std::span<const ProvinceId>{}, terrains, shapes, rings, vertices);
+    if (!Expect(loaded.ok(), "concave polygon dataset should load")) return false;
+
+    strategos::map::MapRenderMesh mesh;
+    const auto built = strategos::map::MapMeshBuilder::Build(dataset, mesh);
+    if (!Expect(built.ok(), "concave polygon should triangulate")) return false;
+    if (!Expect(mesh.fill_vertices.size() == 5, "mesh should retain five vertices")) return false;
+    if (!Expect(mesh.fill_indices.size() == 9, "five-vertex polygon should make three triangles")) return false;
+    return Expect(mesh.boundary_vertices.size() == 10,
+                  "five polygon edges should produce ten line vertices");
+}
+
 [[nodiscard]] bool TestBinaryMapReader() {
     const std::vector<std::byte> bytes = MakeValidMapBytes();
     MapDataset dataset;
@@ -286,6 +311,7 @@ int main() {
         TestDatasetGeometryAndOwnership() &&
         TestRejectsInvalidGeometry() &&
         TestOwnershipBorders() &&
+        TestConcavePolygonTriangulation() &&
         TestBinaryMapReader();
 
     if (!passed) {
