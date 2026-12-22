@@ -17,6 +17,7 @@ struct StgMap02Vertex final {
 struct StgMap02Ring final {
     std::uint32_t first_vertex = 0;
     std::uint32_t vertex_count = 0;
+    std::uint32_t flags = 0; // bit 0: hole ring
 };
 
 struct StgMap02Fragment final {

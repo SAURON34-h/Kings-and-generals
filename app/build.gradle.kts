@@ -43,15 +43,17 @@ android {
     }
 }
 
-val generatePhoneStressMap by tasks.registering(Exec::class) {
-    workingDir(rootProject.projectDir)
-    commandLine(
-        "python3",
-        rootProject.file("tools/generate_stgmap01_phone_stress_map.py").absolutePath,
-        "--output",
-        layout.projectDirectory.file("src/main/assets/maps/stress_7000.stgmap").asFile.absolutePath
-    )
+val organicMapWork=layout.buildDirectory.dir("generated/organic-map/work")
+val organicMapAssets=layout.buildDirectory.dir("generated/organic-map/assets")
+android.sourceSets.getByName("main").assets.srcDir(organicMapAssets)
+val generateOrganicMap by tasks.registering(Exec::class) {
+ workingDir(rootProject.projectDir)
+ val work=organicMapWork.get().asFile;val assets=organicMapAssets.get().asFile
+ outputs.dir(assets);doFirst { work.mkdirs();assets.mkdirs() }
+ commandLine("python3",rootProject.file("tools/generate_organic_200_map.py").absolutePath,"--output-dir",work.absolutePath)
+ doLast {
+  val source=work.resolve("organic_200_stgmap02");val destination=assets.resolve("maps/organic_200_stgmap02")
+  destination.mkdirs();source.copyRecursively(destination,overwrite=true)
+ }
 }
-tasks.named("preBuild").configure {
-    dependsOn(generatePhoneStressMap)
-}
+tasks.named("preBuild").configure { dependsOn(generateOrganicMap) }

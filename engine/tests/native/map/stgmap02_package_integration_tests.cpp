@@ -41,7 +41,7 @@ int main(int argc, char** argv) {
     StgTop02Topology topology;
     if (!StgTop02TopologyReader::Read(topology_bytes, expected, topology).ok())
         return Fail("topology reader rejected compiler output") ? 0 : 2;
-    std::vector<bool> seen(expected, false);
+    std::vector<std::vector<bool>> seen_by_lod(2, std::vector<bool>(expected, false));
     std::uint64_t fragments = 0, vertices = 0, chunk_file_bytes = 0;
     const auto started = std::chrono::steady_clock::now();
     std::vector<std::byte> first_chunk;
@@ -56,15 +56,21 @@ int main(int argc, char** argv) {
         chunk_file_bytes += bytes.size();
         fragments += chunk.fragments.size();
         vertices += chunk.vertices.size();
+        if (entry.lod >= seen_by_lod.size()) return Fail("unexpected LOD index") ? 0 : 2;
         for (const auto& fragment : chunk.fragments) {
             if (fragment.province_id >= expected) return Fail("fragment province out of range") ? 0 : 2;
-            seen[fragment.province_id] = true;
+            seen_by_lod[entry.lod][fragment.province_id] = true;
         }
     }
     const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
         std::chrono::steady_clock::now() - started).count();
-    for (std::uint32_t id = 0; id < expected; ++id)
-        if (!seen[id]) return Fail("province absent from all chunks: " + std::to_string(id)) ? 0 : 2;
+    for (std::uint32_t lod = 0; lod < seen_by_lod.size(); ++lod) {
+        for (std::uint32_t id = 0; id < expected; ++id) {
+            if (!seen_by_lod[lod][id])
+                return Fail("province absent from LOD " + std::to_string(lod) +
+                            ": " + std::to_string(id)) ? 0 : 2;
+        }
+    }
     if (first_chunk.size() < 2) return Fail("first chunk unexpectedly short") ? 0 : 2;
     auto corrupted = first_chunk;
     corrupted.back() ^= std::byte{1};

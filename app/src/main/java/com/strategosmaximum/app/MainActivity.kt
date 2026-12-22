@@ -1,6 +1,7 @@
 package com.strategosmaximum.app
 
 import android.app.Activity
+import android.content.res.AssetManager
 import android.opengl.GLSurfaceView
 import android.os.Bundle
 import android.view.MotionEvent
@@ -13,6 +14,13 @@ import android.widget.TextView
 import javax.microedition.khronos.egl.EGLConfig
 import javax.microedition.khronos.opengles.GL10
 import kotlin.math.abs
+import java.util.concurrent.ArrayBlockingQueue
+import java.util.concurrent.ThreadPoolExecutor
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.RejectedExecutionException
+import java.util.concurrent.ConcurrentHashMap
+import java.io.ByteArrayOutputStream
+import java.io.InputStream
 
 class MainActivity : Activity() {
     private lateinit var mapSurface: GLSurfaceView
@@ -21,6 +29,7 @@ class MainActivity : Activity() {
     private var cameraZoom = 1.0F
     private var cameraPanX = 0.0F
     private var cameraPanY = 0.0F
+    private var selectedProvinceId = -1
     private var lastTouchX = 0.0F
     private var lastTouchY = 0.0F
     private var dragStarted = false
@@ -34,6 +43,7 @@ class MainActivity : Activity() {
         const val STATE_CAMERA_ZOOM = "strategos.camera.zoom"
         const val STATE_CAMERA_PAN_X = "strategos.camera.pan_x"
         const val STATE_CAMERA_PAN_Y = "strategos.camera.pan_y"
+        const val STATE_SELECTED_PROVINCE = "strategos.map.selected_province"
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -44,18 +54,28 @@ class MainActivity : Activity() {
             ?.coerceIn(-1.0F, 1.0F) ?: 0.0F
         cameraPanY = savedInstanceState?.getFloat(STATE_CAMERA_PAN_Y, 0.0F)
             ?.coerceIn(-1.0F, 1.0F) ?: 0.0F
+        selectedProvinceId = savedInstanceState?.getInt(STATE_SELECTED_PROVINCE, -1) ?: -1
         if (cameraZoom <= 1.0F + FIT_ZOOM_EPSILON) {
             cameraPanX = 0.0F
             cameraPanY = 0.0F
         }
-        val mapData = try {
-            assets.open("maps/stress_7000.stgmap").use { it.readBytes() }
+        val stgMap02Manifest = try {
+            assets.open("maps/organic_200_stgmap02/map.stgmap2").use { it.readBytes() }
         } catch (error: Exception) {
-            showFatalMapError("Map asset could not be read: " + (error.message ?: "unknown error"))
+            showFatalMapError("STGMAP02 manifest could not be read: " +
+                (error.message ?: "unknown error"))
             return
         }
         mapRenderer = NativeMapSurfaceRenderer(
-            mapData, cameraZoom, cameraPanX, cameraPanY
+            assets, stgMap02Manifest, cameraZoom, cameraPanX, cameraPanY,
+            selectedProvinceId, { mapSurface.requestRender() },
+            { zoom, panX, panY ->
+                runOnUiThread {
+                    cameraZoom = zoom
+                    cameraPanX = panX
+                    cameraPanY = panY
+                }
+            }
         ) { message ->
             runOnUiThread { showMapError(message) }
         }
@@ -71,15 +91,19 @@ class MainActivity : Activity() {
         scaleDetector = ScaleGestureDetector(this,
             object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
                 override fun onScale(detector: ScaleGestureDetector): Boolean {
-                    cameraZoom = (cameraZoom * detector.scaleFactor).coerceIn(1.0F, MAX_CAMERA_ZOOM)
-                    // Once the map fits the viewport, there is no valid pan range.
-                    // Clear latent normalized offsets so they cannot reappear as a jump
-                    // on the next small zoom-in.
-                    if (cameraZoom <= 1.0F + FIT_ZOOM_EPSILON) {
-                        cameraPanX = 0.0F
-                        cameraPanY = 0.0F
+                    val nextZoom = (cameraZoom * detector.scaleFactor)
+                        .coerceIn(1.0F, MAX_CAMERA_ZOOM)
+                    cameraZoom = nextZoom
+                    // Preserve the world point under the pinch centroid. Computing the
+                    // new pan on the GL thread uses the same native pan limits as drawing
+                    // and chunk selection, avoiding aspect-ratio/edge drift.
+                    val focusX = detector.focusX
+                    val focusY = detector.focusY
+                    mapSurface.queueEvent {
+                        mapRenderer.zoomAt(nextZoom, focusX, focusY,
+                            mapSurface.width, mapSurface.height)
                     }
-                    updateCamera()
+                    mapSurface.requestRender()
                     return true
                 }
             })
@@ -146,15 +170,17 @@ class MainActivity : Activity() {
                         val tapX = event.x
                         val tapY = event.y
                         mapSurface.queueEvent {
-                            val provinceId = mapRenderer.hitTest(tapX, tapY)
-                            mapRenderer.setSelectedProvince(provinceId)
-                            // Selection only dirties the outline buffer. Explicitly request
-                            // a frame because this surface renders on demand, not continuously.
-                            mapSurface.requestRender()
-                            runOnUiThread {
-                                mapStatusView.text = if (provinceId >= 0)
-                                    "Selected province: $provinceId"
-                                else "No province at this location"
+                            mapRenderer.hitTestWhenReady(tapX, tapY) { provinceId ->
+                                mapSurface.queueEvent {
+                                    selectedProvinceId = provinceId
+                                    mapRenderer.setSelectedProvince(provinceId)
+                                    mapSurface.requestRender()
+                                    runOnUiThread {
+                                        mapStatusView.text = if (provinceId >= 0)
+                                            "Selected province: $provinceId"
+                                        else "No province at this location"
+                                    }
+                                }
                             }
                         }
                     }
@@ -220,6 +246,7 @@ class MainActivity : Activity() {
         outState.putFloat(STATE_CAMERA_ZOOM, cameraZoom)
         outState.putFloat(STATE_CAMERA_PAN_X, cameraPanX)
         outState.putFloat(STATE_CAMERA_PAN_Y, cameraPanY)
+        outState.putInt(STATE_SELECTED_PROVINCE, selectedProvinceId)
         super.onSaveInstanceState(outState)
     }
 
@@ -238,14 +265,27 @@ class MainActivity : Activity() {
 }
 
 private class NativeMapSurfaceRenderer(
-    private val mapData: ByteArray,
+    private val assets: AssetManager,
+    private val stgMap02ManifestData: ByteArray,
     initialZoom: Float,
     initialPanX: Float,
     initialPanY: Float,
+    initialSelectedProvince: Int,
+    private val requestFrame: () -> Unit,
+    private val onCameraChanged: (Float, Float, Float) -> Unit,
     private val onMapError: (String) -> Unit
 ) : GLSurfaceView.Renderer {
     private var nativeHandle = 0L
-    @Volatile private var selectedProvinceId = -1
+    private var stgMap02IndexHandle = 0L
+    private val stgMap02Lock = Any()
+    private val pendingChunkLoads = ConcurrentHashMap.newKeySet<Int>()
+    private val chunkLoader = ThreadPoolExecutor(
+        1, 1, 0L, TimeUnit.MILLISECONDS, ArrayBlockingQueue(64)
+    )
+    @Volatile private var viewportAspect = 1.0F
+    @Volatile var visibleChunkIndices: IntArray = intArrayOf()
+        private set
+    @Volatile private var selectedProvinceId = initialSelectedProvince
     // Preserve camera state both across EGL recreation and Activity recreation.
     @Volatile private var desiredZoom = initialZoom
     @Volatile private var desiredPanX = initialPanX
@@ -262,10 +302,16 @@ private class NativeMapSurfaceRenderer(
             NativeBridge.nativeDestroy(nativeHandle)
             nativeHandle = 0L
         }
-        nativeHandle = NativeBridge.nativeCreate(mapData)
+        synchronized(stgMap02Lock) {
+            if(stgMap02IndexHandle!=0L)NativeBridge.nativeDestroyStgMap02Index(stgMap02IndexHandle)
+            stgMap02IndexHandle=NativeBridge.nativeCreateStgMap02Index(stgMap02ManifestData)
+            nativeHandle=if(stgMap02IndexHandle!=0L)NativeBridge.nativeCreateStgMap02Renderer(stgMap02IndexHandle) else 0L
+        }
         panLimitZoom = -1.0F
-        if (nativeHandle == 0L) {
-            onMapError("Map could not be loaded. The map data may be invalid or unsupported.")
+        if(stgMap02IndexHandle==0L) {
+            onMapError("STGMAP02 manifest or chunk directory could not be loaded.")
+        } else if(nativeHandle==0L) {
+            onMapError("STGMAP02 renderer could not be initialized.")
         } else {
             // A new EGL context creates a fresh native camera. Restore the last
             // requested view before the first frame is drawn.
@@ -273,17 +319,27 @@ private class NativeMapSurfaceRenderer(
             NativeBridge.nativeSetSelectedProvince(nativeHandle, selectedProvinceId)
             panLimitZoom = -1.0F
             refreshPanLimits(desiredZoom)
+            refreshVisibleChunks()
         }
     }
     override fun onSurfaceChanged(gl: GL10?, width: Int, height: Int) {
         if (nativeHandle != 0L) {
             NativeBridge.nativeResize(nativeHandle, width, height)
+            if (width > 0 && height > 0) viewportAspect = width.toFloat() / height.toFloat()
             panLimitZoom = -1.0F
             refreshPanLimits(desiredZoom)
+            refreshVisibleChunks()
         }
     }
     override fun onDrawFrame(gl: GL10?) {
-        if (nativeHandle != 0L) NativeBridge.nativeDraw(nativeHandle)
+        if (nativeHandle == 0L) return
+        val hasMoreCachedChunks = synchronized(stgMap02Lock) {
+            val handle = stgMap02IndexHandle
+            handle != 0L && NativeBridge.nativeDrawStgMap02(
+                nativeHandle, handle, visibleChunkIndices
+            )
+        }
+        if (hasMoreCachedChunks) requestFrame()
     }
     fun applyCamera(zoom: Float, panX: Float, panY: Float) {
         desiredZoom = zoom
@@ -292,7 +348,113 @@ private class NativeMapSurfaceRenderer(
         if (nativeHandle != 0L) {
             NativeBridge.nativeSetCamera(nativeHandle, zoom, panX, panY)
             refreshPanLimits(zoom)
+            refreshVisibleChunks()
         }
+    }
+    /**
+     * Apply pinch zoom around the gesture focus. The world-space point under the
+     * focus remains stationary unless the required pan reaches a map boundary.
+     * Runs on the GL thread so both old/new pan limits come from the native camera.
+     */
+    fun zoomAt(zoom: Float, focusX: Float, focusY: Float, width: Int, height: Int) {
+        if (nativeHandle == 0L || width <= 0 || height <= 0) return
+        val nextZoom = zoom.coerceIn(1.0F, 32.0F)
+        val clipX = 2.0F * focusX / width.toFloat() - 1.0F
+        val clipY = 1.0F - 2.0F * focusY / height.toFloat()
+        val oldLimits = NativeBridge.nativeGetCameraPanLimits(nativeHandle, desiredZoom)
+        val newLimits = NativeBridge.nativeGetCameraPanLimits(nativeHandle, nextZoom)
+        if (oldLimits.size < 2 || newLimits.size < 2) return
+        val oldPanClipX = desiredPanX * oldLimits[0]
+        val oldPanClipY = desiredPanY * oldLimits[1]
+        val worldAtFocusX = (clipX - oldPanClipX) / desiredZoom
+        val worldAtFocusY = (clipY - oldPanClipY) / desiredZoom
+        val requiredPanClipX = clipX - worldAtFocusX * nextZoom
+        val requiredPanClipY = clipY - worldAtFocusY * nextZoom
+        val nextPanX = if (newLimits[0] > 1.0e-6F)
+            (requiredPanClipX / newLimits[0]).coerceIn(-1.0F, 1.0F) else 0.0F
+        val nextPanY = if (newLimits[1] > 1.0e-6F)
+            (requiredPanClipY / newLimits[1]).coerceIn(-1.0F, 1.0F) else 0.0F
+        desiredZoom = nextZoom
+        desiredPanX = nextPanX
+        desiredPanY = nextPanY
+        NativeBridge.nativeSetCamera(nativeHandle, nextZoom, nextPanX, nextPanY)
+        refreshPanLimits(nextZoom)
+        refreshVisibleChunks()
+        onCameraChanged(nextZoom, nextPanX, nextPanY)
+    }
+    private fun refreshVisibleChunks() {
+        if (stgMap02IndexHandle == 0L || viewportAspect <= 0.0F) {
+            visibleChunkIndices = intArrayOf()
+            return
+        }
+        // LOD0 is the initial close-detail package. Decoded chunks are uploaded
+        // incrementally by nativeDrawStgMap02 on the GL-owning render thread.
+        visibleChunkIndices = synchronized(stgMap02Lock) {
+            if (stgMap02IndexHandle == 0L) intArrayOf()
+            else NativeBridge.nativeSelectVisibleChunks(
+                stgMap02IndexHandle, viewportAspect, desiredZoom,
+                desiredPanX, desiredPanY, 0
+            )
+        }
+        scheduleVisibleChunkLoads(visibleChunkIndices)
+    }
+    private fun scheduleVisibleChunkLoads(indices: IntArray) {
+        for (chunkIndex in indices) {
+            if (!pendingChunkLoads.add(chunkIndex)) continue
+            try {
+                chunkLoader.execute {
+                    try {
+                        val relativePath = synchronized(stgMap02Lock) {
+                            val handle = stgMap02IndexHandle
+                            if (handle == 0L) null
+                            else NativeBridge.nativeGetStgMap02ChunkPath(handle, chunkIndex)
+                        }
+                        if (!relativePath.isNullOrBlank()) {
+                            // Do file I/O without holding the native-handle lock, so
+                            // camera updates and rendering are not blocked by asset reads.
+                            val bytes = assets.open(
+                                "maps/organic_200_stgmap02/" + relativePath
+                            ).use { readBounded(it, 8 * 1024 * 1024) }
+                            if (bytes != null) {
+                                synchronized(stgMap02Lock) {
+                                    val handle = stgMap02IndexHandle
+                                    if (handle != 0L &&
+                                        NativeBridge.nativeCacheStgMap02Chunk(
+                                            handle, chunkIndex, bytes
+                                        )) {
+                                        requestFrame()
+                                    }
+                                }
+                            } else {
+                                onMapError("STGMAP02 chunk $chunkIndex exceeds the 8 MiB read limit.")
+                            }
+                        }
+                    } catch (error: Exception) {
+                        onMapError("STGMAP02 chunk $chunkIndex failed to load: " +
+                            (error.message ?: "unknown error"))
+                    } finally {
+                        pendingChunkLoads.remove(chunkIndex)
+                        completePendingTapIfReady()
+                    }
+                }
+            } catch (_: RejectedExecutionException) {
+                pendingChunkLoads.remove(chunkIndex)
+            }
+        }
+    }
+    private fun readBounded(input: InputStream, maxBytes: Int): ByteArray? {
+        val output = ByteArrayOutputStream(minOf(maxBytes, 64 * 1024))
+        val buffer = ByteArray(8192)
+        var total = 0
+        while (true) {
+            val count = input.read(buffer)
+            if (count < 0) break
+            if (count == 0) continue
+            if (count > maxBytes - total) return null
+            output.write(buffer, 0, count)
+            total += count
+        }
+        return output.toByteArray()
     }
     private fun refreshPanLimits(zoom: Float) {
         if (zoom == panLimitZoom) return
@@ -303,10 +465,25 @@ private class NativeMapSurfaceRenderer(
             panLimitZoom = zoom
         }
     }
-    fun hitTest(x: Float, y: Float): Int {
-        return if (nativeHandle != 0L)
-            NativeBridge.nativeHitTest(nativeHandle, x, y)
-        else -1
+    private val pendingTapLock=Any()
+    private var pendingTapCallback:((Int)->Unit)?=null
+    private var pendingTapX=0.0F
+    private var pendingTapY=0.0F
+    private fun hitTest(x:Float,y:Float):Int=synchronized(stgMap02Lock) {
+        val renderer=nativeHandle;val index=stgMap02IndexHandle
+        if(renderer!=0L&&index!=0L)NativeBridge.nativeHitTestStgMap02(renderer,index,x,y,visibleChunkIndices) else -1
+    }
+    fun hitTestWhenReady(x:Float,y:Float,callback:(Int)->Unit) {
+        val result=hitTest(x,y)
+        if(result!=-2){callback(result);return}
+        synchronized(pendingTapLock){pendingTapX=x;pendingTapY=y;pendingTapCallback=callback}
+        scheduleVisibleChunkLoads(visibleChunkIndices);completePendingTapIfReady()
+    }
+    private fun completePendingTapIfReady() {
+        if(pendingChunkLoads.isNotEmpty())return
+        val callback:((Int)->Unit)?;val x:Float;val y:Float
+        synchronized(pendingTapLock){callback=pendingTapCallback;x=pendingTapX;y=pendingTapY;pendingTapCallback=null}
+        if(callback!=null){val result=hitTest(x,y);callback(if(result==-2)-1 else result)}
     }
     fun setSelectedProvince(provinceId: Int) {
         selectedProvinceId = provinceId
@@ -315,6 +492,13 @@ private class NativeMapSurfaceRenderer(
         }
     }
     fun release() {
+        chunkLoader.shutdownNow()
+        synchronized(stgMap02Lock) {
+            if (stgMap02IndexHandle != 0L) {
+                NativeBridge.nativeDestroyStgMap02Index(stgMap02IndexHandle)
+                stgMap02IndexHandle = 0L
+            }
+        }
         if (nativeHandle != 0L) {
             NativeBridge.nativeAbandonContext(nativeHandle)
             NativeBridge.nativeDestroy(nativeHandle)

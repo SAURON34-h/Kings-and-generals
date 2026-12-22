@@ -100,16 +100,22 @@ bool ChunkQueries(const std::filesystem::path& root) {
         min_grid_x=std::min(min_grid_x,chunk.grid_x);
         min_grid_y=std::min(min_grid_y,chunk.grid_y);
     }
-    const auto corner=Find(manifest,0,min_grid_x,min_grid_y);
-    if(!Check(corner!=UINT32_MAX,"LOD0 corner chunk exists")) return false;
+    std::uint32_t corner=UINT32_MAX;
+    for(std::uint32_t i=0;i<manifest.chunks.size();++i) {
+        const auto& c=manifest.chunks[i];
+        if(c.lod==0 && (c.grid_x==min_grid_x || c.grid_y==min_grid_y)) {
+            corner=i; break;
+        }
+    }
+    if(!Check(corner!=UINT32_MAX,"LOD0 boundary chunk exists")) return false;
     const auto corner_query=InteriorQuery(manifest.chunks[corner]);
     std::vector<std::uint32_t> unpadded;
     if(!Check(selector.SelectVisibleChunks(corner_query,0,unpadded,false) &&
         unpadded.size()==1 && unpadded.front()==corner,
-        "corner query selects its intersecting chunk")) return false;
+        "boundary query selects its intersecting chunk")) return false;
     if(!Check(selector.SelectVisibleChunks(corner_query,0,out,true) &&
         std::find(out.begin(),out.end(),corner)!=out.end() && out.size()>=unpadded.size(),
-        "safety margin clips to available world chunks")) return false;
+        "safety margin clips to available map chunks")) return false;
     const MapWorldBounds outside{120,120,130,130};
     if(!Check(selector.SelectVisibleChunks(outside,0,out,true) && out.empty(),
               "outside camera returns empty set")) return false;

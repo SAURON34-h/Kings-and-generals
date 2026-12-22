@@ -209,15 +209,19 @@ StgMap02ChunkResult StgMap02ChunkReader::Read(
             !records.U32(ring_flags)) {
             return {StgMap02ChunkCode::kInvalidRing, i};
         }
-        if (ring_flags != 0U || ring.vertex_count < 3U ||
+        if (ring_flags > 1U || ring.vertex_count < 3U ||
             ring.first_vertex != next_vertex ||
             ring.vertex_count > vertex_count - next_vertex) {
             return {StgMap02ChunkCode::kInvalidRing, i};
         }
         next_vertex += ring.vertex_count;
+        ring.flags=ring_flags;
         parsed.rings.push_back(ring);
     }
     if (next_vertex != vertex_count) return {StgMap02ChunkCode::kInvalidRing, ring_count};
+    for(const auto& fragment:parsed.fragments)
+        if(parsed.rings[fragment.first_ring].flags!=0U)
+            return {StgMap02ChunkCode::kInvalidRing,fragment.first_ring};
 
     for (std::uint32_t i = 0; i < vertex_count; ++i) {
         StgMap02Vertex vertex;

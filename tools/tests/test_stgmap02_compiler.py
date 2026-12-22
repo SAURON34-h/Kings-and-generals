@@ -10,7 +10,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from stgmap02_compiler import (
     MANIFEST_HEADER, CHUNK_DIR_REC, CHUNK_HEADER, EDGE_REC, TOPO_HEADER,
-    CompileError, _validate_ring, adjacency, build_package, compile_package, load_source,
+    CompileError, _validate_ring, adjacency, build_package, clip_edge, compile_package, load_source,
 )
 
 def sq(x0,y0,x1,y1):
@@ -101,25 +101,31 @@ class STGMAP02CompilerTests(unittest.TestCase):
         ps,ts=self.source([feature(0,sq(0,0,3,3)),feature(1,sq(3,0,6,3))])
         a,_=build_package(ps,ts,2,2); b,_=build_package(ps,ts,2,2)
         self.assertEqual(a,b)
-    def test_concave_crossing_chunk_boundary_rejected(self):
+    def test_concave_crossing_chunk_boundary_is_clipped(self):
         concave=[[0,0],[3,0],[3,1],[1,1],[1,3],[0,3],[0,0]]
         ps,ts=self.source([feature(0,concave)])
-        with self.assertRaisesRegex(CompileError,"concave ring crosses"):
-            build_package(ps,ts,2,2)
+        files,summary=build_package(ps,ts,2,2)
+        self.assertGreater(summary["chunks"],2)
+        self.assertTrue(any(path.startswith("chunks/l0/") for path in files))
+        self.assertTrue(any(path.startswith("chunks/l1/") for path in files))
     def test_concave_inside_single_chunk_preserved(self):
         concave=[[0,0],[3,0],[3,1],[1,1],[1,3],[0,3],[0,0]]
         ps,ts=self.source([feature(0,concave)])
         files,_=build_package(ps,ts,4,4)
         self.assertIn("chunks/l0/0_0.stgc",files)
-    def test_polygon_holes_are_rejected(self):
-        outer=sq(0,0,4,4)
-        inner=sq(1,1,2,2)
-        with self.assertRaisesRegex(CompileError,"holes unsupported"):
-            self.source([{
-                "type":"Feature",
-                "properties":{"province_id":0,"terrain_id":1},
-                "geometry":{"type":"Polygon","coordinates":[outer,inner]},
-            }])
+    def test_polygon_hole_is_preserved_as_ring_flag(self):
+        outer=sq(0,0,4,4);inner=sq(1,1,2,2)
+        provinces,terrains=self.source([{"type":"Feature","properties":{"province_id":0,"terrain_id":1},"geometry":{"type":"Polygon","coordinates":[outer,inner]}}])
+        self.assertEqual(provinces[0].ring_holes,(False,True))
+        files,_=build_package(provinces,terrains,8,8)
+        chunk=next(data for path,data in files.items() if path.endswith(".stgc") and "/l0/" in path)
+        header=CHUNK_HEADER.unpack_from(chunk);start=CHUNK_HEADER.size+header[10]*20
+        flags=[struct.unpack_from("<I",chunk,start+i*12+8)[0] for i in range(header[11])]
+        self.assertEqual(flags,[0,1])
+
+    def test_hole_must_be_strictly_inside_outer_ring(self):
+        with self.assertRaisesRegex(CompileError,"strictly contained"):
+            self.source([{"type":"Feature","properties":{"province_id":0,"terrain_id":1},"geometry":{"type":"Polygon","coordinates":[sq(0,0,4,4),sq(3,3,5,5)]}}])
     def test_missing_terrain_rejected(self):
         self.geo.write_text(json.dumps({"type":"FeatureCollection","features":[feature(0,sq(0,0,1,1),7)]}))
         with self.assertRaisesRegex(CompileError,"missing terrain"):
@@ -138,13 +144,20 @@ class STGMAP02CompilerTests(unittest.TestCase):
         self.assertTrue(fragments)
         self.assertEqual(set(fragments),{0})
         self.assertGreater(len(fragments),1)
-    def test_real_180_province_fixture_compiles(self):
-        root=Path(__file__).resolve().parents[2]
-        source=root/"assets/maps/examples/large_region_180.geojson"
-        terrain=root/"assets/maps/examples/large_region_180.terrains.json"
-        provinces,terrains=load_source(source,terrain,6)
-        files,summary=build_package(provinces,terrains,4,4)
-        self.assertEqual(summary["provinces"],180)
+    def test_organic_200_map_and_embedded_hole_compile(self):
+        from generate_organic_200_map import build_features
+        self.geo.write_text(json.dumps({"type":"FeatureCollection","features":build_features()}))
+        self.terr.write_text(json.dumps({"terrains":[
+            {"id":1,"movement_cost":100,"rgba":"78966AFF"},
+            {"id":2,"movement_cost":125,"elevation":420,"rgba":"A29A70FF"},
+            {"id":3,"movement_cost":175,"elevation":1250,"rgba":"888D91FF"},
+            {"id":4,"movement_cost":110,"elevation":20,"rgba":"B8B98AFF"},
+        ]}))
+        provinces,terrains=load_source(self.geo,self.terr,6)
+        self.assertEqual(len(provinces),200)
+        self.assertEqual(sum(sum(p.ring_holes) for p in provinces),1)
+        files,summary=build_package(provinces,terrains,6,6)
+        self.assertEqual(summary["provinces"],200)
         self.assertGreater(summary["chunks"],2)
         self.assertIn("map.stgmap2",files)
         self.assertIn("topology.stgt",files)
@@ -156,5 +169,52 @@ class STGMAP02CompilerTests(unittest.TestCase):
         self.assertTrue((out/"map.stgmap2").is_file())
         self.assertTrue((out/"topology.stgt").is_file())
         self.assertEqual(summary["provinces"],1)
+
+
+    def test_clip_intersections_are_bit_identical_when_shared_edge_is_reversed(self):
+        ring=[(0.1234567,0.3333333),(3.9876543,1.7777777),
+              (3.5,4.1111111),(0.2,3.8)]
+        forward=clip_edge(ring,0,1.2345678,True)
+        reverse=clip_edge(list(reversed(ring)),0,1.2345678,True)
+        self.assertEqual(set(forward),set(reverse))
+        bound=struct.unpack("<f",struct.pack("<f",1.2345678))[0]
+        forward_cut={p for p in forward if p[0]==bound}
+        reverse_cut={p for p in reverse if p[0]==bound}
+        self.assertEqual(forward_cut,reverse_cut)
+        self.assertGreaterEqual(len(forward_cut),1)
+
+    def test_package_preserves_all_province_ids_in_each_lod(self):
+        ps,ts=self.source([feature(0,sq(0,0,5,3)),feature(1,sq(5,0,10,3))])
+        files,_=build_package(ps,ts,2,2)
+        seen={0:set(),1:set()}
+        for path,data in files.items():
+            if not path.endswith(".stgc"): continue
+            header=CHUNK_HEADER.unpack_from(data)
+            lod=header[2]
+            self.assertIn(lod,seen)
+            offset=CHUNK_HEADER.size
+            for _ in range(header[10]):
+                record=struct.unpack_from("<IHHIHHI",data,offset)
+                seen[lod].add(record[0])
+                offset+=20
+        self.assertEqual(seen[0],{0,1})
+        self.assertEqual(seen[1],{0,1})
+
+    def test_organic_fixture_shared_segments_are_exactly_reversed(self):
+        from generate_organic_200_map import build_features
+        from collections import defaultdict
+        segments=defaultdict(list)
+        for item in build_features():
+            ring=item["geometry"]["coordinates"][0][:-1]
+            for a,b in zip(ring,ring[1:]+ring[:1]):
+                first=(round(a[0],6),round(a[1],6))
+                second=(round(b[0],6),round(b[1],6))
+                key=tuple(sorted((first,second)))
+                direction=1 if (first,second)==key else -1
+                segments[key].append(direction)
+        shared=[directions for directions in segments.values() if len(directions)==2]
+        self.assertGreater(len(shared),1500)
+        self.assertTrue(all(sorted(directions)==[-1,1] for directions in shared))
+        self.assertTrue(all(len(directions)<=2 for directions in segments.values()))
 
 if __name__=="__main__": unittest.main()

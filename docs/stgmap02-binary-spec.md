@@ -96,7 +96,7 @@ Chunk keys (lod, grid_x, grid_y) and paths must be unique. Entries are sorted by
 | 12 | u32 | province_count |
 | 16 | u32 | directed_edge_count |
 | 20 | u32 | edge_record_bytes = 12 |
-| 24 | u32 | flags (zero in version 2) |
+| 24 | u32 | ring_flags (bit 0 = hole; other bits reserved) |
 | 28 | u32 | crc32 of edge payload |
 
 ### 3.2 Directed edge records (12 bytes each)
@@ -143,7 +143,7 @@ Edge types: 0 land, 1 sea, 2 strait, 3 canal, 4 river_crossing, 5 impassable. Ve
 | 14 | u16 | reserved (zero) |
 | 16 | u32 | reserved2 (zero) |
 
-Each fragment belongs to exactly one province and one chunk. A province crossing cells has multiple fragments with the same province_id. Multiple disconnected polygon parts may be represented by multiple fragments. Holes remain unsupported in version 2 and must be rejected by the compiler.
+Each fragment belongs to exactly one province and one chunk. A province crossing cells has multiple fragments with the same province_id. Multiple disconnected polygon parts may be represented by multiple fragments. Each fragment begins with an outer ring (flags 0); following rings with flag bit 0 set are holes associated by containment with the smallest enclosing outer ring.
 
 ### 4.3 Ring records (12 bytes each)
 

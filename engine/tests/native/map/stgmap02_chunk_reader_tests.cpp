@@ -42,6 +42,20 @@ std::uint32_t Crc32(const std::vector<std::byte>& b) {
     return crc ^ 0xFFFFFFFFU;
 }
 
+std::vector<std::byte> HoleFixture() {
+    std::vector<std::byte> b;
+    for(const char c:std::string_view("STGCHK02"))U8(b,static_cast<std::uint8_t>(c));
+    U16(b,2);U8(b,0);U8(b,0);I32(b,0);I32(b,0);
+    F32(b,0);F32(b,0);F32(b,1);F32(b,1);
+    U32(b,1);U32(b,2);U32(b,8);
+    U32(b,0);U16(b,1);U16(b,0);U32(b,0);U16(b,2);U16(b,0);U32(b,0);
+    U32(b,0);U32(b,4);U32(b,0);
+    U32(b,4);U32(b,4);U32(b,1);
+    const float xy[]={0,0,1,0,1,1,0,1,.2F,.2F,.2F,.4F,.4F,.4F,.4F,.2F};
+    for(float v:xy)F32(b,v);
+    return b;
+}
+
 std::vector<std::byte> Fixture() {
     std::vector<std::byte> b;
     for (const char c : std::string_view("STGCHK02")) U8(b, static_cast<std::uint8_t>(c));
@@ -88,9 +102,26 @@ bool ValidChunk() {
     return Check(result.ok(), "valid chunk loads") &&
            Check(chunk.fragments.size() == 1, "fragment parsed") &&
            Check(chunk.rings.size() == 1, "ring parsed") &&
+           Check(chunk.rings[0].flags == 0, "outer ring flag parsed") &&
            Check(chunk.vertices.size() == 4, "vertices parsed") &&
            Check(chunk.vertices[2].x == 1.0F && chunk.vertices[2].y == 1.0F,
                  "vertex coordinates retained");
+}
+
+bool RejectsHoleAsFirstRing() {
+    auto bytes=Fixture();bytes[76]=std::byte{1};
+    auto manifest=ManifestFor(bytes);manifest.chunks[0].crc32=Crc32(bytes);
+    StgMap02ChunkData chunk;
+    return Check(StgMap02ChunkReader::Read(bytes,manifest,0,chunk).code==
+        StgMap02ChunkCode::kInvalidRing,"fragment must begin with an outer ring");
+}
+
+bool HoleRingRoundTrip() {
+    const auto bytes=HoleFixture();const auto manifest=ManifestFor(bytes);
+    StgMap02ChunkData chunk;const auto result=StgMap02ChunkReader::Read(bytes,manifest,0,chunk);
+    return Check(result.ok(),"outer plus hole rings load")&&
+        Check(chunk.rings.size()==2,"both rings retained")&&
+        Check(chunk.rings[0].flags==0&&chunk.rings[1].flags==1,"hole flag retained");
 }
 
 bool RejectsChecksumAndManifestMismatch() {
@@ -139,11 +170,46 @@ bool FailedReadPreservesDestination() {
     return Check(!result.ok(), "invalid input rejected") &&
            Check(chunk.grid_x == 42, "failed read preserves destination");
 }
+
+bool DeterministicMutationCorpus() {
+    const auto original = Fixture();
+    for (std::size_t offset = 0; offset < original.size(); ++offset) {
+        for (unsigned bit = 0; bit < 8U; ++bit) {
+            auto mutated = original;
+            mutated[offset] ^= static_cast<std::byte>(1U << bit);
+            const auto manifest = ManifestFor(mutated);
+            StgMap02ChunkData destination;
+            destination.grid_x = 4242;
+            const auto result = StgMap02ChunkReader::Read(
+                mutated, manifest, 0, destination);
+            if (!result.ok() && destination.grid_x != 4242) {
+                std::cerr << "FAILED: failed mutation read changed destination at byte "
+                          << offset << '\n';
+                return false;
+            }
+        }
+    }
+    const auto manifest = ManifestFor(original);
+    for (std::size_t length = 0; length < original.size(); ++length) {
+        StgMap02ChunkData destination;
+        destination.grid_x = 31337;
+        const auto prefix = std::span<const std::byte>(original.data(), length);
+        const auto result = StgMap02ChunkReader::Read(prefix, manifest, 0, destination);
+        if (result.ok() || destination.grid_x != 31337) {
+            std::cerr << "FAILED: truncated mutation changed destination at length "
+                      << length << '\n';
+            return false;
+        }
+    }
+    return true;
+}
+
 }  // namespace
 
 int main() {
-    if (!ValidChunk() || !RejectsChecksumAndManifestMismatch() ||
-        !RejectsMalformedRecords() || !FailedReadPreservesDestination())
+    if (!ValidChunk() || !HoleRingRoundTrip() || !RejectsHoleAsFirstRing() || !RejectsChecksumAndManifestMismatch() ||
+        !RejectsMalformedRecords() || !FailedReadPreservesDestination() ||
+        !DeterministicMutationCorpus())
         return EXIT_FAILURE;
     std::cout << "STGCHK02 chunk reader tests passed.\n";
     return EXIT_SUCCESS;
