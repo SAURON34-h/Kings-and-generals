@@ -62,14 +62,23 @@ class MainActivity : Activity() {
                 MotionEvent.ACTION_DOWN -> {
                     lastTouchX = event.x; lastTouchY = event.y; dragStarted = false
                 }
-                MotionEvent.ACTION_POINTER_DOWN -> dragStarted = true
+                MotionEvent.ACTION_POINTER_DOWN -> {
+                    // A second finger starts a pinch, not a one-finger drag.
+                    // The remaining finger is re-anchored on POINTER_UP below.
+                    dragStarted = false
+                }
                 MotionEvent.ACTION_MOVE -> {
                     if (event.pointerCount == 1 && !scaleDetector.isInProgress) {
                         val dx = event.x - lastTouchX
                         val dy = event.y - lastTouchY
                         if (abs(dx) + abs(dy) > 1.5F) dragStarted = true
                         if (dragStarted) {
-                            if (cameraZoom > 1.001F && mapSurface.width > 0 && mapSurface.height > 0) {
+                            // Pan limits are calculated on the GL thread. Do not divide
+                            // by limits from the previous zoom while a pinch update is queued.
+                            val limitsMatchZoom =
+                                abs(mapRenderer.panLimitZoom - cameraZoom) < 0.001F
+                            if (limitsMatchZoom && cameraZoom > 1.001F &&
+                                mapSurface.width > 0 && mapSurface.height > 0) {
                                 val panLimitX = mapRenderer.panLimitX
                                 val panLimitY = mapRenderer.panLimitY
                                 if (panLimitX > 1.0e-6F) {
@@ -80,11 +89,25 @@ class MainActivity : Activity() {
                                     cameraPanY = (cameraPanY - dy * 2.0F /
                                         mapSurface.height / panLimitY).coerceIn(-1.0F, 1.0F)
                                 }
+                                updateCamera()
                             }
-                            updateCamera()
                         }
-                        lastTouchX = event.x; lastTouchY = event.y
+                        lastTouchX = event.x
+                        lastTouchY = event.y
+                    } else {
+                        // Never carry a multi-touch centroid into the next one-finger drag.
+                        dragStarted = false
                     }
+                }
+                MotionEvent.ACTION_POINTER_UP -> {
+                    val remainingPointer = if (event.actionIndex == 0) 1 else 0
+                    if (remainingPointer < event.pointerCount) {
+                        lastTouchX = event.getX(remainingPointer)
+                        lastTouchY = event.getY(remainingPointer)
+                    }
+                    // Require fresh movement after pinch completion; this prevents the
+                    // distance from the original ACTION_DOWN from becoming a huge pan.
+                    dragStarted = false
                 }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> dragStarted = false
             }
@@ -154,7 +177,8 @@ private class NativeMapSurfaceRenderer(
     @Volatile private var desiredZoom = 1.0F
     @Volatile private var desiredPanX = 0.0F
     @Volatile private var desiredPanY = 0.0F
-    private var panLimitZoom = -1.0F
+    @Volatile var panLimitZoom: Float = -1.0F
+        private set
     @Volatile var panLimitX: Float = 0.0F
         private set
     @Volatile var panLimitY: Float = 0.0F
