@@ -13,6 +13,14 @@ target_compile_options(strategos_core_tests PRIVATE
 
 add_test(NAME strategos_core_tests COMMAND strategos_core_tests)
 
+add_executable(strategos_stgmap02_manifest_tests
+    map/stgmap02_manifest_reader_tests.cpp
+)
+target_link_libraries(strategos_stgmap02_manifest_tests PRIVATE strategos_core)
+target_compile_features(strategos_stgmap02_manifest_tests PRIVATE cxx_std_20)
+target_compile_options(strategos_stgmap02_manifest_tests PRIVATE -Wall -Wextra -Wpedantic)
+add_test(NAME strategos_stgmap02_manifest_tests COMMAND strategos_stgmap02_manifest_tests)
+
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 
 add_executable(strategos_map_asset_integration_tests
