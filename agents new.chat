@@ -264,3 +264,6 @@ Branch: `feature/android-stgmap02-runtime-foundation`.
 - The Android surface renderer refreshes visible LOD0 chunk indices on viewport resize and camera updates. This is the manifest/selector integration checkpoint, not full STGMAP02 rendering: chunk files are not yet asynchronously read, decoded, cached or uploaded. STGMAP01 remains the visible fallback.
 - Next commit: asynchronous Android asset chunk reads and strict `StgMap02ChunkReader` decode into the bounded CPU cache. Then add GL-thread upload/deletion and GPU cache.
 - Preserve this boundary; do not claim STGMAP02 is the active renderer until actual chunk geometry is drawn and province hit-testing is validated.
+
+
+- Follow-up build-script review found and corrected Gradle Kotlin DSL declaration order: the STGMAP02 generator task is now declared before `preBuild` references it. This is a build-script correctness fix, not a feature expansion.

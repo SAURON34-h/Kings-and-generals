@@ -52,10 +52,6 @@ val generatePhoneStressMap by tasks.registering(Exec::class) {
         layout.projectDirectory.file("src/main/assets/maps/stress_7000.stgmap").asFile.absolutePath
     )
 }
-tasks.named("preBuild").configure {
-    dependsOn(generatePhoneStressMap)
-    dependsOn(generatePhoneStressMap02)
-}
 
 val stgMap02AssetsRoot = layout.buildDirectory.dir("generated/stgmap02/assets")
 val stgMap02PackageDir = layout.buildDirectory.dir(
@@ -83,4 +79,9 @@ val generatePhoneStressMap02 by tasks.registering(Exec::class) {
         destination.mkdirs()
         packagePath.copyRecursively(destination, overwrite = true)
     }
+}
+
+tasks.named("preBuild").configure {
+    dependsOn(generatePhoneStressMap)
+    dependsOn(generatePhoneStressMap02)
 }
