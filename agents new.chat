@@ -188,3 +188,15 @@ Read `docs/era-map-identity.md`.
 - Native tests cover LRU eviction, lease-protected entries, oversized chunks and clear behaviour. Verification is pending; do not merge until native and Android CI pass.
 - This cache is not yet connected to camera visibility, asynchronous Android asset loading, GL uploads or LOD. Android still displays STGMAP01.
 - Every implementation commit must update both this handoff and ROADMAP.md.
+
+
+## Current checkpoint — 22 December 2026, after PR #18
+
+- PR #18 "Add bounded lease-aware STGMAP02 chunk cache" was squash-merged to `main` as `6eb20e4506e99a1be5695c7b7d7993e5f0f73ce4`.
+- Native CI run `51072630261`: SUCCESS. Native build, CTest, map compiler tests and graph benchmark passed.
+- Android debug CI run `51072630193`: SUCCESS. APK build and artifact upload passed. Artifact `strategos-maximum-debug-apk`, 1,090,822 bytes, expires 5 January 2027.
+- The Android workflow emitted maintenance warnings: Node.js 20 runtime deprecation and `actions/setup-java@v4` deprecation. These did not fail the job or invalidate the APK.
+- Current maintenance branch: `fix/github-actions-node24`. It upgrades checkout to v5, setup-java to v5, Gradle setup to v5 and upload-artifact to v6; native checkout also moves to v5. Java 17 and Gradle 8.9 remain unchanged.
+- The update is a CI maintenance change only; it does not alter game code or Android runtime behaviour. Verify both workflows and ensure the warnings are cleared before merge.
+- Map status: bounded decoded CPU chunk cache is merged. It is not yet connected to camera visibility, asynchronous loading, GL uploads or LOD. Android still displays STGMAP01.
+- Every implementation commit must update both this handoff and ROADMAP.md.
