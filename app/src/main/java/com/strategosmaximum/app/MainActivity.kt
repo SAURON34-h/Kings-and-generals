@@ -148,6 +148,7 @@ class MainActivity : Activity() {
                         val tapY = event.y
                         mapSurface.queueEvent {
                             val provinceId = mapRenderer.hitTest(tapX, tapY)
+                            mapRenderer.setSelectedProvince(provinceId)
                             runOnUiThread {
                                 mapStatusView.text = if (provinceId >= 0)
                                     "Selected province: $provinceId"
@@ -302,6 +303,11 @@ private class NativeMapSurfaceRenderer(
         return if (nativeHandle != 0L)
             NativeBridge.nativeHitTest(nativeHandle, x, y)
         else -1
+    }
+    fun setSelectedProvince(provinceId: Int) {
+        if (nativeHandle != 0L) {
+            NativeBridge.nativeSetSelectedProvince(nativeHandle, provinceId)
+        }
     }
     fun release() {
         if (nativeHandle != 0L) {
