@@ -5,7 +5,7 @@
 ## Project identity and constraints
 
 - Repository: https://github.com/SAURON34-h/Kings-and-generals
-- Branch: `optimisation/low-memory-port-v0.8.0-main` (PR pending CI)
+- Branch: `main`
 - Engine: **Strategos Maximum**
 - Native Android: Kotlin shell, C++20 core, JNI, OpenGL ES 3.0.
 - Design target: deep, modular grand strategy; 2 GB RAM is the minimum design target, not yet a verified performance claim.
@@ -95,13 +95,13 @@ Read `docs/era-map-identity.md`.
 - Native CTest and Python compiler tests passed; Android debug APK build passed.
 - Pan uses normalized Kotlin/C++ fractions with aspect-aware native limits; shader Y inversion removed; loader preflight and visible failure UI added.
 
-## Current v0.8.0 low-memory port — pending CI
+## v0.8.0 low-memory map pipeline — merged
 - Added ProvinceMap::LoadOwned and MapDataset::LoadOwned. Span-based Load remains and delegates through owned copies; the binary reader now moves decoded vectors into the dataset.
 - Added MemoryBytes capacity estimates for ProvinceMap, MapDataset and MapRenderMesh.
 - Replaced duplicated boundary vertex records with boundary indices referencing existing fill vertices; renderer draws province outlines using an indexed GL_LINES pass.
 - Added native tests for ownership transfer, memory accounting and indexed boundary reuse.
 - Added a deterministic 100,000-province graph benchmark with one million adjacency queries; native CI executes it.
-- CI has not yet run for this branch. Do not merge until native and Android checks pass.
+- PR #8 merged to main as `2de509c99c2a33515b0cdd44913f41e61dc421d6`. Native CI run `51026503214` and Android debug build run `51026503176` passed. The benchmark reported 100,000 provinces, 2,800,000 adjacency-memory bytes, 1,426 μs load and 5,481 μs for one million adjacency queries on the CI runner; these are not handset performance claims.
 
 ## Low-memory port scope
 - The old optimisation/v0.4.0 branch is diverged from main. This branch ports the relevant safe changes selectively rather than merging it wholesale.
