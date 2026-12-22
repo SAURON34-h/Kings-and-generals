@@ -144,3 +144,11 @@ Read `docs/era-map-identity.md`.
 - Native CI run `51029214442`: SUCCESS. Android debug build run `51029214428`: SUCCESS.
 - No physical-device verification is claimed. The user should inspect the portrait map, north-up orientation, zoom and all four pan edges on the Android handset.
 
+
+
+## v0.8.2 candidate — surface recreation camera recovery
+
+- Branch: `fix/restore-camera-on-surface-recreation`.
+- Fixed the lifecycle issue where `onSurfaceCreated()` rebuilt the native renderer with its default camera while the Activity retained old zoom/pan values.
+- `NativeMapSurfaceRenderer` now stores the desired camera state independently of the EGL context, reapplies it immediately after native renderer recreation, and refreshes pan limits using the restored zoom after surface resize.
+- Verification pending: Android debug build and native CI must pass before merge. The user still needs to test background/foreground recovery on the physical handset.
