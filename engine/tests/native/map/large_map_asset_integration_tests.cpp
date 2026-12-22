@@ -19,18 +19,17 @@ int main(int argc, char** argv) {
         reinterpret_cast<const std::byte*>(raw.data()), raw.size());
     strategos::map::MapDataset dataset;
     const auto loaded = strategos::map::MapBinaryReader::Load(bytes, dataset);
-    if (!loaded.ok() || dataset.province_map().province_count() != 200) {
-        std::cerr << "native reader failed to load all 200 provinces\n"; return EXIT_FAILURE;
+    if (!loaded.ok() || dataset.province_map().province_count() != 180) {
+        std::cerr << "native reader failed to load all 180 provinces\n"; return EXIT_FAILURE;
     }
     strategos::map::MapRenderMesh mesh;
     if (!strategos::map::MapMeshBuilder::Build(dataset, mesh).ok()) {
         std::cerr << "native mesh builder failed\n"; return EXIT_FAILURE;
     }
-    if (mesh.fill_vertices.size() <= 800 || mesh.fill_indices.size() <= 1200 ||
-        mesh.fill_indices.size() % 3U != 0U || mesh.boundary_indices.empty()) {
-        std::cerr << "organic map mesh is malformed or unexpectedly small\n"; return EXIT_FAILURE;
+    if (mesh.fill_vertices.size() != 720 || mesh.fill_indices.size() != 1080 ||
+        mesh.boundary_indices.size() != 1440) {
+        std::cerr << "unexpected large-map mesh counts\n"; return EXIT_FAILURE;
     }
-    std::cout << "Loaded and triangulated 200 organic provinces; vertices="
-              << mesh.fill_vertices.size() << ", triangles=" << mesh.fill_indices.size()/3U << ".\n";
+    std::cout << "Loaded and triangulated 180 provinces from compiled asset.\n";
     return EXIT_SUCCESS;
 }

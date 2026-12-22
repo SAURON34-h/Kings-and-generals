@@ -56,21 +56,15 @@ class MainActivity : Activity() {
             cameraPanX = 0.0F
             cameraPanY = 0.0F
         }
-        val mapData = try {
-            assets.open("maps/stress_7000.stgmap").use { it.readBytes() }
-        } catch (error: Exception) {
-            showFatalMapError("Map asset could not be read: " + (error.message ?: "unknown error"))
-            return
-        }
         val stgMap02Manifest = try {
-            assets.open("maps/stress_7000_stgmap02/map.stgmap2").use { it.readBytes() }
+            assets.open("maps/organic_200_stgmap02/map.stgmap2").use { it.readBytes() }
         } catch (error: Exception) {
             showFatalMapError("STGMAP02 manifest could not be read: " +
                 (error.message ?: "unknown error"))
             return
         }
         mapRenderer = NativeMapSurfaceRenderer(
-            assets, mapData, stgMap02Manifest, cameraZoom, cameraPanX, cameraPanY,
+            assets, stgMap02Manifest, cameraZoom, cameraPanX, cameraPanY,
             { mapSurface.requestRender() }
         ) { message ->
             runOnUiThread { showMapError(message) }
@@ -162,15 +156,16 @@ class MainActivity : Activity() {
                         val tapX = event.x
                         val tapY = event.y
                         mapSurface.queueEvent {
-                            val provinceId = mapRenderer.hitTest(tapX, tapY)
-                            mapRenderer.setSelectedProvince(provinceId)
-                            // Selection only dirties the outline buffer. Explicitly request
-                            // a frame because this surface renders on demand, not continuously.
-                            mapSurface.requestRender()
-                            runOnUiThread {
-                                mapStatusView.text = if (provinceId >= 0)
-                                    "Selected province: $provinceId"
-                                else "No province at this location"
+                            mapRenderer.hitTestWhenReady(tapX, tapY) { provinceId ->
+                                mapSurface.queueEvent {
+                                    mapRenderer.setSelectedProvince(provinceId)
+                                    mapSurface.requestRender()
+                                    runOnUiThread {
+                                        mapStatusView.text = if (provinceId >= 0)
+                                            "Selected province: $provinceId"
+                                        else "No province at this location"
+                                    }
+                                }
                             }
                         }
                     }
@@ -255,7 +250,6 @@ class MainActivity : Activity() {
 
 private class NativeMapSurfaceRenderer(
     private val assets: AssetManager,
-    private val mapData: ByteArray,
     private val stgMap02ManifestData: ByteArray,
     initialZoom: Float,
     initialPanX: Float,
@@ -290,18 +284,17 @@ private class NativeMapSurfaceRenderer(
             NativeBridge.nativeDestroy(nativeHandle)
             nativeHandle = 0L
         }
-        nativeHandle = NativeBridge.nativeCreate(mapData)
         synchronized(stgMap02Lock) {
-            if (stgMap02IndexHandle != 0L) {
-                NativeBridge.nativeDestroyStgMap02Index(stgMap02IndexHandle)
-            }
+            if (stgMap02IndexHandle != 0L) NativeBridge.nativeDestroyStgMap02Index(stgMap02IndexHandle)
             stgMap02IndexHandle = NativeBridge.nativeCreateStgMap02Index(stgMap02ManifestData)
+            nativeHandle = if(stgMap02IndexHandle!=0L)
+                NativeBridge.nativeCreateStgMap02Renderer(stgMap02IndexHandle) else 0L
         }
         panLimitZoom = -1.0F
-        if (nativeHandle == 0L) {
-            onMapError("Map could not be loaded. The map data may be invalid or unsupported.")
-        } else if (stgMap02IndexHandle == 0L) {
+        if (stgMap02IndexHandle == 0L) {
             onMapError("STGMAP02 manifest or chunk directory could not be loaded.")
+        } else if (nativeHandle == 0L) {
+            onMapError("STGMAP02 renderer could not be initialized.")
         } else {
             // A new EGL context creates a fresh native camera. Restore the last
             // requested view before the first frame is drawn.
@@ -372,7 +365,7 @@ private class NativeMapSurfaceRenderer(
                             // Do file I/O without holding the native-handle lock, so
                             // camera updates and rendering are not blocked by asset reads.
                             val bytes = assets.open(
-                                "maps/stress_7000_stgmap02/" + relativePath
+                                "maps/organic_200_stgmap02/" + relativePath
                             ).use { readBounded(it, 8 * 1024 * 1024) }
                             if (bytes != null) {
                                 synchronized(stgMap02Lock) {
@@ -393,6 +386,7 @@ private class NativeMapSurfaceRenderer(
                             (error.message ?: "unknown error"))
                     } finally {
                         pendingChunkLoads.remove(chunkIndex)
+                        completePendingTapIfReady()
                     }
                 }
             } catch (_: RejectedExecutionException) {
@@ -423,13 +417,41 @@ private class NativeMapSurfaceRenderer(
             panLimitZoom = zoom
         }
     }
-    fun hitTest(x: Float, y: Float): Int {
-        return synchronized(stgMap02Lock) {
-            val renderer=nativeHandle
-            val index=stgMap02IndexHandle
-            if(renderer!=0L && index!=0L) NativeBridge.nativeHitTestStgMap02(
-                renderer,index,x,y,visibleChunkIndices
-            ) else -1
+    private val pendingTapLock = Any()
+    private var pendingTapCallback: ((Int) -> Unit)? = null
+    private var pendingTapX = 0.0F
+    private var pendingTapY = 0.0F
+
+    private fun hitTest(x: Float, y: Float): Int = synchronized(stgMap02Lock) {
+        val renderer=nativeHandle
+        val index=stgMap02IndexHandle
+        if(renderer!=0L && index!=0L) NativeBridge.nativeHitTestStgMap02(
+            renderer,index,x,y,visibleChunkIndices
+        ) else -1
+    }
+
+    fun hitTestWhenReady(x: Float, y: Float, callback: (Int) -> Unit) {
+        val result=hitTest(x,y)
+        if(result!=-2) { callback(result); return }
+        synchronized(pendingTapLock) {
+            pendingTapX=x; pendingTapY=y; pendingTapCallback=callback
+        }
+        scheduleVisibleChunkLoads(visibleChunkIndices)
+        completePendingTapIfReady()
+    }
+
+    private fun completePendingTapIfReady() {
+        if(pendingChunkLoads.isNotEmpty()) return
+        val callback: ((Int) -> Unit)?
+        val x: Float; val y: Float
+        synchronized(pendingTapLock) {
+            callback=pendingTapCallback
+            x=pendingTapX; y=pendingTapY
+            pendingTapCallback=null
+        }
+        if(callback!=null) {
+            val result=hitTest(x,y)
+            callback(if(result==-2) -1 else result)
         }
     }
     fun setSelectedProvince(provinceId: Int) {

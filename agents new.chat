@@ -314,3 +314,11 @@ Branch: `feature/android-stgmap02-runtime-foundation`.
 - Both offline compilers consume the same GeoJSON; Android packages STGMAP02.
 - CI checks exact count, irregular polygon vertex distributions, native mesh loading and all STGMAP02 chunks.
 - Synthetic geometry only. Physical Android 9 / 2 GB device performance remains unverified.
+
+
+## STGMAP02-only renderer and chunk-aware province picking — 22 December 2026
+
+- Android's native renderer is initialized directly from the STGMAP02 manifest. The duplicate STGMAP01 asset is no longer loaded into memory or used to initialize the GL renderer.
+- Taps distinguish an undecoded visible chunk (-2) from no province (-1). The latest tap is retried after the bounded worker queue finishes loading visible chunks.
+- The Android build now uses the 200-province organic test map, not the old regular-grid 180/7,000 fixtures.
+- Polygon holes and physical 2 GB handset profiling remain outstanding; do not claim either complete.

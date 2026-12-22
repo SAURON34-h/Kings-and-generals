@@ -629,3 +629,11 @@ Next map work: validate this rendering path on the handset; then migrate picking
 - Both map compilers are generated from the same GeoJSON source. Android packages the STGMAP02 output only.
 - Native CI checks exact province count, polygon vertex diversity, STGMAP01 mesh loading and full STGMAP02 package/chunk integration.
 - This is a synthetic geometry test map, not production geography. Physical 2 GB handset profiling remains required.
+
+
+## 22 December 2026 — STGMAP02-only renderer and retryable province taps
+
+- Android no longer reads, decodes or retains the STGMAP01 dataset/mesh at startup. The GL renderer initializes from STGMAP02 manifest bounds and allocates only the GL objects required for streamed chunk geometry.
+- A native hit-test result of -2 now means visible chunks are not all decoded. Android queues the latest tap, waits for the bounded background loader to finish, then retries. A true no-province result remains -1.
+- The 200-province organic map replaces the 180/7,000 regular-grid test map in the build inputs. It is synthetic test geography.
+- CI and handset testing remain required. Polygon-hole support is not yet implemented. No physical 2 GB memory/frame-pacing claim is made.
