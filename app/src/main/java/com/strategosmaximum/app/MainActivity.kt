@@ -89,8 +89,11 @@ class MainActivity : Activity() {
 
     private fun updateCamera() {
         if (!::mapSurface.isInitialized) return
+        val zoom = cameraZoom
+        val panX = cameraPanX
+        val panY = cameraPanY
         mapSurface.queueEvent {
-            mapRenderer.applyCamera(cameraZoom, cameraPanX, cameraPanY)
+            mapRenderer.applyCamera(zoom, panX, panY)
         }
         mapSurface.requestRender()
     }
