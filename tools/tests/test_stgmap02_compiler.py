@@ -101,11 +101,13 @@ class STGMAP02CompilerTests(unittest.TestCase):
         ps,ts=self.source([feature(0,sq(0,0,3,3)),feature(1,sq(3,0,6,3))])
         a,_=build_package(ps,ts,2,2); b,_=build_package(ps,ts,2,2)
         self.assertEqual(a,b)
-    def test_concave_crossing_chunk_boundary_rejected(self):
+    def test_concave_crossing_chunk_boundary_is_clipped(self):
         concave=[[0,0],[3,0],[3,1],[1,1],[1,3],[0,3],[0,0]]
         ps,ts=self.source([feature(0,concave)])
-        with self.assertRaisesRegex(CompileError,"concave ring crosses"):
-            build_package(ps,ts,2,2)
+        files,summary=build_package(ps,ts,2,2)
+        self.assertGreater(summary["chunks"],2)
+        self.assertTrue(any(path.startswith("chunks/l0/") for path in files))
+        self.assertTrue(any(path.startswith("chunks/l1/") for path in files))
     def test_concave_inside_single_chunk_preserved(self):
         concave=[[0,0],[3,0],[3,1],[1,1],[1,3],[0,3],[0,0]]
         ps,ts=self.source([feature(0,concave)])

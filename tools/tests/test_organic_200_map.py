@@ -20,7 +20,7 @@ class OrganicMapTests(unittest.TestCase):
   a=[(0.,0.),(5.,0.),(5.,5.),(0.,5.)]
   b=[(5.,0.),(0.,0.),(-1.,-2.),(5.,5.)]
   ca=curve_ring(a);cb=curve_ring(b)
-  self.assertEqual(ca[0],cb[0])
+  self.assertEqual(ca[1:6],list(reversed(cb[1:6])))
   self.assertEqual(ca[1:6],list(reversed(cb[1:6])))
  def test_four_landmasses_removed(self):
   self.assertEqual({x["properties"]["region"] for x in build_features()},{"landmass_1","landmass_2"})

@@ -699,3 +699,6 @@ Next map work: validate this rendering path on the handset; then migrate picking
 
 
 - Updated chunk-selector test to account for disconnected landmasses: it now selects an actually existing boundary chunk rather than assuming the world-grid minimum-X/minimum-Y corner must contain land.
+
+
+- Updated compiler regression tests: concave rings crossing chunk boundaries are now expected to clip into LOD0/LOD1 chunk files; shared-edge test compares the canonical curve points in reverse order, not the different ring start vertices.

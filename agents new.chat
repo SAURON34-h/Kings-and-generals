@@ -413,3 +413,6 @@ Branch: `feature/android-stgmap02-runtime-foundation`.
 
 
 - Updated STGMAP02 selector fixture expectation for disconnected geography: test now finds a real boundary chunk instead of assuming the rectangular grid's min-X/min-Y corner is occupied. The organic map compiler and both package integration tests now pass; rerun complete CI.
+
+
+- Test updates after enabling concave clipping: compiler regression now asserts concave polygon output across chunks at both LODs; shared-edge curve regression checks the reversed interior subdivision sequence (the adjacent rings naturally start at opposite endpoints).
