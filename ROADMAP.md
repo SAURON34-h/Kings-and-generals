@@ -603,3 +603,13 @@ A phase can only be marked complete when all applicable conditions are met:
 - EGL context loss abandons GPU cache names without GL deletion; normal live-context shutdown deletes all per-chunk buffers. CI and physical-device verification are pending for the commit carrying this implementation. No 2 GB handset performance claim is made.
 
 Next map work: validate this rendering path on the handset; then migrate picking to STGMAP02 topology/chunk geometry, add LOD selection/hysteresis and collect resident-byte/upload/frame telemetry.
+
+
+## STGMAP02 visible geometry and interaction migration candidate — 22 December 2026
+
+- Android's normal frame path draws STGMAP02 chunks without the STGMAP01 visual underlay.
+- Android taps resolve against decoded visible STGMAP02 fragment rings after applying the inverse manifest/camera transform.
+- Selected-province outlines are generated from the same STGMAP02 fragment geometry and use the same world transform as the fill renderer.
+- STGMAP01 is no longer used for the displayed underlay, Android hit-testing or selection-outline geometry. It remains loaded during renderer initialization, so its startup-memory dependency is not yet removed.
+- The current compiler rejects polygon holes and the runtime chunk triangulator does not subtract holes. This is not a completed polygon-topology migration.
+- CI and physical-device verification are pending; chunks still decoding can temporarily be unselectable.

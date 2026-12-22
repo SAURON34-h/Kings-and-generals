@@ -288,3 +288,13 @@ Branch: `feature/android-stgmap02-runtime-foundation`.
 - EGL context abandonment drops GPU object bookkeeping without issuing deletes against a lost context. Normal shutdown deletes cached GPU buffers while a live context is available.
 - Verification is pending on the implementation commit: Android/native CI must pass; physical-device frame pacing, GPU-driver behaviour and process/GPU memory still require handset testing.
 - Next: use STGMAP02 topology/chunk data for province hit-testing and validate selection continuity while chunks stream; then add real geometric LOD and 2 GB-device profiling.
+
+ 
+## STGMAP02 display and interaction migration candidate — 22 December 2026
+
+- Android no longer draws STGMAP01 beneath streamed chunks; the STGMAP02 renderer clears and draws the frame.
+- Tap picking uses STGMAP02 manifest bounds, the inverse camera transform and decoded visible chunk rings. Android taps no longer call the STGMAP01 hit tester.
+- Selection outline geometry is rebuilt from visible STGMAP02 fragments and rendered with the same world transform as the STGMAP02 fills.
+- STGMAP01 remains loaded during renderer initialization to provide existing GL resource setup and camera limits, so its startup-memory cost remains.
+- Point-in-ring uses even-odd parity across rings in each fragment. The compiler currently rejects polygon holes and the mesh triangulator does not subtract holes; hole support is incomplete.
+- CI and physical-device verification are pending. An in-view chunk that has not finished decoding can temporarily be unselectable.

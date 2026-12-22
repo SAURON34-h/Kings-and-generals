@@ -111,6 +111,21 @@ Java_com_strategosmaximum_app_NativeBridge_nativeDrawStgMap02(
         ? JNI_TRUE : JNI_FALSE;
 }
 
+extern "C" JNIEXPORT jint JNICALL
+Java_com_strategosmaximum_app_NativeBridge_nativeHitTestStgMap02(
+    JNIEnv* env,jobject,jlong renderer_handle,jlong index_handle,jfloat px,jfloat py,jintArray visible_array) {
+    auto* renderer=reinterpret_cast<strategos::android::NativeMapRenderer*>(renderer_handle);
+    auto* runtime=reinterpret_cast<StgMap02RuntimeIndex*>(index_handle);
+    if(!renderer || !runtime || !visible_array) return -1;
+    const jsize count=env->GetArrayLength(visible_array); if(count<=0) return -1;
+    std::vector<jint> raw(static_cast<std::size_t>(count));
+    env->GetIntArrayRegion(visible_array,0,count,raw.data());
+    if(env->ExceptionCheck()) return -1;
+    std::vector<std::uint32_t> ids; ids.reserve(raw.size());
+    for(jint v:raw) if(v>=0 && static_cast<std::size_t>(v)<runtime->manifest.chunks.size()) ids.push_back(static_cast<std::uint32_t>(v));
+    return renderer->HitTestStgMap02Screen(px,py,runtime->manifest,runtime->cache,ids);
+}
+
 extern "C" JNIEXPORT void JNICALL
 Java_com_strategosmaximum_app_NativeBridge_nativeDestroy(JNIEnv*, jobject, jlong handle) {
     auto* renderer = reinterpret_cast<strategos::android::NativeMapRenderer*>(handle);

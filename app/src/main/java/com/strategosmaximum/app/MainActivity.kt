@@ -323,7 +323,6 @@ private class NativeMapSurfaceRenderer(
     }
     override fun onDrawFrame(gl: GL10?) {
         if (nativeHandle == 0L) return
-        NativeBridge.nativeDraw(nativeHandle) // STGMAP01 remains the safe fallback.
         val hasMoreCachedChunks = synchronized(stgMap02Lock) {
             val handle = stgMap02IndexHandle
             handle != 0L && NativeBridge.nativeDrawStgMap02(
@@ -425,9 +424,13 @@ private class NativeMapSurfaceRenderer(
         }
     }
     fun hitTest(x: Float, y: Float): Int {
-        return if (nativeHandle != 0L)
-            NativeBridge.nativeHitTest(nativeHandle, x, y)
-        else -1
+        return synchronized(stgMap02Lock) {
+            val renderer=nativeHandle
+            val index=stgMap02IndexHandle
+            if(renderer!=0L && index!=0L) NativeBridge.nativeHitTestStgMap02(
+                renderer,index,x,y,visibleChunkIndices
+            ) else -1
+        }
     }
     fun setSelectedProvince(provinceId: Int) {
         selectedProvinceId = provinceId

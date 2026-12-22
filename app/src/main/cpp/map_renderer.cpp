@@ -102,6 +102,23 @@ constexpr float kChunkEpsilon = 1.0e-6F;
            ChunkCross(c, a, point) * orientation >= -kChunkEpsilon;
 }
 
+[[nodiscard]] bool PointInStgMap02Ring(
+    const strategos::map::StgMap02ChunkData& chunk,
+    const strategos::map::StgMap02Ring& ring, float x, float y) noexcept {
+    if (ring.vertex_count < 3U || static_cast<std::uint64_t>(ring.first_vertex)+ring.vertex_count>chunk.vertices.size()) return false;
+    bool inside=false;
+    for(std::uint32_t i=0,j=ring.vertex_count-1U;i<ring.vertex_count;j=i++) {
+        const auto& a=chunk.vertices[ring.first_vertex+i];
+        const auto& b=chunk.vertices[ring.first_vertex+j];
+        const float cross=(x-a.x)*(b.y-a.y)-(y-a.y)*(b.x-a.x);
+        const float dot=(x-a.x)*(b.x-a.x)+(y-a.y)*(b.y-a.y);
+        const float len2=(b.x-a.x)*(b.x-a.x)+(b.y-a.y)*(b.y-a.y);
+        if(std::abs(cross)<=1.0e-6F && dot>=-1.0e-6F && dot<=len2+1.0e-6F) return true;
+        if(((a.y>y)!=(b.y>y)) && x<(b.x-a.x)*(y-a.y)/(b.y-a.y)+a.x) inside=!inside;
+    }
+    return inside;
+}
+
 [[nodiscard]] bool TriangulateStgMap02Ring(
     const std::span<const strategos::map::MapPoint> points,
     const std::uint32_t base_index,
@@ -568,6 +585,46 @@ bool NativeMapRenderer::DrawStgMap02(
             return false;
         }
 
+        // The selection stroke is built from the same visible STGMAP02 rings as the fill geometry.
+        std::vector<strategos::map::MapRenderVertex> selected_outline;
+        const auto selected_id=selected_province_id_.load(std::memory_order_acquire);
+        if(selected_id>=0 && viewport_width_>0 && viewport_height_>0) {
+            const auto corr=strategos::map::ComputeMapAspectCorrection(world_size_x/world_size_y,viewport_aspect_);
+            const float sx=corr.x*camera_zoom_*static_cast<float>(viewport_width_);
+            const float sy=corr.y*camera_zoom_*static_cast<float>(viewport_height_);
+            if(sx>0.0F && sy>0.0F) {
+                constexpr float half=1.5F;
+                const auto make=[](float x,float y){ strategos::map::MapRenderVertex v{}; v.x=x; v.y=y; v.red=1.0F; v.green=0.88F; v.blue=0.12F; v.alpha=1.0F; return v; };
+                for(const auto ci:visible_chunks) {
+                    const auto lease=cpu_cache.Get(ci); if(!lease) continue;
+                    for(const auto& fragment:lease->fragments) {
+                        if(fragment.province_id!=static_cast<std::uint32_t>(selected_id) ||
+                           static_cast<std::uint64_t>(fragment.first_ring)+fragment.ring_count>lease->rings.size()) continue;
+                        for(std::uint32_t r=0;r<fragment.ring_count;++r) {
+                            const auto& ring=lease->rings[fragment.first_ring+r];
+                            if(ring.vertex_count<2U || static_cast<std::uint64_t>(ring.first_vertex)+ring.vertex_count>lease->vertices.size()) continue;
+                            for(std::uint32_t i=0;i<ring.vertex_count;++i) {
+                                const auto& a=lease->vertices[ring.first_vertex+i];
+                                const auto& b=lease->vertices[ring.first_vertex+(i+1U)%ring.vertex_count];
+                                const float dx=(b.x-a.x)/world_size_x*sx, dy=(b.y-a.y)/world_size_y*sy, len=std::hypot(dx,dy);
+                                if(!(len>1.0e-5F)) continue;
+                                const float nx=-dy/len*half, ny=dx/len*half, ox=nx*world_size_x/sx, oy=ny*world_size_y/sy;
+                                const auto ap=make(a.x+ox,a.y+oy), am=make(a.x-ox,a.y-oy);
+                                const auto bp=make(b.x+ox,b.y+oy), bm=make(b.x-ox,b.y-oy);
+                                selected_outline.insert(selected_outline.end(),{ap,am,bp,bp,am,bm});
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if(selected_outline.size()<=static_cast<std::size_t>(std::numeric_limits<GLsizei>::max())) {
+            glBindBuffer(GL_ARRAY_BUFFER,selected_boundary_buffer_);
+            glBufferData(GL_ARRAY_BUFFER,static_cast<GLsizeiptr>(selected_outline.size()*sizeof(strategos::map::MapRenderVertex)),selected_outline.empty()?nullptr:selected_outline.data(),GL_DYNAMIC_DRAW);
+            selected_boundary_vertex_count_=static_cast<GLsizei>(selected_outline.size());
+            glBindBuffer(GL_ARRAY_BUFFER,0);
+        }
+
         bool uploaded_this_frame = false;
         for (const auto chunk_index : visible_chunks) {
             if (chunk_index >= manifest.chunks.size() ||
@@ -584,6 +641,8 @@ bool NativeMapRenderer::DrawStgMap02(
             }
         }
 
+        glClearColor(0.035F,0.075F,0.105F,1.0F);
+        glClear(GL_COLOR_BUFFER_BIT);
         glUseProgram(program_);
         glUniform2f(map_min_location_, world_min_x, world_min_y);
         glUniform2f(map_size_location_, world_size_x, world_size_y);
@@ -624,17 +683,7 @@ bool NativeMapRenderer::DrawStgMap02(
             }
         }
 
-        // Re-draw the existing selection outline after chunk fills so it stays
-        // visible while the STGMAP02 overlay streams in.
-        glUniform2f(map_min_location_, map_min_x_, map_min_y_);
-        glUniform2f(map_size_location_, map_size_x_, map_size_y_);
-        const auto base_correction = strategos::map::ComputeMapAspectCorrection(
-            map_size_x_ / map_size_y_, viewport_aspect_);
-        glUniform2f(map_correction_location_, base_correction.x, base_correction.y);
-        const auto base_pan_limits = GetCameraPanLimits(camera_zoom_);
-        glUniform2f(camera_pan_location_,
-            strategos::map::CameraPanFractionToClip(camera_pan_x_, base_pan_limits.x),
-            strategos::map::CameraPanFractionToClip(camera_pan_y_, base_pan_limits.y));
+        // Draw STGMAP02-derived selection vertices under the active STGMAP02 transform.
         if (selected_boundary_vertex_count_ > 0) {
             glBindBuffer(GL_ARRAY_BUFFER, selected_boundary_buffer_);
             glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, stride,
@@ -664,6 +713,33 @@ bool NativeMapRenderer::DrawStgMap02(
         glDisable(GL_BLEND);
         return false;
     }
+}
+
+std::int32_t NativeMapRenderer::HitTestStgMap02Screen(
+    const float px,const float py,const strategos::map::StgMap02Manifest& manifest,
+    strategos::map::StgMap02ChunkCache& cache,const std::span<const std::uint32_t> visible) const noexcept {
+    if(!ready_ || viewport_width_<=0 || viewport_height_<=0 || !std::isfinite(px) || !std::isfinite(py) ||
+       px<0 || py<0 || px>=static_cast<float>(viewport_width_) || py>=static_cast<float>(viewport_height_)) return -1;
+    const float minx=static_cast<float>(manifest.world_min_x), miny=static_cast<float>(manifest.world_min_y);
+    const float wx=static_cast<float>(manifest.world_max_x-manifest.world_min_x), wy=static_cast<float>(manifest.world_max_y-manifest.world_min_y);
+    if(!(wx>0.0F) || !(wy>0.0F)) return -1;
+    const float cx=2.0F*px/static_cast<float>(viewport_width_)-1.0F, cy=1.0F-2.0F*py/static_cast<float>(viewport_height_);
+    const auto correction=strategos::map::ComputeMapAspectCorrection(wx/wy,viewport_aspect_);
+    const auto limits=strategos::map::ComputeCameraPanLimits(wx/wy,viewport_aspect_,camera_zoom_);
+    const float panx=strategos::map::CameraPanFractionToClip(camera_pan_x_,limits.x), pany=strategos::map::CameraPanFractionToClip(camera_pan_y_,limits.y);
+    const float x=minx+((((cx-panx)/camera_zoom_)/correction.x+1.0F)*0.5F)*wx;
+    const float y=miny+((((cy-pany)/camera_zoom_)/correction.y+1.0F)*0.5F)*wy;
+    for(const auto ci:visible) {
+        const auto chunk=cache.Get(ci); if(!chunk) continue;
+        for(const auto& fragment:chunk->fragments) {
+            if(fragment.province_id>=manifest.province_count || static_cast<std::uint64_t>(fragment.first_ring)+fragment.ring_count>chunk->rings.size()) continue;
+            bool inside=false;
+            for(std::uint32_t r=0;r<fragment.ring_count;++r)
+                if(PointInStgMap02Ring(*chunk,chunk->rings[fragment.first_ring+r],x,y)) inside=!inside;
+            if(inside) return static_cast<std::int32_t>(fragment.province_id);
+        }
+    }
+    return -1;
 }
 
 std::int32_t NativeMapRenderer::HitTestScreen(

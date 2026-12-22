@@ -17,7 +17,10 @@ internal object NativeBridge {
     external fun nativeResize(handle: Long, width: Int, height: Int)
     external fun nativeSetCamera(handle: Long, zoom: Float, panX: Float, panY: Float)
     external fun nativeGetCameraPanLimits(handle: Long, zoom: Float): FloatArray
-    external fun nativeHitTest(handle: Long, pixelX: Float, pixelY: Float): Int
+    external fun nativeHitTestStgMap02(
+        rendererHandle: Long, indexHandle: Long, pixelX: Float, pixelY: Float,
+        visibleChunkIndices: IntArray
+    ): Int
     external fun nativeSetSelectedProvince(handle: Long, provinceId: Int)
     external fun nativeDraw(handle: Long)
     external fun nativeDrawStgMap02(rendererHandle: Long, indexHandle: Long, visibleChunkIndices: IntArray): Boolean
