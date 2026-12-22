@@ -338,3 +338,10 @@ Branch: `feature/android-stgmap02-runtime-foundation`.
 - Android uses a deterministic 200-province Voronoi map across four disconnected curved landmasses.
 - One embedded in-chunk lake tests polygon-hole encoding and rendering. Both formats are built from the same GeoJSON; Android packages STGMAP02 only.
 - CI and visual inspection of the lake in the APK are required before calling the map fixture validated.
+
+
+## STGMAP02-only Android renderer and cache-aware province picking
+
+- Android initializes its native renderer directly from STGMAP02 manifest bounds; it does not load STGMAP01 geometry at startup.
+- A tap on an undecoded visible chunk waits for the bounded worker queue and retries; no-province remains a distinct result.
+- The active Android map asset is the 200-province organic STGMAP02 package. Physical Android 9 / 2 GB profiling remains required.

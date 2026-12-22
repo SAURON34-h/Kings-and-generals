@@ -7,3 +7,11 @@ undefined
 - One embedded lake/hole is included wholly within a chunk to exercise hole encoding and Android polygon triangulation.
 - CI compiles the same GeoJSON to STGMAP01 for native mesh validation and STGMAP02 for package integration. Android packages only STGMAP02.
 - This is synthetic test geography. Physical Android 9 / 2 GB profiling remains outstanding.
+
+
+## STGMAP02-only Android renderer and cache-aware taps
+
+- Android initializes the native renderer from STGMAP02 manifest bounds and no longer loads or retains the full STGMAP01 dataset or mesh.
+- Province picking distinguishes an undecoded visible chunk (-2) from a real no-province result (-1). Android retries the latest tap after visible chunk loading completes.
+- Android reads only the 200-province organic STGMAP02 asset path. The old 180/7,000 grid maps are not used by the Android build.
+- Physical device memory, frame pacing and tap-response profiling remain required.
