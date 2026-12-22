@@ -194,12 +194,14 @@ void NativeMapRenderer::Resize(const std::int32_t width, const std::int32_t heig
     viewport_height_ = height;
     glViewport(0, 0, width, height);
     viewport_aspect_ = static_cast<float>(width) / static_cast<float>(height);
+    SetSelectedProvince(selected_province_id_);
 }
 
 void NativeMapRenderer::SetCamera(const float zoom, const float pan_x, const float pan_y) noexcept {
     camera_zoom_ = std::clamp(zoom, 1.0F, strategos::map::kMaximumCameraZoom);
     camera_pan_x_ = std::clamp(pan_x, -1.0F, 1.0F);
     camera_pan_y_ = std::clamp(pan_y, -1.0F, 1.0F);
+    SetSelectedProvince(selected_province_id_);
 }
 
 strategos::map::CameraPanLimits NativeMapRenderer::GetCameraPanLimits(
@@ -209,25 +211,52 @@ strategos::map::CameraPanLimits NativeMapRenderer::GetCameraPanLimits(
 }
 
 void NativeMapRenderer::SetSelectedProvince(const std::int32_t province_id) noexcept {
+    selected_province_id_ = province_id;
     if (!ready_ || selected_boundary_buffer_ == 0) return;
+
+    // Expand every province edge into a screen-space 3 px stroke made of
+    // triangles. GLES implementations often clamp glLineWidth to 1 px.
     std::vector<strategos::map::MapRenderVertex> outline;
-    if (province_id >= 0 &&
+    if (province_id >= 0 && viewport_width_ > 0 && viewport_height_ > 0 &&
         static_cast<std::size_t>(province_id) < dataset_.province_map().province_count()) {
-        for (const auto& ring : dataset_.Rings(static_cast<strategos::map::ProvinceId>(province_id))) {
-            const auto vertices = dataset_.Vertices(ring);
-            if (vertices.size() < 2) continue;
-            for (std::size_t i = 0; i < vertices.size(); ++i) {
-                const auto& a = vertices[i];
-                const auto& b = vertices[(i + 1) % vertices.size()];
-                for (const auto& point : {a, b}) {
-                    strategos::map::MapRenderVertex vertex{};
-                    vertex.x = point.x;
-                    vertex.y = point.y;
-                    vertex.red = 1.0F;
-                    vertex.green = 0.88F;
-                    vertex.blue = 0.12F;
-                    vertex.alpha = 1.0F;
-                    outline.push_back(vertex);
+        const auto correction = strategos::map::ComputeMapAspectCorrection(
+            map_size_x_ / map_size_y_, viewport_aspect_);
+        const float scale_x = correction.x * camera_zoom_ *
+            static_cast<float>(viewport_width_);
+        const float scale_y = correction.y * camera_zoom_ *
+            static_cast<float>(viewport_height_);
+        if (scale_x > 0.0F && scale_y > 0.0F) {
+            constexpr float half_width_pixels = 1.5F;
+            const auto make_vertex = [](const float x, const float y) {
+                strategos::map::MapRenderVertex vertex{};
+                vertex.x = x;
+                vertex.y = y;
+                vertex.red = 1.0F;
+                vertex.green = 0.88F;
+                vertex.blue = 0.12F;
+                vertex.alpha = 1.0F;
+                return vertex;
+            };
+            for (const auto& ring : dataset_.Rings(
+                     static_cast<strategos::map::ProvinceId>(province_id))) {
+                const auto vertices = dataset_.Vertices(ring);
+                if (vertices.size() < 2) continue;
+                for (std::size_t i = 0; i < vertices.size(); ++i) {
+                    const auto& a = vertices[i];
+                    const auto& b = vertices[(i + 1) % vertices.size()];
+                    const float dx = (b.x - a.x) / map_size_x_ * scale_x;
+                    const float dy = (b.y - a.y) / map_size_y_ * scale_y;
+                    const float length = std::hypot(dx, dy);
+                    if (!(length > 1.0e-5F)) continue;
+                    const float nx = -dy / length * half_width_pixels;
+                    const float ny =  dx / length * half_width_pixels;
+                    const float ox = nx * map_size_x_ / scale_x;
+                    const float oy = ny * map_size_y_ / scale_y;
+                    const auto ap = make_vertex(a.x + ox, a.y + oy);
+                    const auto am = make_vertex(a.x - ox, a.y - oy);
+                    const auto bp = make_vertex(b.x + ox, b.y + oy);
+                    const auto bm = make_vertex(b.x - ox, b.y - oy);
+                    outline.insert(outline.end(), {ap, am, bp, bp, am, bm});
                 }
             }
         }
@@ -287,7 +316,7 @@ void NativeMapRenderer::Draw() noexcept {
         glVertexAttribPointer(2, 4, GL_FLOAT, GL_FALSE, stride,
             reinterpret_cast<const void*>(offsetof(strategos::map::MapRenderVertex, red)));
         glUniform1f(boundary_factor_location_, 1.0F);
-        glDrawArrays(GL_LINES, 0, selected_boundary_vertex_count_);
+        glDrawArrays(GL_TRIANGLES, 0, selected_boundary_vertex_count_);
     }
     glBindVertexArray(0);
     glBindBuffer(GL_ARRAY_BUFFER, 0);
@@ -329,6 +358,7 @@ void NativeMapRenderer::AbandonContext() noexcept {
     boundary_index_buffer_ = 0;
     selected_boundary_buffer_ = 0;
     selected_boundary_vertex_count_ = 0;
+    selected_province_id_ = -1;
     index_count_ = 0;
     boundary_index_count_ = 0;
 }
