@@ -384,3 +384,10 @@ Branch: `feature/android-stgmap02-runtime-foundation`.
 - Latest code commit `bfdae9329d97489439564b5ec236bab6ef53ed82`.
 - Native CI `51126695675` passed; Android debug build `51126695664` passed and produced a 1,437,952-byte APK artifact (expires 5 January 2027).
 - Remaining user-device validation: confirm the in-map lake hole is visually transparent, check province selection while chunks stream, and measure startup RAM/frame pacing on Android 9 / 2 GB.
+
+
+## Blank STGMAP02 map diagnosis and fix
+
+- User screenshot showed no province fills/boundaries but touch picking returned province 83.
+- Root cause identified in app/src/main/cpp/map_renderer.cpp: InitializeStgMap02 created a VAO but did not enable vertex attributes 0/1/2. Per-chunk draw later set pointers but never enabled those arrays, leaving all province geometry invisible.
+- Enabled position, elevation and colour arrays in the STGMAP02 VAO initializer. Rebuild and device visual test are pending; do not mark the visual fix verified until the lake and province boundaries are seen on the handset.

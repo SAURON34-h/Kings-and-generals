@@ -670,3 +670,10 @@ Next map work: validate this rendering path on the handset; then migrate picking
 - Native CI run `51126695675`: SUCCESS, 12/12 CTest tests and Python compiler tests passed.
 - Android debug build run `51126695664`: SUCCESS. Artifact `strategos-maximum-debug-apk`, 1,437,952 bytes, expires 5 January 2027.
 - The build proves compilation and automated package/compiler tests. It does not prove the lake hole looks correct on-device or that the 2 GB handset meets memory/frame-pacing targets.
+
+
+## Rendering visibility fix — 22 December 2026
+
+- Fixed STGMAP02 VAO initialization: enable vertex attributes 0 (position), 1 (elevation), and 2 (terrain colour) before drawing per-chunk VBOs.
+- Root cause: STGMAP02 created a VAO but left all three attributes disabled. The renderer later bound VBO pointers without enabling the arrays, so OpenGL used generic constant attribute values and province triangles collapsed/invisible. Hit-testing was independent, explaining why taps still selected provinces on a blank screen.
+- Android and native CI must pass before issuing the replacement APK. Visual verification on device remains required.

@@ -338,7 +338,14 @@ bool NativeMapRenderer::InitializeStgMap02(const strategos::map::StgMap02Manifes
     if(!CreateProgram()){Shutdown();return false;}
     glGenVertexArrays(1,&vertex_array_);glGenBuffers(1,&selected_boundary_buffer_);
     if(vertex_array_==0||selected_boundary_buffer_==0){Shutdown();return false;}
-    glBindVertexArray(vertex_array_);glBindBuffer(GL_ARRAY_BUFFER,selected_boundary_buffer_);
+    glBindVertexArray(vertex_array_);
+    // STGMAP02 uploads per-chunk VBOs and rebinds their pointers each draw.
+    // Enable the attributes on this VAO once; otherwise ES 3.0 supplies the
+    // generic default values and every province triangle collapses to a point.
+    glEnableVertexAttribArray(0);
+    glEnableVertexAttribArray(1);
+    glEnableVertexAttribArray(2);
+    glBindBuffer(GL_ARRAY_BUFFER,selected_boundary_buffer_);
     glBufferData(GL_ARRAY_BUFFER,0,nullptr,GL_DYNAMIC_DRAW);
     glBindVertexArray(0);glBindBuffer(GL_ARRAY_BUFFER,0);
     index_count_=0;boundary_index_count_=0;selected_boundary_vertex_count_=0;
