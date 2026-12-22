@@ -59,7 +59,7 @@ GitHub Actions runs the native core test suite on foundation, map and renderer b
 - **v0.3.0 renderer foundation:** concave polygon triangulation, native OpenGL ES 3.0 rendering, terrain colour/elevation shading and province outlines.
 - **STGMAP02 manifest and topology readers:** v0.5.0 manifest reader and v0.6.0 STGTOP02 topology reader are merged to `main`; chunk payload reader and runtime streaming remain pending.
 - **v0.7.0 map correctness:** zoom/aspect-aware panning, north-up geographic orientation, pre-allocation STGMAP01 payload validation and visible load errors are merged.
-- **v0.8.0 low-memory port (in review):** move-owned map loading, capacity-based memory accounting, indexed province boundary buffers and a reproducible native graph benchmark.
+- **v0.8.0 low-memory map pipeline (merged):** move-owned map loading, capacity-based memory accounting, indexed province boundary buffers and a reproducible native graph benchmark.
 
 The renderer displays the bundled STGMAP01 demonstration map with north-up latitude mapping, zoom-scaled aspect-aware panning and visible map-load errors. Scenario file selection, map authoring tools, province hit testing, holes in polygons, political border styling and full production map assets remain future work.
 
