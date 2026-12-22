@@ -258,8 +258,8 @@ def derive_adjacency(provinces: list[Province], precision: int) -> list[list[int
     from math import hypot
 
     scale = 10 ** precision
-    direction_scale = 10_000_000
-    line_tolerance = 16.0  # snapped coordinate units (16e-6 at precision 6)
+    direction_scale = 5_000_000
+    line_tolerance = 32.0  # snapped coordinate units (16e-6 at precision 6)
     line_events: dict[tuple[int, int, int], dict[float, tuple[list[int], list[int]]]] = {}
     for province in provinces:
         for ring in province.rings:
