@@ -3,6 +3,7 @@
 #include <bit>
 #include <cstring>
 #include <limits>
+#include <utility>
 #include <vector>
 
 namespace strategos::map {
@@ -177,8 +178,13 @@ MapLoadResult MapBinaryReader::Load(
         return {MapLoadCode::kInvalidDataset, {}};
     }
 
-    const DatasetValidationResult validation = destination.Load(
-        provinces, adjacency, terrains, shapes, rings, vertices);
+    const DatasetValidationResult validation = destination.LoadOwned(
+        std::move(provinces),
+        std::move(adjacency),
+        std::move(terrains),
+        std::move(shapes),
+        std::move(rings),
+        std::move(vertices));
     if (!validation.ok()) {
         return {MapLoadCode::kInvalidDataset, validation};
     }
