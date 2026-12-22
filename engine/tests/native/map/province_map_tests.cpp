@@ -279,8 +279,8 @@ void AppendFloat(std::vector<std::byte>& bytes, const float value) {
     if (!Expect(built.ok(), "concave polygon should triangulate")) return false;
     if (!Expect(mesh.fill_vertices.size() == 5, "mesh should retain five vertices")) return false;
     if (!Expect(mesh.fill_indices.size() == 9, "five-vertex polygon should make three triangles")) return false;
-    return Expect(mesh.boundary_vertices.size() == 10,
-                  "five polygon edges should produce ten line vertices");
+    return Expect(mesh.boundary_indices.size() == 10,
+                  "five polygon edges should produce ten boundary indices");
 }
 
 
