@@ -72,6 +72,17 @@ Java_com_strategosmaximum_app_NativeBridge_nativeCreate(
 }
 
 extern "C" JNIEXPORT void JNICALL
+Java_com_strategosmaximum_app_NativeBridge_nativeAbandonContext(
+    JNIEnv* /* environment */,
+    jobject /* receiver */,
+    const jlong handle) {
+    auto* renderer = reinterpret_cast<strategos::android::NativeMapRenderer*>(handle);
+    if (renderer != nullptr) {
+        renderer->AbandonContext();
+    }
+}
+
+extern "C" JNIEXPORT void JNICALL
 Java_com_strategosmaximum_app_NativeBridge_nativeResize(
     JNIEnv* /* environment */,
     jobject /* receiver */,
