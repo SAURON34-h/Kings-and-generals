@@ -1,6 +1,7 @@
 #pragma once
 
 #include "strategos/map/map_mesh_builder.hpp"
+#include "strategos/map/map_camera.hpp"
 
 #include <GLES3/gl3.h>
 
@@ -8,10 +9,6 @@
 
 namespace strategos::android {
 
-/**
- * Owns OpenGL ES objects for one surface/context.
- * All methods must be called on the GLSurfaceView render thread.
- */
 class NativeMapRenderer final {
 public:
     NativeMapRenderer() = default;
@@ -23,6 +20,8 @@ public:
     [[nodiscard]] bool Initialize(const strategos::map::MapRenderMesh& mesh);
     void Resize(std::int32_t width, std::int32_t height) noexcept;
     void SetCamera(float zoom, float pan_x, float pan_y) noexcept;
+    [[nodiscard]] strategos::map::CameraPanLimits GetCameraPanLimits(
+        float zoom) const noexcept;
     void Draw() noexcept;
     void Shutdown() noexcept;
     void AbandonContext() noexcept;
@@ -40,8 +39,7 @@ private:
     GLsizei boundary_index_count_ = 0;
     GLint map_min_location_ = -1;
     GLint map_size_location_ = -1;
-    GLint viewport_aspect_location_ = -1;
-    GLint map_aspect_location_ = -1;
+    GLint map_correction_location_ = -1;
     GLint elevation_scale_location_ = -1;
     GLint boundary_factor_location_ = -1;
     GLint camera_zoom_location_ = -1;

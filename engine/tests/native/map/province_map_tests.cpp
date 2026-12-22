@@ -281,24 +281,37 @@ void AppendFloat(std::vector<std::byte>& bytes, const float value) {
     if (!Expect(mesh.fill_vertices.size() == 5, "mesh should retain five vertices")) return false;
     if (!Expect(mesh.fill_indices.size() == 9, "five-vertex polygon should make three triangles")) return false;
     return Expect(mesh.boundary_indices.size() == 10,
-                  "five polygon edges should produce ten boundary indices");
+                  "five polygon edges should produce ten boundary indices") &&
+           Expect(mesh.fill_vertices[0].y == 0.0F && mesh.fill_vertices[2].y == 2.0F,
+                  "mesh construction must preserve geographic northward Y coordinates");
 }
 
 
-[[nodiscard]] bool TestCameraPanAndNorthUpOrientation() {
-    using strategos::map::CameraPanFractionToClip;
+[[nodiscard]] bool TestCameraAspectCorrectionAndPanLimits() {
     using strategos::map::ComputeCameraPanLimits;
-    using strategos::map::MapNormalizedYToClipY;
+    using strategos::map::ComputeMapAspectCorrection;
+    using strategos::map::CameraPanFractionToClip;
+
+    const auto wide_map = ComputeMapAspectCorrection(2.0F, 1.0F);
+    const auto portrait_map = ComputeMapAspectCorrection(2.0F, 0.45F);
     const auto square_limits = ComputeCameraPanLimits(1.0F, 1.0F, 8.0F);
-    const auto letterboxed_limits = ComputeCameraPanLimits(2.0F, 1.0F, 8.0F);
-    return Expect(square_limits.x == 7.0F && square_limits.y == 7.0F,
+    const auto wide_limits = ComputeCameraPanLimits(2.0F, 1.0F, 8.0F);
+    const auto portrait_limits = ComputeCameraPanLimits(2.0F, 0.45F, 8.0F);
+
+    return Expect(wide_map.x == 1.0F && wide_map.y == 0.5F,
+                  "2:1 map on 1:1 viewport must letterbox vertically, not squash horizontally") &&
+           Expect(portrait_map.x == 1.0F && portrait_map.y == 0.225F,
+                  "2:1 map on portrait viewport must retain full horizontal width") &&
+           Expect(square_limits.x == 7.0F && square_limits.y == 7.0F,
                   "8x zoom should allow seven clip units of pan on a square map") &&
-           Expect(letterboxed_limits.x == 3.0F && letterboxed_limits.y == 7.0F,
-                  "pan limits should account for map and viewport aspect ratios") &&
-           Expect(MapNormalizedYToClipY(1.0F) > MapNormalizedYToClipY(0.0F),
-                  "north/high-latitude coordinates must render above south/low-latitude coordinates") &&
-           Expect(CameraPanFractionToClip(1.0F, square_limits.x) == 7.0F,
-                  "normalized pan fraction should reach the computed map edge");
+           Expect(wide_limits.x == 7.0F && wide_limits.y == 3.0F,
+                  "2:1 map on 1:1 viewport should have x=7 and y=3 pan limits") &&
+           Expect(portrait_limits.x == 7.0F && portrait_limits.y > 0.79F &&
+                  portrait_limits.y < 0.81F,
+                  "portrait pan limits must follow the corrected aspect ratio") &&
+           Expect(CameraPanFractionToClip(1.0F, wide_limits.x) == 7.0F &&
+                  CameraPanFractionToClip(1.0F, wide_limits.y) == 3.0F,
+                  "normalized pan fraction should reach each computed map edge");
 }
 
 [[nodiscard]] bool TestBinaryReaderPreflightsLargeCounts() {
@@ -392,7 +405,7 @@ int main() {
         TestRejectsInvalidGeometry() &&
         TestOwnershipBorders() &&
         TestConcavePolygonTriangulation() &&
-        TestCameraPanAndNorthUpOrientation() &&
+        TestCameraAspectCorrectionAndPanLimits() &&
         TestBinaryReaderPreflightsLargeCounts() &&
         TestMoveOwnedLoadsAndMemoryAccounting() &&
         TestIndexedBoundaryMeshMemory() &&

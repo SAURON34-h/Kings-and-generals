@@ -68,3 +68,16 @@ Java_com_strategosmaximum_app_NativeBridge_nativeDestroy(JNIEnv*, jobject, jlong
     auto* renderer = reinterpret_cast<strategos::android::NativeMapRenderer*>(handle);
     delete renderer;
 }
+
+extern "C" JNIEXPORT jfloatArray JNICALL
+Java_com_strategosmaximum_app_NativeBridge_nativeGetCameraPanLimits(
+    JNIEnv* env, jobject, jlong handle, jfloat zoom) {
+    auto* renderer = reinterpret_cast<strategos::android::NativeMapRenderer*>(handle);
+    const auto limits = renderer != nullptr
+        ? renderer->GetCameraPanLimits(zoom)
+        : strategos::map::CameraPanLimits{};
+    const jfloat values[] = {limits.x, limits.y};
+    jfloatArray result = env->NewFloatArray(2);
+    if (result != nullptr) env->SetFloatArrayRegion(result, 0, 2, values);
+    return result;
+}
