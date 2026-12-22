@@ -23,111 +23,89 @@ This is the persistent handoff record. Always inspect the actual main branch and
 - OpenGL ES 3.0 map renderer with an initial 2.5D-style look.
 - Terrain-coloured polygon fills, subtle shading/elevation cues and province outlines.
 - Pan/pinch camera controls and render-on-demand.
-- Android now loads app/src/main/assets/maps/large_region_180.stgmap through Kotlin AssetManager and passes its bytes to the C++ MapBinaryReader over JNI; the procedural three-province demo has been removed.
-- The 180-province region is synthetic test geography for validating the pipeline, not a real-world political map or production global map.
-- The renderer is layered 2D geometry with shading, not a full 3D terrain engine.
-- Do not claim target-device performance without physical-device profiling.
-
-### Map data and new authoring pipeline
-
-Existing native data core:
-- Dense province IDs, ownership, terrain definitions and adjacency graph.
-- Polygon rings, multi-part province shapes and vertex data.
-- Versioned little-endian STGMAP01 binary reader.
-- Ownership-border extraction and ear-clipping mesh builder.
-
-New offline map asset compiler:
-- tools/map_compiler.py converts a GeoJSON FeatureCollection plus a separate terrain JSON file into the native STGMAP01 binary format.
-- It supports Polygon and MultiPolygon, including disconnected islands, validates dense province IDs and terrain references, checks finite float32 coordinates and non-degenerate rings, and derives symmetric sorted adjacency from shared edge segments after configurable decimal snapping.
-- The compiler rejects polygon holes because the current triangulator does not subtract them.
-- It rejects non-manifold edges shared by more than two provinces.
-- It writes output through a temporary file and atomically replaces the destination.
-- Python is an offline authoring/build dependency only; it is not part of the Android runtime.
-- Example source: assets/maps/examples/mini_world.geojson
-- Example terrain definitions: assets/maps/examples/terrains.json
-- Pipeline/design note: docs/map-generation-pipeline.md
-- Compiler unit tests: tools/tests/test_map_compiler.py
-- Native integration test: engine/tests/native/map/map_asset_integration_tests.cpp. CTest generates the example .stgmap through the Python compiler, then loads it with the C++ MapBinaryReader and builds the native mesh.
-- Large-map fixture: assets/maps/examples/large_region_180.geojson (180 synthetic provinces), with bundled runtime asset app/src/main/assets/maps/large_region_180.stgmap.
-- Native large-map integration test: engine/tests/native/map/large_map_asset_integration_tests.cpp validates 180 provinces and mesh totals of 720 vertices, 1,080 indices and 1,440 boundary vertices.
-- Native reader still expects STGMAP01 and reads the complete map into memory. Chunk streaming and LOD do not exist yet.
-
-Build example:
-
-    python3 tools/map_compiler.py \
-      --input assets/maps/examples/mini_world.geojson \
-      --terrains assets/maps/examples/terrains.json \
-      --output build/maps/mini_world.stgmap
-
-## Research conclusions guiding the map architecture
-
-Publicly documented HOI4 map data separates province identity (province bitmap and definition table) from visual terrain/elevation/rivers/vegetation layers and from adjacency/special crossings/strategic regions.
-Public EU5 community map-data research shows a location-index bitmap with separate location metadata, rivers and scenario ownership; a community snapshot script emits version-specific compressed map data.
-Strategos is adopting the underlying separation, not proprietary file formats or source assets:
-- stable province identity and topology;
-- geometry and terrain definitions;
-- mutable scenario ownership and other simulation values;
-- independent visual layers;
-- offline content compilation and strict validation.
-
-The goal for the next large-world format is STGMAP02 with a compact global province directory plus independently loadable spatial chunks, multiple geometry LOD levels, visible-chunk streaming, bounded memory/GPU caches and stable province IDs across LOD. Do not simply raise STGMAP01 limits or load an entire high-detail world mesh onto a 2 GB phone.
-
-Research note and references are in docs/map-generation-pipeline.md.
-
-## Recent commits and verification
-
-- Android asset-loading + 180-province synthetic region commit: 2036b5a9d461196645e98e815bf40f471f7e8ac1.
-- That commit removes BuildDemoMesh, loads the bundled 16,292-byte STGMAP01 asset from Kotlin AssetManager, and passes its bytes to the C++ MapBinaryReader over JNI.
-- Native CI run 51014803903 for commit 2036b5a9d461196645e98e815bf40f471f7e8ac1 completed SUCCESS.
-- Commit 6f39c123a748149f35f8623ab7e4972a389a1c19 adds a CTest that reads the exact bundled Android asset, in addition to the Python-generated fixture. Native CI run 51014886338 completed SUCCESS: all 6 CTest tests passed, including generated large-map loading and bundled-asset loading; all 6 Python compiler tests passed.
-- Commit be6a0535225c070c6b5d535deba0bbd9e8bebeaf enables Android debug builds on pushes to main. Android run 51014963675 was still installing Android build components when checked; its APK result is pending.
-
-- Map compiler implementation commit: 412bf848d97f4a8aa7d7576f2e6e9a6e09255594
-- Test import-path fix commit: f0d1d9922aeb276b26b96775a673d52bd0078aa3
-- CI run 51012872000 on the first compiler commit: C++ configure/build/native tests passed; Python compiler tests initially failed because test discovery did not include tools/ on the import path.
-- The import-path correction is committed in f0d1d9922aeb276b26b96775a673d52bd0078aa3. GitHub Actions run 51012982786 completed successfully for that commit, including native and Python compiler tests.
-- Native C++ integration test commit: e639164624e97ca6c8b751cba37a94aecaa28bf0. It adds a CTest fixture-generation step and a test that loads the generated example binary through MapBinaryReader, checks ownership/adjacency/MultiPolygon data, and builds the render mesh.
-- CI run 51013340187 for the first integration commit failed at C++ compilation because the iterator-range vector declaration triggered the vexing parse. Fix commit: d3d5761cb20cdac71f8bb8799505cd1e403d38db.
-- CI run 51013423045 for the fix commit completed SUCCESS: native C++ configure/build passed; all 3 CTest tests passed (core tests, generated map fixture, C++ MapBinaryReader + mesh-builder integration); all 6 Python compiler unit tests passed.
-- Handoff-only follow-up commit e42246c3eb7a24189a1fc9dd25288c12fe48b029 also completed SUCCESS in CI run 51013454743.
-- Android debug workflow passed on the renderer baseline and recent earlier commits; this map authoring change does not alter Android code. Check latest Actions rather than assuming current success.
+- Android loads app/src/main/assets/maps/large_region_180.stgmap through Kotlin AssetManager and passes bytes to C++ MapBinaryReader over JNI; procedural three-province demo removed.
+- The 180-province region is synthetic test geography, not a real-world political map or production global map.
+- Renderer is layered 2D geometry with shading, not full 3D terrain.
 - No physical-device testing or 2 GB RAM profiling has been performed.
+
+### Map authoring pipeline
+
+- tools/map_compiler.py converts GeoJSON FeatureCollection + terrain JSON into STGMAP01.
+- Supports Polygon and MultiPolygon, disconnected islands, dense IDs, terrain references, finite float32 coordinates and non-degenerate rings.
+- Derives symmetric sorted adjacency from shared edge segments after configurable decimal snapping.
+- Rejects polygon holes and non-manifold edges; does not repair mismatched or overlapping boundaries.
+- Python is an offline build dependency only.
+- Synthetic fixture: assets/maps/examples/large_region_180.geojson, 180 provinces, 632 adjacency entries, 4 terrain types and 4 owners.
+- Bundled Android asset: app/src/main/assets/maps/large_region_180.stgmap (16,292 bytes).
+- Native integration test validates 180 provinces and mesh totals: 720 fill vertices, 1,080 indices, 1,440 boundary vertices.
+- STGMAP01 reader and mesh builder load/build the complete map in memory; no chunk streaming or LOD exists.
+
+## Research and architecture decisions
+
+Public HOI4 map data separates province identity/definition from terrain, elevation, rivers, adjacency and strategic groupings. Public EU5 community map research similarly describes a location-index bitmap plus separate location metadata, rivers and scenario ownership. Strategos adopts the separation principles, not proprietary formats or source assets.
+
+STGMAP02 design is now documented in docs/stgmap02-design.md:
+- compact manifest and stable province directory;
+- global topology independent of geometry;
+- independently loadable spatial chunks;
+- multiple geometry LODs preserving province IDs;
+- cross-cell province fragments clipped offline;
+- mutable ownership/economy state separate from static geometry;
+- deterministic bounded CPU/GPU caches and graceful fallback;
+- initial cache caps: 24 MiB decoded CPU chunks, 32 MiB GPU geometry and 8 MiB staging, subject to profiling.
+
+Do not simply raise STGMAP01 limits or build a single giant global mesh. STGMAP01 remains supported for small fixtures while STGMAP02 is implemented separately.
+
+## Recent commits and CI
+
+- 2036b5a9d461196645e98e815bf40f471f7e8ac1 — Android asset loading and 180-province synthetic fixture.
+- 6f39c123a748149f35f8623ab7e4972a389a1c19 — exact bundled Android asset integration test.
+- be6a0535225c070c6b5d535deba0bbd9e8bebeaf — Android debug CI on main pushes.
+- d45323d8b71c526f93aae541957f9cb8e1ad11ca — handoff updated after native verification.
+- Native CI run 51014963723 completed SUCCESS.
+- Android debug CI run 51014963675 completed SUCCESS; android-debug job 157500344010 passed, including Build debug APK.
+- Android debug CI run 51015134231 completed SUCCESS; android-debug job 157500918427 passed, including Build debug APK.
+- Native CI run 51015134135 completed SUCCESS; native-tests job 157500918618 passed, including native tests and map compiler tests.
+- Earlier native run 51014886338 passed all 6 CTest tests and all 6 Python compiler tests.
+- Latest verified code before this design-doc commit: d45323d8b71c526f93aae541957f9cb8e1ad11ca.
+- CI verifies compilation/tests only; no physical handset performance result.
 
 ## Exact next task
 
-1. Check Android debug build run 51014963675 for commit be6a0535225c070c6b5d535deba0bbd9e8bebeaf. If it fails, inspect logs and fix the Kotlin/JNI/asset build, updating this file in the same fix commit.
-2. Implement STGMAP02 spatial chunks and multiple LOD levels, with explicit resident-memory and GPU cache budgets.
-3. Add spatial indexing and province hit testing/selection, then political borders and remaining map layers.
-4. Replace the synthetic region with properly licensed, topology-clean real-world geography once the scalable format is ready.
-5. Update this file immediately after each substantive implementation commit with commit IDs, exact stopping point and actual verification.
+1. Implement STGMAP02 compiler output for the 180-province synthetic fixture: manifest, global topology and spatial chunks at two initial LODs.
+2. Add deterministic chunk assignment, stable province IDs, cross-cell fragments and tests for seams/identity.
+3. Add a C++ manifest/chunk reader and corruption tests before connecting Android streaming.
+4. Then implement bounded CPU/GPU caches and camera-driven visibility/LOD.
+5. Add province spatial indexing and hit testing/selection.
+6. Replace synthetic geography with properly licensed, topology-clean real-world data only after the scalable pipeline is validated.
 
-## Known design constraints and limitations
+## Known design constraints
 
-- Current ProvinceMap uses dense zero-based IDs. Maintain a permanent ID registry, append new IDs and never recycle or renumber published province IDs.
-- Shared-border adjacency currently requires matching edge segments after precision snapping. Source geometry must be topologically noded consistently; the compiler does not repair mismatched or overlapping boundaries.
+- Current ProvinceMap uses dense zero-based IDs. Maintain a permanent registry; append IDs and never recycle or renumber published IDs.
+- Shared-border adjacency requires matching edge segments after precision snapping; compiler does not repair topology.
 - Polygon holes are unsupported and rejected.
-- Special sea crossings, canals, straits, impassable links and transport routes are not inferred from polygon contact; they need explicit graph-edge metadata in a later schema.
-- Current STGMAP01 reader loads the whole dataset and the mesh builder builds a whole-map mesh. This has not been shown safe for a dense global map on a 2 GB device.
-- Current ear clipping may fail for complex/self-intersecting geometry and does not correctly subtract holes. Validate source polygons in a GIS editor.
-- Map coordinates must already be projected into a flat game-map coordinate system; there is no cartographic projection step yet.
-- No physical handset profiling, production-world data integration, province picking or chunk streaming has been completed. Android now loads a small bundled 180-province synthetic asset.
+- Special sea crossings, canals, straits, impassable links and transport routes need explicit graph-edge metadata.
+- STGMAP01 loads the complete dataset and mesh; not proven safe for dense global geography on 2 GB RAM.
+- Ear clipping can fail on complex/self-intersecting geometry and does not subtract holes.
+- Coordinates must already be projected into a flat game-map coordinate system.
+- No physical handset profiling, production-world data integration, province picking or chunk streaming completed.
 
 ## Engineering rules
 
-- Keep map geometry and authoritative simulation state in the C++ engine core.
+- Keep geometry and authoritative simulation state in the C++ engine core.
 - Keep Android file I/O, lifecycle and OpenGL context management in the app layer.
 - Prefer compact contiguous data, stable IDs, offline preprocessing and bounded runtime caches.
-- Keep scenario/era-specific rules in data/configuration rather than hardcoding them into generic systems.
+- Keep era/scenario rules in data/configuration, not hardcoded into generic systems.
 - Add automated tests for new core behaviour and run native and Android CI where relevant.
-- Never claim a test, build, APK, feature or performance target passed unless it was actually verified.
+- Never claim a test, build, APK, feature or performance target passed unless actually verified.
 - Inspect current source and branch head before edits; do not silently overwrite existing work.
-- Use small, coherent commits with clear messages.
-- Update this handoff file immediately after every implementation commit.
+- Use small coherent commits with clear messages.
+- Update this file immediately after every implementation commit.
 
 ## Long-term system order
 
 1. Map, rendering and asset pipeline.
-2. Economy with configurable models (for example, gold-based or GDP-based scenarios).
+2. Economy with configurable models (gold-based or GDP-based scenarios).
 3. Population and demographics.
 4. Politics, laws and administration.
 5. Military, logistics and combat.
@@ -136,4 +114,4 @@ Research note and references are in docs/map-generation-pipeline.md.
 
 ## New-chat continuation instruction
 
-Read this file, inspect the current main branch, recent commits and Actions runs, then continue the exact next task above. Treat actual code and latest CI results as authoritative if they differ from this handoff.
+Read this file, inspect current main branch, recent commits and Actions runs, then continue the exact next task above. Treat actual code and latest CI results as authoritative if they differ from this handoff.
