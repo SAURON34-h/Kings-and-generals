@@ -3,7 +3,7 @@
 **Status date:** 22 December 2026  
 **Repository:** [SAURON34-h/Kings-and-generals](https://github.com/SAURON34-h/Kings-and-generals)  
 **Current branch:** `feature/android-stgmap02-runtime-foundation` (PR #25 open against `main`).
-**Current checkpoint:** Android renders the 200-province, two-landmass organic STGMAP02 fixture; STGMAP02 is the sole runtime map source for drawing, picking and selection. The STGMAP01 dataset is not loaded at startup. Hole-ring compilation, decoding and runtime triangulation are implemented; handset visual verification is still required. Latest code commit `a420948267bd1c873ebe853e4f5ff6b04d2de1e9` passed native CI run `51136906849` and Android debug run `51136906792`. The renderer now isolates invalid province fragments instead of discarding an entire chunk. User screenshot still needs confirmation against this newer APK before black rectangular gaps can be called fixed. Phase A audit is recorded below; genuine geometric LOD, complete cross-chunk validation, fuzzing, runtime diagnostics/metrics, and target-device profiling remain open.
+**Current checkpoint:** Android renders the 200-province, two-landmass organic STGMAP02 fixture; STGMAP02 is the sole runtime map source for drawing, picking and selection. The map is now architected as three independently stored layers composed at runtime: Province, Topology/Geography, and Political. Development order is Province first, Geography second, Political third. The latest active branch commit `986bedc565c9f33685dd30ea196b2e4d59b4141b` passed native CI run `51145408001` and Android debug run `51145408002`; the Android workflow produced the debug APK artifact. Small province-border slivers still require physical-handset confirmation. Phase A remaining work is reorganized below by layer and shared integration; real-world geography is deferred.
 
 This roadmap describes the intended path from the current foundation to a polished, release-ready Android grand-strategy game engine and a playable game built on it. It is a dependency-aware plan, not a promise of dates. A phase is not complete just because code exists: its acceptance criteria and tests must pass.
 
@@ -69,97 +69,147 @@ These are design constraints, not optional future polish:
 
 ---
 
-## 1. Phase A — Map data foundation and scalable world map
+## 1. Phase A — Three-layer map foundation
 
 **Priority:** Current critical path  
-**Exit condition:** A large map can be opened, panned and zoomed with only relevant chunks resident, with stable province identity and no unbounded memory growth.
+**Architecture:** Three independently stored layers, composed by one runtime renderer.  
+**Implementation order:** Province layer first, then topology/geography, then political. Do not begin the next layer until the previous layer meets its exit gate.
 
-### A1. STGMAP02 format and compiler
+### Three-layer architecture contract
 
-- [x] Define manifest, topology and independent chunk package architecture.
+The map is divided into three independently stored and versioned data layers:
+
+1. **Province layer:** province polygons, borders, stable province identity, adjacency, coastlines and province interaction.
+2. **Topology and geography layer:** rivers, mountain ranges, elevation/2.5D relief, terrain shading, water bodies and other physical geography.
+3. **Political layer:** country ownership, political colours, political borders and other political overlays. Political colours are composited over the province and geography layers.
+
+All three layers are rendered together at runtime, but their source data, compiled assets, caches and mutable state remain separate. The renderer composes them in a defined order; a change to political ownership must not rebuild province geometry or geographic assets. Layer interfaces use stable map/province identity and explicit versioned references rather than sharing renderer-owned objects.
+
+**Required render composition:** base geography/relief → province geometry and borders → political ownership/colour overlays → interaction highlights and UI markers. The implementation may optimize draw order or batching, but must preserve independent data ownership and visual composition.
+
+### A0. Shared map foundation — completed and partially completed
+
+- [x] Define STGMAP02 manifest, topology and independent chunk package architecture.
 - [x] Define stable province-ID rules and separation of static geometry from mutable scenario state.
-- [~] Draft and implement the byte-level STGMAP02 binary specification; compiler, manifest reader and chunk reader use the defined little-endian layouts, record sizes, offsets, paths, CRC-32 and versioning. Full independent conformance review/test-vector audit remains.
-- [x] Implement deterministic spatial grouping and offline chunk output for LOD 0 and LOD 1 (different cell sizes, not geometric simplification).
+- [~] Implement the byte-level STGMAP02 specification; compiler and readers use the defined little-endian layouts, record sizes, offsets, paths, CRC-32 and versioning. Independent conformance review/test-vector audit remains.
+- [x] Implement deterministic spatial grouping and offline chunk output for LOD 0 and LOD 1. These currently use different cell sizes, not geometric simplification.
 - [x] Generate global adjacency/topology separately from geometry for supported shared-edge inputs.
 - [x] Emit a manifest index and independent chunk files with CRC-32 checksums, lengths and bounds.
-- [x] Add compiler tests for the active 200-province organic fixture and legacy STGMAP01 compatibility fixture.
-- [~] Clip concave province rings across chunk boundaries. Shared-edge intersections are now computed in canonical endpoint order and quantized to the same float32 grid as STGCHK02, reducing one-ULP cracks; disconnected concave intersections and full arbitrary multipolygon clipping remain open.
-- [x] Define STGLINE01 era-map lineage JSON contract and offline validator for split/merge/cardinality/allocation; runtime scenario-state migration remains open.
-- [ ] Implement geometric simplification and a genuine overview LOD.
-- [x] Preserve stable province IDs in every emitted chunk fragment through the manifest province directory.
-- [ ] Simplify coarse LOD geometry while protecting narrow provinces and important borders.
-- [x] Produce deterministic package ordering, byte lengths, bounds and CRC-32 checksums.
-- [~] Validate duplicate IDs, missing references, invalid/self-intersecting geometry, degenerate rings and terrain references. Organic shared borders now have direction-consistency checks and compiler clipping has a reversed-edge precision regression; exhaustive geometric coverage/seam validation remains open.
-- [x] Add deterministic rebuild tests: identical source and options produce identical package bytes.
+- [x] Implement strict native manifest, topology and chunk readers with bounded input validation.
+- [x] Implement asynchronous chunk loading, bounded CPU/GPU caches and GL-thread uploads.
+- [~] Expose CPU cache entry, resident/budget/peak-byte, hit, miss and eviction statistics. Full queue, load, mesh, upload and GPU telemetry remains open.
+- [~] Add deterministic mutation/truncation tests; continuous property-based/libFuzzer coverage remains open.
 - [x] Keep STGMAP01 reader/compiler compatibility for legacy fixtures; STGMAP01 is not an Android runtime dependency.
+- [x] Establish a 200-province organic synthetic fixture across two landmasses for current visual and integration testing.
+- [!] Validate the latest border precision/triangulation changes on the physical handset; CI is not a substitute for visual inspection.
+- [ ] Add independent layer descriptors, schema/version compatibility rules and cross-layer reference validation.
+- [ ] Define layer-specific memory budgets and shared renderer scheduling without merging layer ownership.
+- [ ] Add cross-layer render-order, visibility and lifecycle tests.
 
-### A2. C++ readers and spatial data
+### A1. Province layer — FIRST IMPLEMENTATION PRIORITY
 
-- [x] Implement manifest reader without loading geometry chunks.
-- [x] Validate manifest magic/version, feature flags, counts, offsets, paths and world/chunk bounds with regression tests.
-- [x] Implement independent STGCHK02 chunk reader with manifest identity, length, CRC, record-reference, terrain, finite-coordinate and bounds validation; enforce the per-chunk input cap.
-- [x] Reject malformed or oversized manifest/chunk inputs before unbounded allocation, with count, file-size and range checks.
-- [x] Add a stable manifest province directory and map province IDs consistently in runtime fragments; IDs are dense and map-local.
-- [x] Add global topology reader with typed edges and CRC/manifest province-count cross-check.
-- [x] Preserve one province identity across its chunk fragments through the stable province ID stored in each fragment.
-- [~] Add corruption/missing-file handling and tests. Reader rejects corrupt chunks independently; runtime retries cache misses, but failed/missing chunk recovery and user-visible diagnostics need further coverage.
-- [~] Add cross-chunk seam and cross-LOD identity regression tests. The organic fixture checks exact reversed shared segments, and package integration verifies every province ID is represented in both LOD directories; exhaustive reconstructed-boundary equivalence remains open.
-- [~] Add fuzz/property tests for binary reader bounds and malformed metadata. A deterministic byte-mutation and truncation corpus now checks transactional failure behavior; continuous libFuzzer/property fuzzing remains open.
+**Scope:** Province polygons and borders, province identity and interaction. Do not move to A2 until this layer's exit gate is met.
 
-### A3. Runtime streaming, LOD and memory
+#### Geometry, identity and topology
+- [x] Implement stable map-local province IDs and preserve IDs in every emitted chunk fragment.
+- [x] Compile province polygons into independently streamable STGMAP02 chunks.
+- [x] Support polygon holes in the compiler, reader and runtime triangulation.
+- [x] Generate the current organic 200-province/two-landmass stress fixture.
+- [~] Improve concave province clipping across chunk boundaries using canonical shared-edge intersection precision. Disconnected concave intersections and full arbitrary multipolygon clipping remain open.
+- [~] Validate duplicate IDs, missing references, self-intersections, degenerate rings and terrain references. Existing checks cover important cases, but exhaustive coverage and topology validation remain open.
+- [~] Prove cross-chunk seam equivalence and cross-LOD identity. Shared-edge direction and both-LOD ID-presence tests exist; reconstructed-boundary equivalence is not yet exhaustive.
+- [ ] Implement topology-preserving geometric simplification and a genuine overview LOD.
+- [ ] Simplify coarse LOD geometry while protecting narrow provinces, islands and important borders.
+- [ ] Add zoom-based LOD selection with hysteresis.
+- [ ] Keep lower-detail province geometry visible while higher-detail chunks load.
+- [ ] Complete arbitrary concave and disconnected multipolygon clipping.
+- [ ] Add continuous fuzz/property tests for province geometry and binary inputs.
+- [ ] Add robust recovery and diagnostics for missing/corrupt province chunks without blanking unrelated regions.
 
-- [x] Add camera-visible chunk query with one-cell safety margin and wire it into Android camera/viewport updates.
-- [ ] Select LOD by zoom with hysteresis; current runtime streams LOD0 only.
-- [ ] Keep a lower-detail fallback visible while a higher-detail chunk loads.
-- [x] Load and decode chunks away from the render thread using a bounded Android worker queue.
-- [x] Perform OpenGL uploads and buffer deletion from the GL-context-owning render thread.
-- [x] Add bounded decoded CPU chunk cache with lease-aware LRU eviction.
-- [x] Add bounded GPU geometry cache with visible-set-aware LRU eviction.
-- [x] Bound chunk read size, worker queue and per-frame upload work; a separately instrumented staging-memory budget/back-pressure policy remains incomplete.
-- [x] Implement deterministic LRU eviction without evicting chunks in the active visible render set.
-- [~] Track cache residency and eviction information. CPU cache now exposes entry count, resident/budget/peak bytes, hits, misses and evictions through a JNI diagnostics snapshot; load/upload latency, worker queue pressure and GPU-cache metrics remain open.
-- [~] Handle missing/corrupt chunks without crashing or blanking unrelated map regions; cache misses retry, and mesh construction is being changed to isolate bad province fragments instead of discarding the whole chunk.
-- [ ] Test rapid panning, zoom changes, background/foreground transitions and low-memory pressure systematically on target hardware.
-- [ ] Profile on the actual 2 GB target phone; adjust provisional cache caps from measurements.
+#### Province rendering and interaction
+- [x] Implement screen-to-world conversion using the inverse camera/aspect transform.
+- [x] Implement visible-chunk province picking and point-in-polygon hit testing.
+- [x] Implement province selection and visible-fragment selection outlines.
+- [~] Preserve selected province ID across Activity recreation and portrait/landscape changes; confirm rotation behavior on handset.
+- [x] Render province fill and province boundaries as separate index streams.
+- [ ] Eliminate all remaining visible province-border cracks/slivers and validate coast/border joins on complex organic fixtures.
+- [ ] Add a selected-province information read model independent of Android UI and renderer internals.
+- [ ] Add accessible province touch targets and UI scaling for small Android screens.
+- [ ] Validate rapid panning, zoom changes, surface recreation, background/foreground transitions and low-memory pressure.
+- [ ] Profile the province layer on the actual 2 GB target phone; tune chunk, CPU and GPU budgets from measured results.
+- [ ] Measure package size, startup time, visible-chunk count, worst-case geometry, frame time and memory use for the province layer.
 
-**Provisional budgets to test, not guaranteed final values:** 32 MiB decoded CPU chunks, 24 MiB GPU geometry, 8 MiB maximum transient chunk-read buffer. These are subsystem caps, not total process-RAM guarantees.
+**Province layer exit gate:** Organic province polygons and borders render without critical seams; holes, islands and complex boundaries behave correctly; stable province IDs, picking and selection work; genuine LOD and fallback streaming are validated; memory/performance are measured on the 2 GB target device. Only then begin the topology/geography layer.
 
-### A4. Province interaction and map layers
+### A2. Topology and geography layer — SECOND
 
-- [x] Add screen-to-world coordinate conversion using the inverse camera/aspect transform used by rendering.
-- [x] Add indexed candidate province lookup through visible STGMAP02 chunks and point-in-ring tests.
-- [x] Add point-in-polygon hit testing with boundary tolerance.
-- [x] Add province selection and visible-fragment selection outline.
-- [~] Preserve selected province ID across Activity recreation/portrait-landscape changes; saved-state restoration is implemented, handset rotation confirmation remains pending.
-- [ ] Add selected-province information model independent from UI.
-- [ ] Add political ownership overlay without rebuilding static geometry.
-- [x] Add province-internal boundary rendering as a separate index stream from province fill triangles.
-- [~] Add coastlines and lake/water-body geometry through outer boundaries and polygon holes; rivers and explicit water-body layers are not implemented.
-- [x] Add terrain colour/elevation shading in the static map mesh.
-- [ ] Add configurable terrain/elevation layer visibility.
-- [ ] Add labels with collision handling, zoom thresholds and decluttering.
-- [ ] Add cities, capitals, ports and other map markers as data-driven overlays.
-- [ ] Add map modes: political, terrain, population, economy, supply and military when those systems exist.
-- [ ] Add accessible touch targets and a UI scale suitable for smaller Android screens.
+**Scope:** Physical geography is independently stored from province polygons and political ownership. Geography can cross province boundaries and must not be artificially split or duplicated merely because province borders exist.
 
-### A5. Production geography and map quality
+- [ ] Define a versioned geography-layer format and manifest, independent of STGMAP02 province geometry.
+- [ ] Define coordinate/projection and elevation reference conventions shared through an explicit map descriptor.
+- [ ] Add geographic feature IDs and topology for connected rivers, tributaries, river mouths and lake connections.
+- [ ] Render rivers as continuous features across multiple provinces, with zoom-aware width and detail.
+- [ ] Add mountain ranges and mountain features that can cross multiple province boundaries.
+- [ ] Add elevation data and a 2.5D relief representation with configurable vertical exaggeration.
+- [ ] Add terrain shading, slope/height cues and consistent lighting.
+- [ ] Store water bodies, coastlines and inland lakes as geography features, with explicit references to province geometry where needed.
+- [ ] Add geography-layer chunking, streaming, cache budgets and LOD appropriate to feature types.
+- [ ] Add topology validation for disconnected river segments, invalid junctions, overlapping features and elevation gaps.
+- [ ] Add layer visibility controls for rivers, mountains, elevation, terrain shading and water.
+- [ ] Ensure geographic features remain continuous across province and chunk boundaries.
+- [ ] Add automated cross-layer alignment tests against the province layer.
+- [ ] Profile geography rendering and memory independently and in combination with the province layer.
 
-- [x] Define era-specific map identity using canonical era-map/province identity, map-local IDs and immutable map revisions.
-- [~] Define STGCAT01 era-map catalog descriptor and offline structural validator; runtime catalog loading and package-hash verification remain pending.
-- [x] Define STGLINE01 lineage JSON contract and offline validator; runtime state migration remains pending.
+**Geography layer exit gate:** Rivers and physical features remain continuous across provinces/chunks, elevation and 2.5D shading are stable at supported zoom levels, independent storage/streaming works, and combined rendering stays within measured device budgets.
+
+### A3. Political layer — THIRD
+
+**Scope:** Mutable political state and country colours, independently stored from immutable province and geography data.
+
+- [ ] Define a versioned political-layer data model keyed by (era_map_id, province_id).
+- [ ] Store country ownership and political state separately from province geometry and geography assets.
+- [ ] Apply country colours to the province and geography presentation through a composited overlay/material pass.
+- [ ] Add political borders, country outlines and border-style rules without rebuilding province geometry.
+- [ ] Support ownership changes at runtime through compact state updates.
+- [ ] Support disputed, occupied, unowned and special-control states through data-driven political styling.
+- [ ] Add political-layer serialization, validation and scenario-save integration.
+- [ ] Add political overlay caching/update rules so changing one province does not rebuild unrelated map chunks.
+- [ ] Add political map visibility and styling controls.
+- [ ] Test political colours and borders across province, geography and chunk boundaries.
+- [ ] Add cross-era ownership migration hooks using explicit province-lineage data; do not infer ownership continuity from polygon overlap.
+- [ ] Profile political updates and combined three-layer rendering on the 2 GB target device.
+
+**Political layer exit gate:** Ownership and political colours update independently, remain correctly aligned over both underlying layers, survive save/load and era-map transitions, and do not force static geometry rebuilds.
+
+### A4. Shared three-layer integration and map presentation
+
+- [ ] Implement a renderer composition contract that draws all three layers together while keeping their data and caches separate.
+- [ ] Define deterministic layer order, blending, depth/2.5D rules and interaction-highlight priority.
+- [ ] Add independent per-layer visibility, opacity and style controls.
+- [ ] Add data-driven cities, capitals, ports and other map markers as a separate presentation/overlay interface; markers must not become embedded in province geometry.
+- [ ] Add zoom-aware labels, collision handling, decluttering and label priority across layers.
+- [ ] Add map modes for political, terrain, population, economy, supply and military. Future simulation modes must consume read models/overlays rather than mutate the static layers.
+- [ ] Add combined-layer stress tests, render-order tests, cache-pressure tests and lifecycle tests.
+- [ ] Confirm combined memory and frame-time budgets on the target 2 GB Android handset.
+- [ ] Keep UI/accessibility concerns in presentation components, not in map data formats.
+
+### A5. Real-world geography and production map — DEFERRED
+
+These tasks remain Phase A map work, but must not delay the synthetic Province Layer engineering sequence. Begin them only when the synthetic three-layer architecture and its data contracts are stable.
+
 - [ ] Select properly licensed source geography and document attribution and redistribution rights.
-- [ ] Establish a projection and world-coordinate policy appropriate for gameplay.
-- [ ] Build a GIS preprocessing/validation workflow for topology repair, polygon holes, multipolygons and coastlines.
+- [ ] Establish a production projection and world-coordinate policy.
+- [ ] Build a GIS preprocessing/validation workflow for topology repair, polygon holes, multipolygons, coastlines, rivers and elevation sources.
 - [ ] Define a permanent province-ID registry; never recycle published IDs.
 - [ ] Design province scale and density around gameplay and actual device performance, not a headline province count.
 - [ ] Generate and inspect a regional real-world test map.
 - [ ] Validate borders, islands, enclaves, lakes, straits and special connections.
+- [ ] Validate river, mountain and elevation alignment against province partitions.
 - [ ] Generate the first full playable world map only after regional validation.
-- [ ] Measure package size, startup time, chunk counts, worst-case geometry and memory use.
 - [ ] Add map build provenance and source-license manifests.
 
-**Map phase exit gate:** Licensed real-world map data compiles reproducibly; map opens and streams on target hardware; province picking and political overlays work; measured memory budgets are enforced; no critical seams or topology defects remain.
-
+**Overall Phase A exit gate:** All three independently stored layers compose correctly at runtime; the Province Layer is fully validated before subsequent layers are started; geography is continuous across province boundaries; political state updates independently; licensed production geography compiles reproducibly; and combined rendering meets measured 2 GB target-device budgets.
+ 
 ---
 
 ## 2. Phase B — Core simulation architecture
