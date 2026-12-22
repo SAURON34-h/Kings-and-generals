@@ -48,7 +48,7 @@ std::uint32_t FindInterior(const StgMap02Manifest& m,std::uint8_t lod) {
     }
     return UINT32_MAX;
 }
-MapWorldBounds InteriorQuery(const StgMap02ChunkRecord& c) {
+MapWorldBounds InteriorQuery(const StgMap02Chunk& c) {
     const double pad_x=(static_cast<double>(c.max_x)-c.min_x)*0.01;
     const double pad_y=(static_cast<double>(c.max_y)-c.min_y)*0.01;
     const double cx=(static_cast<double>(c.min_x)+c.max_x)*0.5;
