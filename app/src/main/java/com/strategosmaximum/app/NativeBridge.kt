@@ -11,6 +11,7 @@ internal object NativeBridge {
 
     external fun engineVersion(): String
     external fun nativeCreate(): Long
+    external fun nativeAbandonContext(handle: Long)
     external fun nativeResize(handle: Long, width: Int, height: Int)
     external fun nativeDraw(handle: Long)
     external fun nativeDestroy(handle: Long)
