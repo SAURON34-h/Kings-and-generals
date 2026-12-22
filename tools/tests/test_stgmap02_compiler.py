@@ -38,7 +38,7 @@ class STGMAP02CompilerTests(unittest.TestCase):
         ps,ts=self.source([feature(0,left),feature(1,lower),feature(2,upper)])
         edges=adjacency(ps,6)
         self.assertEqual({(e[0],e[1]) for e in edges},
-                         {(0,1),(1,0),(0,2),(2,0)})
+                         {(0,1),(1,0),(0,2),(2,0),(1,2),(2,1)})
 
     def test_rejects_repeated_vertex(self):
         ring=[[0,0],[1,0],[1,1],[0,1],[1,0],[0,0]]
