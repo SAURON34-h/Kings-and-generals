@@ -70,9 +70,16 @@ class MainActivity : Activity() {
                         if (abs(dx) + abs(dy) > 1.5F) dragStarted = true
                         if (dragStarted) {
                             if (cameraZoom > 1.001F && mapSurface.width > 0 && mapSurface.height > 0) {
-                                val zoomTravel = cameraZoom - 1.0F
-                                cameraPanX = (cameraPanX + dx / mapSurface.width * 2.0F / zoomTravel).coerceIn(-1.0F, 1.0F)
-                                cameraPanY = (cameraPanY - dy / mapSurface.height * 2.0F / zoomTravel).coerceIn(-1.0F, 1.0F)
+                                val panLimitX = mapRenderer.panLimitX
+                                val panLimitY = mapRenderer.panLimitY
+                                if (panLimitX > 1.0e-6F) {
+                                    cameraPanX = (cameraPanX + dx * 2.0F /
+                                        mapSurface.width / panLimitX).coerceIn(-1.0F, 1.0F)
+                                }
+                                if (panLimitY > 1.0e-6F) {
+                                    cameraPanY = (cameraPanY - dy * 2.0F /
+                                        mapSurface.height / panLimitY).coerceIn(-1.0F, 1.0F)
+                                }
                             }
                             updateCamera()
                         }
@@ -142,6 +149,10 @@ private class NativeMapSurfaceRenderer(
     private val onMapError: (String) -> Unit
 ) : GLSurfaceView.Renderer {
     private var nativeHandle = 0L
+    @Volatile var panLimitX: Float = 0.0F
+        private set
+    @Volatile var panLimitY: Float = 0.0F
+        private set
     override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
         if (nativeHandle != 0L) {
             NativeBridge.nativeAbandonContext(nativeHandle)
@@ -154,13 +165,26 @@ private class NativeMapSurfaceRenderer(
         }
     }
     override fun onSurfaceChanged(gl: GL10?, width: Int, height: Int) {
-        if (nativeHandle != 0L) NativeBridge.nativeResize(nativeHandle, width, height)
+        if (nativeHandle != 0L) {
+            NativeBridge.nativeResize(nativeHandle, width, height)
+            refreshPanLimits(1.0F)
+        }
     }
     override fun onDrawFrame(gl: GL10?) {
         if (nativeHandle != 0L) NativeBridge.nativeDraw(nativeHandle)
     }
     fun applyCamera(zoom: Float, panX: Float, panY: Float) {
-        if (nativeHandle != 0L) NativeBridge.nativeSetCamera(nativeHandle, zoom, panX, panY)
+        if (nativeHandle != 0L) {
+            NativeBridge.nativeSetCamera(nativeHandle, zoom, panX, panY)
+            refreshPanLimits(zoom)
+        }
+    }
+    private fun refreshPanLimits(zoom: Float) {
+        val limits = NativeBridge.nativeGetCameraPanLimits(nativeHandle, zoom)
+        if (limits.size >= 2) {
+            panLimitX = limits[0]
+            panLimitY = limits[1]
+        }
     }
     fun release() {
         if (nativeHandle != 0L) {
