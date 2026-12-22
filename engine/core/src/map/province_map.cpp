@@ -135,6 +135,16 @@ const ProvinceRecord* ProvinceMap::FindProvince(
     return &provinces_[id];
 }
 
+bool ProvinceMap::SetOwner(
+    const ProvinceId id,
+    const CountryId owner_id) noexcept {
+    if (id >= provinces_.size()) {
+        return false;
+    }
+    provinces_[id].owner_id = owner_id;
+    return true;
+}
+
 std::span<const ProvinceId> ProvinceMap::Neighbours(
     const ProvinceId id) const noexcept {
     const ProvinceRecord* province = FindProvince(id);
