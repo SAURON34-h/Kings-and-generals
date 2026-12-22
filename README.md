@@ -57,6 +57,7 @@ GitHub Actions runs the native core test suite on foundation, map and renderer b
 - **v0.1.0 foundation:** native Android shell, JNI integration and province adjacency graph.
 - **v0.2.0 map data:** terrain definitions, province polygon rings, binary map loading, ownership updates and ownership border extraction.
 - **v0.3.0 renderer foundation:** concave polygon triangulation, native OpenGL ES 3.0 rendering, terrain colour/elevation shading and province outlines.
+- **STGMAP02 manifest reader (in progress):** a strict C++ reader for the manifest, province directory, terrain table and chunk directory is implemented on `map/stgmap02-manifest-reader-v0.5.0`; topology/chunk payload readers and CI verification remain pending.
 
 The renderer currently displays a small procedural demonstration map with touch pan and pinch-zoom. Scenario file selection, map authoring tools, province hit testing, holes in polygons, political border styling and full production map assets remain future work.
 
