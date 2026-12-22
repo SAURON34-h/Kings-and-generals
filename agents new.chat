@@ -330,3 +330,11 @@ Branch: `feature/android-stgmap02-runtime-foundation`.
 - STGCHK02 reader validates the new ring flag and outer-first fragment rule.
 - Runtime mesh builder bridges hole rings to their outer ring before ear clipping; boundary strokes retain hole outlines.
 - CI and a rendered donut fixture are required before declaring complete. Concave cross-chunk clipping remains restricted.
+
+
+## Organic 200-province map — active test fixture
+
+- The 180/7,000 regular-grid maps are no longer used by Android or native integration builds.
+- Android uses a deterministic 200-province Voronoi map across four disconnected curved landmasses.
+- One embedded in-chunk lake tests polygon-hole encoding and rendering. Both formats are built from the same GeoJSON; Android packages STGMAP02 only.
+- CI and visual inspection of the lake in the APK are required before calling the map fixture validated.
