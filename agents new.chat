@@ -49,6 +49,7 @@ Read `docs/era-map-identity.md`.
 - Convex rings can be clipped; concave rings crossing cell boundaries are rejected. Holes are rejected.
 - Compiler currently creates one package per invocation; no era catalog, map identity metadata, or native STGMAP02 reader.
 - Added STGLINE01 lineage JSON contract at `docs/stgline01-lineage-spec.md` and offline validator at `tools/era_map_lineage.py`; tests cover split, merge, ID bounds, cardinality, allocation sums and malformed relations. Runtime state migration is not implemented.
+- Added STGCAT01 catalog contract at `docs/stgcat01-catalog-spec.md` and offline validator at `tools/era_map_catalog.py`; validates unique map revisions, province counts, coordinate-system IDs, SHA-256 syntax, safe paths and lineage endpoints. It does not yet verify package hashes or load catalog data at runtime.
 - Android does not consume STGMAP02 yet. STGMAP01 remains runtime format.
 
 ### STGMAP02 format
