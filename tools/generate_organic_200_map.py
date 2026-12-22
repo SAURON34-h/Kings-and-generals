@@ -80,7 +80,14 @@ def main():
  out=args.output_dir;out.mkdir(parents=True,exist_ok=True);features=build_features();src=out/"organic_200.geojson";terr=out/"terrains.json"
  src.write_text(json.dumps({"type":"FeatureCollection","features":features},separators=(",",":")),encoding="utf-8")
  terr.write_text(json.dumps({"terrains":[{"id":1,"movement_cost":100,"elevation":0,"flags":0,"rgba":"78966AFF"},{"id":2,"movement_cost":125,"elevation":420,"flags":0,"rgba":"A29A70FF"},{"id":3,"movement_cost":175,"elevation":1250,"flags":0,"rgba":"888D91FF"},{"id":4,"movement_cost":110,"elevation":20,"flags":0,"rgba":"B8B98AFF"}]},separators=(",",":")),encoding="utf-8")
- one=compile_files(src,terr,out/"organic_200.stgmap",precision=6);two=compile_package(src,terr,out/"organic_200_stgmap02",cell_width=CELL,cell_height=CELL,precision=6)
+ # STGMAP01 is a legacy native mesh compatibility fixture; its v1 schema has no
+ # hole semantics. Keep the organic province outlines/count identical, while the
+ # active Android STGMAP02 package below preserves the embedded lake.
+ legacy_features=[dict(f,geometry=dict(f["geometry"],coordinates=[f["geometry"]["coordinates"][0]])) for f in features]
+ legacy_src=out/"organic_200_stgmap01_legacy.geojson"
+ legacy_src.write_text(json.dumps({"type":"FeatureCollection","features":legacy_features},separators=(",",":")),encoding="utf-8")
+ one=compile_files(legacy_src,terr,out/"organic_200.stgmap",precision=6)
+ two=compile_package(src,terr,out/"organic_200_stgmap02",cell_width=CELL,cell_height=CELL,precision=6)
  if one["provinces"]!=200 or two["provinces"]!=200:raise RuntimeError("compiler count mismatch")
  sizes=[len(f["geometry"]["coordinates"][0])-1 for f in features]
  print(json.dumps({"provinces":200,"landmasses":4,"hole_count":sum(len(f["geometry"]["coordinates"])>1 for f in features),"non_quadrilateral":sum(n!=4 for n in sizes),"distinct_polygon_sizes":len(set(sizes)),"vertices":sum(sizes),"stgmap01_bytes":one["bytes"],"stgmap02_chunks":two["chunks"],"stgmap02_bytes":two["bytes"]},sort_keys=True))

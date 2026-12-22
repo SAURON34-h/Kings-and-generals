@@ -345,3 +345,9 @@ Branch: `feature/android-stgmap02-runtime-foundation`.
 - Android initializes its native renderer directly from STGMAP02 manifest bounds; it does not load STGMAP01 geometry at startup.
 - A tap on an undecoded visible chunk waits for the bounded worker queue and retries; no-province remains a distinct result.
 - The active Android map asset is the 200-province organic STGMAP02 package. Physical Android 9 / 2 GB profiling remains required.
+
+
+## STGMAP01 compatibility fixture
+
+- STGMAP01 is not an Android runtime dependency. Its legacy v1 renderer does not support polygon holes.
+- The native legacy mesh test uses the same 200 irregular province outlines but omits the test lake ring. Android's active STGMAP02 map preserves and renders the lake.
