@@ -1,0 +1,53 @@
+#pragma once
+
+#include "strategos/map/map_mesh_builder.hpp"
+
+#include <GLES3/gl3.h>
+
+#include <cstdint>
+
+namespace strategos::android {
+
+/**
+ * Owns OpenGL ES objects for one surface/context.
+ * All methods must be called on the GLSurfaceView render thread.
+ */
+class NativeMapRenderer final {
+public:
+    NativeMapRenderer() = default;
+    ~NativeMapRenderer();
+
+    NativeMapRenderer(const NativeMapRenderer&) = delete;
+    NativeMapRenderer& operator=(const NativeMapRenderer&) = delete;
+
+    [[nodiscard]] bool Initialize(const strategos::map::MapRenderMesh& mesh);
+    void Resize(std::int32_t width, std::int32_t height) noexcept;
+    void Draw() noexcept;
+    void Shutdown() noexcept;
+
+private:
+    [[nodiscard]] bool CreateProgram() noexcept;
+    void DestroyProgram() noexcept;
+
+    GLuint program_ = 0;
+    GLuint vertex_array_ = 0;
+    GLuint fill_buffer_ = 0;
+    GLuint index_buffer_ = 0;
+    GLuint boundary_buffer_ = 0;
+    GLsizei index_count_ = 0;
+    GLsizei boundary_vertex_count_ = 0;
+    GLint map_min_location_ = -1;
+    GLint map_size_location_ = -1;
+    GLint viewport_aspect_location_ = -1;
+    GLint map_aspect_location_ = -1;
+    GLint elevation_scale_location_ = -1;
+    GLint boundary_factor_location_ = -1;
+    float map_min_x_ = 0.0F;
+    float map_min_y_ = 0.0F;
+    float map_size_x_ = 1.0F;
+    float map_size_y_ = 1.0F;
+    float viewport_aspect_ = 1.0F;
+    bool ready_ = false;
+};
+
+}  // namespace strategos::android
