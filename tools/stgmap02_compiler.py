@@ -204,12 +204,12 @@ def build_package(provinces,terrains,cell_width=4.0,cell_height=4.0,precision=6)
                 if len(touched)>1 and not convex(ring):
                     raise CompileError(f"province {p.id}: concave ring crosses a chunk boundary; preprocess into convex parts")
                 for gx,gy in touched:
-                    b=(wx0+gx*cw,wy0+gy*ch,wx0+(gx+1)*cw,wy0+(gy+1)*ch)
+                    b=(max(wx0,wx0+gx*cw),max(wy0,wy0+gy*ch),min(wx1,wx0+(gx+1)*cw),min(wy1,wy0+(gy+1)*ch))
                     part=ring if len(touched)==1 else clip_convex(ring,b)
                     if part:
                         grid.setdefault((gx,gy),{}).setdefault(p.id,[p.terrain,[]])[1].append(part)
         for (gx,gy),prov in sorted(grid.items(),key=lambda z:(z[0][1],z[0][0])):
-            bounds=(wx0+gx*cw,wy0+gy*ch,wx0+(gx+1)*cw,wy0+(gy+1)*ch)
+            bounds=(max(wx0,wx0+gx*cw),max(wy0,wy0+gy*ch),min(wx1,wx0+(gx+1)*cw),min(wy1,wy0+(gy+1)*ch))
             frags=[(pid,v[0],v[1]) for pid,v in prov.items()]
             data=make_chunk(lod,gx,gy,bounds,frags)
             path=f"chunks/l{lod}/{gx}_{gy}.stgc"
