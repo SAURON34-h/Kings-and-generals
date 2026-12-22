@@ -1,5 +1,6 @@
 #include "strategos/map/map_binary_reader.hpp"
 #include "strategos/map/map_dataset.hpp"
+#include "strategos/map/ownership_borders.hpp"
 #include "strategos/map/province_map.hpp"
 
 #include <array>
@@ -236,6 +237,26 @@ void AppendFloat(std::vector<std::byte>& bytes, const float value) {
         "rings with fewer than three vertices should be rejected");
 }
 
+[[nodiscard]] bool TestOwnershipBorders() {
+    constexpr ProvinceRecord provinces[] = {
+        {0, 1, 0, 1, 1, 0},
+        {1, 1, 1, 2, 1, 0},
+        {2, 2, 3, 1, 1, 0},
+        {3, 0, 4, 1, 1, 0}
+    };
+    constexpr ProvinceId adjacency[] = {1, 0, 2, 1, 3};
+    ProvinceMap map;
+    const auto loaded = map.Load(provinces, adjacency);
+    if (!Expect(loaded.ok(), "border test map should load")) return false;
+
+    const auto borders = strategos::map::BuildOwnershipBorders(map);
+    if (!Expect(borders.size() == 2, "two ownership borders should be extracted")) return false;
+    if (!Expect(borders[0].kind == strategos::map::BorderKind::kInternational,
+                "country border should be international")) return false;
+    return Expect(borders[1].kind == strategos::map::BorderKind::kUnclaimedFrontier,
+                  "unclaimed border should use frontier kind");
+}
+
 [[nodiscard]] bool TestBinaryMapReader() {
     const std::vector<std::byte> bytes = MakeValidMapBytes();
     MapDataset dataset;
@@ -264,6 +285,7 @@ int main() {
         TestRejectsOutOfRangeNeighbour() &&
         TestDatasetGeometryAndOwnership() &&
         TestRejectsInvalidGeometry() &&
+        TestOwnershipBorders() &&
         TestBinaryMapReader();
 
     if (!passed) {
