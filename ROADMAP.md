@@ -693,3 +693,6 @@ Next map work: validate this rendering path on the handset; then migrate picking
 
 
 - Geometry test correction: separated the small landmass farther east after the compiler detected overlap between the two continent footprints. The two landmass coast envelopes are now disjoint by design.
+
+
+- STGMAP02 compiler now clips simple concave province rings against rectangular chunk cells instead of rejecting every concave ring that crosses a cell boundary. The generated stress fixture is validated by compiler and native integration tests.

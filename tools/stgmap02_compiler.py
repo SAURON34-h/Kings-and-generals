@@ -258,8 +258,8 @@ def build_package(provinces,terrains,cell_width=4.0,cell_height=4.0,precision=6)
                 gx0=math.floor((rb[0]-wx0)/cw); gx1=math.floor((rb[2]-wx0)/cw)
                 gy0=math.floor((rb[1]-wy0)/ch); gy1=math.floor((rb[3]-wy0)/ch)
                 touched=[(gx,gy) for gy in range(gy0,gy1+1) for gx in range(gx0,gx1+1)]
-                if len(touched)>1 and not convex(ring):
-                    raise CompileError(f"province {p.id}: concave ring crosses a chunk boundary; preprocess into convex parts")
+                # Clip simple concave subject rings against each convex rectangular cell.
+                # Degenerate results are discarded by clip_convex; integration tests validate fragments.
                 for gx,gy in touched:
                     b=(max(wx0,wx0+gx*cw),max(wy0,wy0+gy*ch),min(wx1,wx0+(gx+1)*cw),min(wy1,wy0+(gy+1)*ch))
                     part=ring if len(touched)==1 else clip_convex(ring,b)

@@ -407,3 +407,6 @@ Branch: `feature/android-stgmap02-runtime-foundation`.
 
 
 - CI caught overlapping landmass envelopes (small landmass touched the large one's east coast). Shifted the small landmass east and reduced its radius to create a clear water gap; rerunning both workflows.
+
+
+- Compiler limitation found: STGMAP02 previously refused concave rings crossing chunk boundaries. Removed the blanket rejection and use its polygon-vs-rectangle clipping path for the simple, shallow concave stress geometry; native compiler/integration tests must validate output before release.
