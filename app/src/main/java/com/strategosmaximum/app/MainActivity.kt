@@ -28,21 +28,34 @@ class MainActivity : Activity() {
 
     private companion object {
         const val MAX_CAMERA_ZOOM = 8.0F
-        // Near the fit zoom, the available pan distance approaches zero. Dividing
-        // touch deltas by that tiny range makes a small drag jump across the map.
         const val MIN_PAN_TRAVEL_CLIP = 0.12F
         const val FIT_ZOOM_EPSILON = 0.01F
+        const val STATE_CAMERA_ZOOM = "strategos.camera.zoom"
+        const val STATE_CAMERA_PAN_X = "strategos.camera.pan_x"
+        const val STATE_CAMERA_PAN_Y = "strategos.camera.pan_y"
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        cameraZoom = savedInstanceState?.getFloat(STATE_CAMERA_ZOOM, 1.0F)
+            ?.coerceIn(1.0F, MAX_CAMERA_ZOOM) ?: 1.0F
+        cameraPanX = savedInstanceState?.getFloat(STATE_CAMERA_PAN_X, 0.0F)
+            ?.coerceIn(-1.0F, 1.0F) ?: 0.0F
+        cameraPanY = savedInstanceState?.getFloat(STATE_CAMERA_PAN_Y, 0.0F)
+            ?.coerceIn(-1.0F, 1.0F) ?: 0.0F
+        if (cameraZoom <= 1.0F + FIT_ZOOM_EPSILON) {
+            cameraPanX = 0.0F
+            cameraPanY = 0.0F
+        }
         val mapData = try {
             assets.open("maps/large_region_180.stgmap").use { it.readBytes() }
         } catch (error: Exception) {
             showFatalMapError("Map asset could not be read: " + (error.message ?: "unknown error"))
             return
         }
-        mapRenderer = NativeMapSurfaceRenderer(mapData) { message ->
+        mapRenderer = NativeMapSurfaceRenderer(
+            mapData, cameraZoom, cameraPanX, cameraPanY
+        ) { message ->
             runOnUiThread { showMapError(message) }
         }
         mapSurface = GLSurfaceView(this).apply {
@@ -166,6 +179,13 @@ class MainActivity : Activity() {
         mapSurface.requestRender()
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putFloat(STATE_CAMERA_ZOOM, cameraZoom)
+        outState.putFloat(STATE_CAMERA_PAN_X, cameraPanX)
+        outState.putFloat(STATE_CAMERA_PAN_Y, cameraPanY)
+        super.onSaveInstanceState(outState)
+    }
+
     override fun onResume() {
         super.onResume()
         if (::mapSurface.isInitialized) mapSurface.onResume()
@@ -182,14 +202,16 @@ class MainActivity : Activity() {
 
 private class NativeMapSurfaceRenderer(
     private val mapData: ByteArray,
+    initialZoom: Float,
+    initialPanX: Float,
+    initialPanY: Float,
     private val onMapError: (String) -> Unit
 ) : GLSurfaceView.Renderer {
     private var nativeHandle = 0L
-    // Preserve the requested camera independently of the EGL context. Android may
-    // recreate the surface while this Renderer instance and Activity remain alive.
-    @Volatile private var desiredZoom = 1.0F
-    @Volatile private var desiredPanX = 0.0F
-    @Volatile private var desiredPanY = 0.0F
+    // Preserve camera state both across EGL recreation and Activity recreation.
+    @Volatile private var desiredZoom = initialZoom
+    @Volatile private var desiredPanX = initialPanX
+    @Volatile private var desiredPanY = initialPanY
     @Volatile var panLimitZoom: Float = -1.0F
         private set
     @Volatile var panLimitX: Float = 0.0F
