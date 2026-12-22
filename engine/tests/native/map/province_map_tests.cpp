@@ -219,6 +219,7 @@ void AppendFloat(std::vector<std::byte>& bytes, const float value) {
     if (!Expect(dataset.province_map().SetOwner(0, 7), "owner update should succeed")) return false;
     if (!Expect(dataset.province_map().FindProvince(0)->owner_id == 7,
                 "province owner should update")) return false;
+    if (!Expect(dataset.MemoryBytes() > 0, "dataset should report memory usage")) return false;
     return Expect(!dataset.province_map().SetOwner(9, 7),
                   "unknown province owner update should fail");
 }
@@ -278,8 +279,9 @@ void AppendFloat(std::vector<std::byte>& bytes, const float value) {
     if (!Expect(built.ok(), "concave polygon should triangulate")) return false;
     if (!Expect(mesh.fill_vertices.size() == 5, "mesh should retain five vertices")) return false;
     if (!Expect(mesh.fill_indices.size() == 9, "five-vertex polygon should make three triangles")) return false;
-    return Expect(mesh.boundary_indices.size() == 10,
-                  "five polygon edges should produce ten line indices");
+    if (!Expect(mesh.boundary_indices.size() == 10,
+                "five polygon edges should produce ten line indices")) return false;
+    return Expect(mesh.MemoryBytes() > 0, "render mesh should report memory usage");
 }
 
 [[nodiscard]] bool TestBinaryMapReader() {
