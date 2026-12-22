@@ -1,123 +1,128 @@
 # Strategos Maximum — New Chat Handoff
 
 **Read this file at the start of every new development chat before changing code.**
-This file is the persistent handoff record for the Strategos Maximum engine.
+This is the persistent handoff record. Always inspect the actual main branch and recent Actions runs because this file can lag a few commits.
 
-## Repository
+## Repository and objectives
 
 - GitHub: https://github.com/SAURON34-h/Kings-and-generals
-- Default branch: `main`
+- Default branch: main
 - Engine name: **Strategos Maximum**
-- Target: native Android grand-strategy engine, with 2 GB RAM devices as a major optimisation constraint.
-- Architecture: Kotlin Android application + C++20 simulation/map core + OpenGL ES 3.0 renderer.
-- Keep the engine modular, data-driven, testable and expandable across historical eras.
+- Target: native Android grand-strategy engine inspired by HOI4, EU5 and Victoria 3.
+- Major constraint: design for Android devices with 2 GB RAM, not desktop assumptions.
+- Architecture: Kotlin Android shell + C++20 simulation/map core + OpenGL ES 3.0 renderer.
+- Keep systems modular, data-driven, testable and expandable across historical eras.
+- The simulation core must not depend on Android UI code. Do not replace the native architecture with WebView.
 
-## Current repository state
+## Current implementation status
 
-The default `main` branch has been fast-forwarded to the existing renderer implementation from `renderer/v0.3.0`.
+### Native foundation and renderer
 
-Current main commit at handoff creation:
-`53424ffcfe12117e56062c96210b5935eb5f120f`
+- Kotlin Android shell and narrow JNI bridge.
+- C++20 engine core, CMake and native test suite.
+- OpenGL ES 3.0 map renderer with an initial 2.5D-style look.
+- Terrain-coloured polygon fills, subtle shading/elevation cues and province outlines.
+- Pan/pinch camera controls and render-on-demand.
+- Current Android screen still creates a tiny procedural three-province demonstration map. It is NOT yet loading the compiled production map asset.
+- The renderer is layered 2D geometry with shading, not a full 3D terrain engine.
+- Do not claim target-device performance without physical-device profiling.
 
-The renderer branch was 73 commits ahead of the previous main and had no commits behind it. It contains the foundation, map data and initial native renderer work. Do not assume the old README-only main branch represents the current implementation.
+### Map data and new authoring pipeline
 
-## Implemented so far
+Existing native data core:
+- Dense province IDs, ownership, terrain definitions and adjacency graph.
+- Polygon rings, multi-part province shapes and vertex data.
+- Versioned little-endian STGMAP01 binary reader.
+- Ownership-border extraction and ear-clipping mesh builder.
 
-### Native foundation
-- Android application shell using Kotlin.
-- JNI bridge to native C++ code.
-- C++20 engine core and CMake build structure.
-- Native test suite and GitHub Actions workflows.
+New offline map asset compiler:
+- tools/map_compiler.py converts a GeoJSON FeatureCollection plus a separate terrain JSON file into the native STGMAP01 binary format.
+- It supports Polygon and MultiPolygon, including disconnected islands, validates dense province IDs and terrain references, checks finite float32 coordinates and non-degenerate rings, and derives symmetric sorted adjacency from shared edge segments after configurable decimal snapping.
+- The compiler rejects polygon holes because the current triangulator does not subtract them.
+- It rejects non-manifold edges shared by more than two provinces.
+- It writes output through a temporary file and atomically replaces the destination.
+- Python is an offline authoring/build dependency only; it is not part of the Android runtime.
+- Example source: assets/maps/examples/mini_world.geojson
+- Example terrain definitions: assets/maps/examples/terrains.json
+- Pipeline/design note: docs/map-generation-pipeline.md
+- Compiler unit tests: tools/tests/test_map_compiler.py
+- Native reader still expects STGMAP01 and reads the complete map into memory. Chunk streaming and LOD do not exist yet.
 
-### Map data core
-- Province records and stable province IDs.
-- Terrain definitions.
-- Polygon rings and map vertex data.
-- Binary map data reader.
-- Province adjacency and ownership data.
-- Ownership border extraction.
-- Native map tests.
+Build example:
 
-### Initial 2.5D-style renderer
-- OpenGL ES 3.0 rendering through Android GLSurfaceView.
-- Polygon triangulation and indexed fill mesh generation.
-- Terrain base colours.
-- Subtle shading and elevation offsets.
-- Province outline lines.
-- Dark sea/background colour.
-- Touch drag panning and pinch zoom.
-- Render-on-demand rather than continuous redraw.
+    python3 tools/map_compiler.py \
+      --input assets/maps/examples/mini_world.geojson \
+      --terrains assets/maps/examples/terrains.json \
+      --output build/maps/mini_world.stgmap
 
-Relevant files:
-- `app/src/main/cpp/map_renderer.cpp`
-- `app/src/main/cpp/map_renderer.hpp`
-- `app/src/main/cpp/native_engine.cpp`
-- `app/src/main/java/com/strategosmaximum/app/MainActivity.kt`
-- `app/src/main/java/com/strategosmaximum/app/NativeBridge.kt`
-- `engine/core/include/strategos/map/`
-- `engine/core/src/map/`
-- `engine/tests/native/map/province_map_tests.cpp`
-- `docs/architecture/map-rendering.md`
+## Research conclusions guiding the map architecture
 
-## Exact stopping point
+Publicly documented HOI4 map data separates province identity (province bitmap and definition table) from visual terrain/elevation/rivers/vegetation layers and from adjacency/special crossings/strategic regions.
+Public EU5 community map-data research shows a location-index bitmap with separate location metadata, rivers and scenario ownership; a community snapshot script emits version-specific compressed map data.
+Strategos is adopting the underlying separation, not proprietary file formats or source assets:
+- stable province identity and topology;
+- geometry and terrain definitions;
+- mutable scenario ownership and other simulation values;
+- independent visual layers;
+- offline content compilation and strict validation.
 
-The current map renderer is an **initial 2.5D-style rendering foundation**, not a finished world map.
+The goal for the next large-world format is STGMAP02 with a compact global province directory plus independently loadable spatial chunks, multiple geometry LOD levels, visible-chunk streaming, bounded memory/GPU caches and stable province IDs across LOD. Do not simply raise STGMAP01 limits or load an entire high-detail world mesh onto a 2 GB phone.
 
-The Android app currently constructs a tiny procedural three-province demo map in `BuildDemoMesh()` inside `native_engine.cpp`. It is not yet loading a production world map asset.
+Research note and references are in docs/map-generation-pipeline.md.
 
-The renderer includes basic camera pan and pinch zoom. The existing rendering design is layered 2D geometry with terrain shading and elevation cues; it is not a full 3D terrain engine.
+## Recent commits and verification
 
-The renderer branch commit message is:
-`Update renderer status with map camera controls`
+- Map compiler implementation commit: 412bf848d97f4a8aa7d7576f2e6e9a6e09255594
+- Test import-path fix commit: f0d1d9922aeb276b26b96775a673d52bd0078aa3
+- CI run 51012872000 on the first compiler commit: C++ configure/build/native tests passed; Python compiler tests initially failed because test discovery did not include tools/ on the import path.
+- The import-path correction is committed in f0d1d9922aeb276b26b96775a673d52bd0078aa3. Check the subsequent GitHub Actions run for this commit before treating compiler tests as passing.
+- Prior repository native test workflow on handoff-only commit 85f9bc4a38fad5c95f99fe0c6297eb6687cec7bf passed.
+- Android debug workflow passed on the renderer baseline and recent earlier commits; this map authoring change does not alter Android code. Check latest Actions rather than assuming current success.
+- No physical-device testing or 2 GB RAM profiling has been performed.
 
-## Known unfinished work
+## Exact next task
 
-- Replace the three-province demo with real scenario map loading.
-- Define and validate the production map asset pipeline and schema.
-- Add province hit testing and selection.
-- Improve camera bounds and robust gesture behaviour.
-- Add distinct political/ownership border styling and shared-edge deduplication.
-- Support polygon holes and robust invalid-geometry handling.
-- Add map layers and visual polish without expensive per-frame allocations.
-- Profile CPU, GPU and memory on representative low-memory Android hardware.
-- Verify Android APK builds and device behaviour; do not claim this is verified until CI/device evidence exists.
+1. Check current main head and the Actions run triggered by f0d1d9922aeb276b26b96775a673d52bd0078aa3.
+2. If CI fails, inspect actual logs, fix the defect and update this file after the fix commit.
+3. Add an integration test proving a file generated by tools/map_compiler.py is successfully consumed by the C++ MapBinaryReader, not just that the Python byte layout looks correct.
+4. Replace the Android three-province demo with an asset-loading path using Android asset/file I/O outside the platform-independent core.
+5. Design and implement STGMAP02 spatial chunking and multiple LOD levels before importing a full global map; define explicit resident-memory and GPU cache budgets.
+6. Add spatial indexing and province hit testing/selection, then political borders and remaining map layers.
+7. Update this file immediately after each substantive implementation commit with commit IDs, exact stopping point and actual verification.
 
-## Immediate next development priorities
+## Known design constraints and limitations
 
-1. Inspect the current source and CI workflows on `main` before editing.
-2. Validate the native and Android build paths; fix any actual build or lifecycle defects first.
-3. Continue the map milestone from the current renderer, not by recreating the foundation.
-4. Implement real map data loading and a scalable map asset pipeline.
-5. Add province hit testing/selection and connect it to the existing map data model.
-6. Add automated tests for every new core behaviour.
-7. Update this handoff file at the end of each substantial work session with the exact commit, changed files, verification performed, known issues and next task.
+- Current ProvinceMap uses dense zero-based IDs. Maintain a permanent ID registry, append new IDs and never recycle or renumber published province IDs.
+- Shared-border adjacency currently requires matching edge segments after precision snapping. Source geometry must be topologically noded consistently; the compiler does not repair mismatched or overlapping boundaries.
+- Polygon holes are unsupported and rejected.
+- Special sea crossings, canals, straits, impassable links and transport routes are not inferred from polygon contact; they need explicit graph-edge metadata in a later schema.
+- Current STGMAP01 reader loads the whole dataset and the mesh builder builds a whole-map mesh. This has not been shown safe for a dense global map on a 2 GB device.
+- Current ear clipping may fail for complex/self-intersecting geometry and does not correctly subtract holes. Validate source polygons in a GIS editor.
+- Map coordinates must already be projected into a flat game-map coordinate system; there is no cartographic projection step yet.
+- No physical handset profiling, production-world data integration, province picking or full map asset loading has been completed.
 
 ## Engineering rules
 
-- Do not replace the native architecture with a WebView.
-- Keep simulation rules independent from Android UI code.
-- Keep Android-specific OpenGL/JNI code in the app layer.
-- Keep map geometry and authoritative map state in the C++ engine core.
-- Prefer compact contiguous data, stable IDs and bounded memory.
-- Avoid unnecessary allocations, duplicated logic and unbounded caches.
+- Keep map geometry and authoritative simulation state in the C++ engine core.
+- Keep Android file I/O, lifecycle and OpenGL context management in the app layer.
+- Prefer compact contiguous data, stable IDs, offline preprocessing and bounded runtime caches.
 - Keep scenario/era-specific rules in data/configuration rather than hardcoding them into generic systems.
-- Do not claim tests, builds, APKs or performance targets succeeded unless they were actually run and verified.
-- Do not silently discard or overwrite existing work. Inspect the target branch and file history before changes.
-- Use small, coherent commits with descriptive messages.
-- Keep modules independently testable and define explicit dependency direction.
+- Add automated tests for new core behaviour and run native and Android CI where relevant.
+- Never claim a test, build, APK, feature or performance target passed unless it was actually verified.
+- Inspect current source and branch head before edits; do not silently overwrite existing work.
+- Use small, coherent commits with clear messages.
+- Update this handoff file immediately after every implementation commit.
 
 ## Long-term system order
 
-1. Map and rendering.
-2. Economy with configurable economic models (for example, gold-based or GDP-based scenarios).
+1. Map, rendering and asset pipeline.
+2. Economy with configurable models (for example, gold-based or GDP-based scenarios).
 3. Population and demographics.
 4. Politics, laws and administration.
 5. Military, logistics and combat.
 6. Diplomacy and international relations.
 7. Save/load, scenario tools, integration and optimisation.
 
-All systems should integrate through explicit interfaces and shared stable identifiers where appropriate. Do not prematurely couple systems that are not yet implemented.
+## New-chat continuation instruction
 
-## Chat continuation instruction
-
-At the beginning of a new chat, read this file and inspect the current GitHub `main` branch. Compare the repository against this handoff because the code may have advanced since this file was last updated. Treat the actual source and latest commits as authoritative if they differ from this document. Then continue from the latest incomplete task without rebuilding completed work.
+Read this file, inspect the current main branch, recent commits and Actions runs, then continue the exact next task above. Treat actual code and latest CI results as authoritative if they differ from this handoff.
