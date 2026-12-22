@@ -24,6 +24,26 @@ ISLAND_GROUPS = 70
 ISLAND_CELLS = 10
 
 
+def landmass_widths(seed: int) -> list[int]:
+    widths = [
+        30 + round(4.0 * math.sin(y * 0.37 + seed) +
+                   3.0 * math.sin(y * 0.19 + seed * 0.7))
+        for y in range(30)
+    ]
+    difference = 900 - sum(widths)
+    index = 0
+    while difference:
+        slot = index % len(widths)
+        if difference > 0 and widths[slot] < 38:
+            widths[slot] += 1
+            difference -= 1
+        elif difference < 0 and widths[slot] > 22:
+            widths[slot] -= 1
+            difference += 1
+        index += 1
+    return widths
+
+
 def terrain_for(kind: str, x: int, y: int) -> int:
     if kind == "island":
         return 4 if (x + 2 * y) % 5 == 0 else 1
@@ -75,8 +95,11 @@ def main() -> int:
         oy = (continent // 4) * 42.0
         style = styles[continent]
         seed = continent + 3
-        for y in range(CONTINENT_SIDE):
-            for x in range(CONTINENT_SIDE):
+        widths = landmass_widths(seed)
+        for y, width in enumerate(widths):
+            start_x = -width // 2
+            for local_x in range(width):
+                x = start_x + local_x
                 points = [
                     transformed_point(ox, oy, x, y, style, seed),
                     transformed_point(ox, oy, x + 1, y, style, seed),
