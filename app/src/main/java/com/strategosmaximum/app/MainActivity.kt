@@ -30,7 +30,6 @@ class MainActivity : Activity() {
 
     private companion object {
         const val MAX_CAMERA_ZOOM = 32.0F
-        const val MIN_PAN_TRAVEL_CLIP = 0.12F
         const val FIT_ZOOM_EPSILON = 0.01F
         const val STATE_CAMERA_ZOOM = "strategos.camera.zoom"
         const val STATE_CAMERA_PAN_X = "strategos.camera.pan_x"
@@ -112,13 +111,13 @@ class MainActivity : Activity() {
                                 mapSurface.width > 0 && mapSurface.height > 0) {
                                 val panLimitX = mapRenderer.panLimitX
                                 val panLimitY = mapRenderer.panLimitY
-                                // Ignore negligible overflow near the fit threshold, but
-                                // preserve the full drag delta once there is real travel.
-                                if (panLimitX >= MIN_PAN_TRAVEL_CLIP) {
+                                // Any positive overflow is valid pan travel, including
+                                // the small range immediately above the fit threshold.
+                                if (panLimitX > 0.0F) {
                                     cameraPanX = (cameraPanX + dx * 2.0F /
                                         mapSurface.width / panLimitX).coerceIn(-1.0F, 1.0F)
                                 }
-                                if (panLimitY >= MIN_PAN_TRAVEL_CLIP) {
+                                if (panLimitY > 0.0F) {
                                     cameraPanY = (cameraPanY - dy * 2.0F /
                                         mapSurface.height / panLimitY).coerceIn(-1.0F, 1.0F)
                                 }
