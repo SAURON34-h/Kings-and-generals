@@ -68,6 +68,33 @@ class MapCompilerTests(unittest.TestCase):
         header = HEADER.unpack_from(data)
         self.assertEqual(header[7:9], (2, 8))
 
+
+    def test_partial_shared_border_links_one_large_to_two_small(self):
+        provinces = [
+            Province(0, 0, 1, 0, (tuple(map(tuple, square(0, 0, 1, 2)[:-1])),)),
+            Province(1, 0, 1, 0, (tuple(map(tuple, square(1, 0, 2, 1)[:-1])),)),
+            Province(2, 0, 1, 0, (tuple(map(tuple, square(1, 1, 2, 2)[:-1])),)),
+        ]
+        data = compile_map(provinces, self.terrains)
+        records = [PROVINCE.unpack_from(data, HEADER.size + i * PROVINCE.size)
+                   for i in range(3)]
+        self.assertEqual([record[3] for record in records], [2, 1, 1])
+        adjacency_offset = HEADER.size + 3 * PROVINCE.size
+        self.assertEqual(struct.unpack_from("<IIII", data, adjacency_offset),
+                         (1, 2, 0, 0))
+
+    def test_rejects_repeated_non_closing_vertex(self):
+        ring = [[0, 0], [1, 0], [1, 1], [0, 1], [1, 0], [0, 0]]
+        source = self.write_geojson([feature(0, ring)])
+        with self.assertRaisesRegex(MapCompileError, "repeated vertex"):
+            load_provinces(source, 6)
+
+    def test_rejects_self_intersecting_ring(self):
+        bow_tie = [[0, 0], [2, 2], [0, 2], [2, 0], [0, 0]]
+        source = self.write_geojson([feature(0, bow_tie)])
+        with self.assertRaisesRegex(MapCompileError, "self-intersects"):
+            load_provinces(source, 6)
+
     def test_point_contact_does_not_create_adjacency(self):
         provinces = [
             Province(0, 0, 1, 0, (tuple(map(tuple, square(0, 0, 1, 1)[:-1])),)),
