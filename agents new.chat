@@ -372,3 +372,8 @@ Branch: `feature/android-stgmap02-runtime-foundation`.
 - Taps wait for visible chunk decoding and retry; they no longer report a false no-province result on a cache miss.
 - STGMAP02 compiler and reader carry hole flags; the renderer bridges holes before ear clipping. Inspect the lake in the APK before considering visual hole support validated.
 - CI still needs to pass on the latest consolidated commit. Physical Android 9 / 2 GB memory and frame-pacing tests remain user-device validation.
+
+
+## Android compile correction
+
+- Removed a duplicate InitializeStgMap02 definition discovered by the Android NDK build. Re-run Android CI before providing a test APK.

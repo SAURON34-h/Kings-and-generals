@@ -345,21 +345,6 @@ bool NativeMapRenderer::InitializeStgMap02(const strategos::map::StgMap02Manifes
     ready_=glGetError()==GL_NO_ERROR;if(!ready_)Shutdown();return ready_;
 }
 
-bool NativeMapRenderer::InitializeStgMap02(const strategos::map::StgMap02Manifest& manifest) {
-    Shutdown();
-    const float min_x=static_cast<float>(manifest.world_min_x),min_y=static_cast<float>(manifest.world_min_y);
-    const float max_x=static_cast<float>(manifest.world_max_x),max_y=static_cast<float>(manifest.world_max_y);
-    if(!std::isfinite(min_x)||!std::isfinite(min_y)||!std::isfinite(max_x)||!std::isfinite(max_y)||!(max_x>min_x)||!(max_y>min_y))return false;
-    map_min_x_=min_x;map_min_y_=min_y;map_size_x_=max_x-min_x;map_size_y_=max_y-min_y;
-    if(!CreateProgram()){Shutdown();return false;}
-    glGenVertexArrays(1,&vertex_array_);glGenBuffers(1,&selected_boundary_buffer_);
-    if(vertex_array_==0||selected_boundary_buffer_==0){Shutdown();return false;}
-    glBindVertexArray(vertex_array_);glBindBuffer(GL_ARRAY_BUFFER,selected_boundary_buffer_);
-    glBufferData(GL_ARRAY_BUFFER,0,nullptr,GL_DYNAMIC_DRAW);glBindVertexArray(0);glBindBuffer(GL_ARRAY_BUFFER,0);
-    index_count_=0;boundary_index_count_=0;selected_boundary_vertex_count_=0;
-    ready_=glGetError()==GL_NO_ERROR;if(!ready_)Shutdown();return ready_;
-}
-
 void NativeMapRenderer::Resize(const std::int32_t width, const std::int32_t height) noexcept {
     if (width <= 0 || height <= 0) return;
     viewport_width_ = width;

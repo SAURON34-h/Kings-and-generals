@@ -657,3 +657,8 @@ Next map work: validate this rendering path on the handset; then migrate picking
 - STGMAP02 compiler preserves hole rings using ring flag bit 0. Native chunk reader validates and retains the flag. Runtime triangulation bridges each hole to its containing outer ring before ear clipping.
 - Native CI is passing for the current candidate. Android build and rendered hole verification remain pending.
 - The 32 MiB CPU chunk cache, 24 MiB GPU cache and bounded asynchronous reads remain the primary runtime memory limits. Physical RSS, frame pacing and touch latency still require measurement on the Android 9 / 2 GB handset.
+
+
+## Android compile correction
+
+- The STGMAP02-only renderer initializer was accidentally duplicated while consolidating the branch tree. Removed the duplicate definition; the single initializer remains the renderer entry point for manifest-driven startup.
