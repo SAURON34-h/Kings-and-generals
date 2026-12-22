@@ -3,7 +3,7 @@
 **Status date:** 22 December 2026  
 **Repository:** [SAURON34-h/Kings-and-generals](https://github.com/SAURON34-h/Kings-and-generals)  
 **Current branch:** `main`  
-**Current checkpoint:** Native Android shell and first map renderer are running in CI; STGMAP01 asset pipeline is working; STGMAP02 architecture and byte-level draft specification are documented, but no STGMAP02 implementation exists yet.
+**Current checkpoint:** Native Android shell and STGMAP01 pipeline are verified in CI. An offline STGMAP02 compiler and initial tests exist, but STGMAP02 is not yet read by the Android runtime. Era-specific map identity and lineage are now architectural requirements.
 
 This roadmap describes the intended path from the current foundation to a polished, release-ready Android grand-strategy game engine and a playable game built on it. It is a dependency-aware plan, not a promise of dates. A phase is not complete just because code exists: its acceptance criteria and tests must pass.
 
@@ -46,11 +46,12 @@ This roadmap describes the intended path from the current foundation to a polish
 
 ### Immediate next work
 
-1. Implement the STGMAP02 offline compiler and deterministic spatial chunk output.
-2. Add C++ manifest and chunk readers with strict validation.
-3. Add chunk identity/seam tests and bounded caches.
-4. Connect camera-driven streaming and LOD to the Android renderer.
-5. Only then scale up to licensed real-world geography.
+1. Align the STGMAP02 byte specification and status documentation with the implemented compiler.
+2. Define versioned era-map descriptors/catalog and explicit province-lineage data for splits, merges and changed partitions.
+3. Implement strict C++ manifest, topology and chunk readers with corruption and bounds tests.
+4. Add a generated stress fixture around 7,000 provinces and measure geometry, package size, chunk distribution and memory.
+5. Implement bounded caches, camera-driven streaming and real LOD selection.
+6. Only then scale up to licensed, era-specific real-world geography.
 
 ---
 
@@ -64,16 +65,17 @@ This roadmap describes the intended path from the current foundation to a polish
 - [x] Define manifest, topology and independent chunk package architecture.
 - [x] Define stable province-ID rules and separation of static geometry from mutable scenario state.
 - [x] Draft the byte-level STGMAP02 binary specification in `docs/stgmap02-binary-spec.md` (little-endian layouts, fixed record sizes, offsets, path rules, CRC-32 and versioning); implementation review and test vectors remain pending.
-- [ ] Define a deterministic spatial grid and world-coordinate convention.
-- [ ] Implement offline spatial assignment and polygon clipping at chunk boundaries.
-- [ ] Emit independent chunk files and a manifest index.
-- [ ] Generate global adjacency/topology separately from geometry.
-- [ ] Add two initial LOD outputs: overview and regional; add close detail after the first pipeline is stable.
+- [x] Implement deterministic spatial grouping and offline chunk output for LOD 0 and LOD 1; these are different cell sizes, not geometric simplification.
+- [x] Generate global adjacency/topology separately from geometry for supported shared-edge inputs.
+- [x] Emit a manifest index and independent chunk files with CRC-32 checksums.
+- [x] Add compiler tests including compilation of the repository's 180-province fixture.
+- [ ] Define and implement production-ready clipping for concave polygons crossing chunk boundaries; current compiler rejects these cases.
+- [ ] Implement geometric simplification and a genuine overview LOD.
 - [ ] Preserve the same province ID across every chunk fragment and LOD.
 - [ ] Simplify coarse LOD geometry while protecting narrow provinces and important borders.
 - [ ] Produce checksums, byte lengths, bounds and deterministic output ordering.
 - [ ] Add compiler validation for duplicate IDs, missing references, invalid geometry, degenerate fragments and seam mismatches.
-- [ ] Add deterministic rebuild tests: identical source and options must produce identical package bytes.
+- [x] Add deterministic rebuild tests: identical source and options produce identical package bytes.
 - [ ] Keep STGMAP01 support for existing fixtures during migration.
 
 ### A2. C++ readers and spatial data
@@ -125,6 +127,8 @@ This roadmap describes the intended path from the current foundation to a polish
 
 ### A5. Production geography and map quality
 
+- [x] Define era-specific map identity: canonical key (era_map_id, province_id), with map-local province IDs and immutable map revisions; see docs/era-map-identity.md.
+- [ ] Implement era-map catalog/descriptors and explicit transition lineage for unchanged, split, merged, created and removed provinces.
 - [ ] Select properly licensed source geography and document attribution and redistribution rights.
 - [ ] Establish a projection and world-coordinate policy appropriate for gameplay.
 - [ ] Build a GIS preprocessing/validation workflow for topology repair, polygon holes, multipolygons and coastlines.
@@ -473,12 +477,9 @@ A phase can only be marked complete when all applicable conditions are met:
 ## 17. Current checkpoint and next session handoff
 
 **Current phase:** Phase A — Map data foundation and scalable world map.  
-**Current subphase:** STGMAP02 offline compiler and initial tests implemented; native reader and runtime streaming not started.  
-**Latest work:** `82d4361a140e0e45b3dc29d5a3f16a6513f98bd7` (binary specification), followed by handoff update `dd9c974ad30e5be32faf843011c85e8f3c50241d`.  
-**Latest verified CI for that commit:**
-- Native run 51015929584: success.
-- Android debug run 51015929622: success.
-
-**Next concrete task:** run and fix STGMAP02 compiler CI against the 180-province fixture; add seam/CRC/corruption tests; then implement strict C++ readers for manifest, topology and chunks. The current compiler supports convex clipping and rejects concave rings crossing chunk boundaries.
+**Current subphase:** STGMAP02 compiler and initial integration test are implemented; C++ reader, era catalog/lineage, streaming and runtime LOD remain pending.  
+**Province scale:** approximately 7,000 provinces per era map is the target; province partitions may differ by era. See `docs/era-map-identity.md`.  
+**Latest verified commit before the era-map documentation update:** `fa9337bf28f17958d304c68e8666f0c1166250e9`. Native run `51019212789` and Android run `51019213279` both passed.  
+**Next concrete task:** align the STGMAP02 binary spec with map-local era identities, then implement versioned era-map descriptors/lineage and strict C++ readers. Add a 7,000-province stress fixture before claiming scale or device performance. The current compiler supports convex clipping and rejects concave rings crossing chunk boundaries.
 
 **Do not mark STGMAP02 complete** until chunk streaming, cache limits, LOD switching and physical-device profiling are also complete.
