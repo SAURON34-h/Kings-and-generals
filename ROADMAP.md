@@ -22,3 +22,9 @@ undefined
 - STGMAP01 remains only as a native mesh compatibility test; its v1 polygon format/renderer does not encode or subtract holes.
 - The organic STGMAP01 test asset is generated from the same 200 province outlines with the one lake ring omitted. The active Android STGMAP02 package retains the lake and exercises the hole-capable compiler/renderer.
 - STGMAP01 is not loaded by Android.
+
+
+## Legacy grid fixture removal
+
+- Removed the bundled 180-province STGMAP01 sample and the unused 180/7,000-province grid fixture sources/generators from the repository.
+- Active map tests now generate the deterministic organic 200-province Voronoi fixture. Android packages the STGMAP02 build, including its embedded lake hole.

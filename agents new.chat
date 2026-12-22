@@ -351,3 +351,9 @@ Branch: `feature/android-stgmap02-runtime-foundation`.
 
 - STGMAP01 is not an Android runtime dependency. Its legacy v1 renderer does not support polygon holes.
 - The native legacy mesh test uses the same 200 irregular province outlines but omits the test lake ring. Android's active STGMAP02 map preserves and renders the lake.
+
+
+## Legacy fixture cleanup
+
+- Deleted the bundled 180-province STGMAP01 asset, 180-province GeoJSON/terrain fixture, and unused 7,000-province fixture generators/test source.
+- The only active large-map test geography is the generated 200-province organic Voronoi map with one in-chunk hole.
