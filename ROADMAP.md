@@ -2,8 +2,8 @@
 
 **Status date:** 22 December 2026  
 **Repository:** [SAURON34-h/Kings-and-generals](https://github.com/SAURON34-h/Kings-and-generals)  
-**Current branch:** `main` (Android STGMAP02 runtime foundation in progress on `feature/android-stgmap02-runtime-foundation`) (PRs #21 and #22 merged; 7,000-province synthetic geography, slanted-border topology fix, camera-visible STGMAP02 chunk selector and map interaction polish merged; next milestone is Android STGMAP02 streaming integration)  
-**Current checkpoint:** Android currently loads the generated 7,000-province STGMAP01 stress map. The slanted-border adjacency fix, synthetic 7,000-province geography fixture, native camera-visible chunk selector and interaction fixes (pinch is never a tap, 32× zoom, unrestricted positive-overflow pan, persistent 3 px selected outline, immediate redraw after tap) are merged. Android has not yet switched to STGMAP02. Next: integrate STGMAP02 manifest/topology/chunk loading into Android with bounded asynchronous CPU/GPU streaming; then genuine geometric LOD and physical-device profiling.
+**Current branch:** `feature/android-stgmap02-runtime-foundation` (PR #25 open against `main`).
+**Current checkpoint:** Android now renders the 200-province organic STGMAP02 map. STGMAP02 drives drawing, province picking and selection; the STGMAP01 full-map dataset is no longer loaded at startup. Visible-chunk taps retry after decode. Hole-ring compilation/decoding and runtime hole triangulation are implemented, with an embedded lake fixture. Native CI and Android debug build pass on commit `bfdae9329d97489439564b5ec236bab6ef53ed82`. Next: user-side visual inspection of the lake, then physical Android 9 / 2 GB profiling for startup memory, frame pacing and tap latency; geometric LOD remains future work.
 
 This roadmap describes the intended path from the current foundation to a polished, release-ready Android grand-strategy game engine and a playable game built on it. It is a dependency-aware plan, not a promise of dates. A phase is not complete just because code exists: its acceptance criteria and tests must pass.
 
@@ -662,3 +662,11 @@ Next map work: validate this rendering path on the handset; then migrate picking
 ## Android compile correction
 
 - The STGMAP02-only renderer initializer was accidentally duplicated while consolidating the branch tree. Removed the duplicate definition; the single initializer remains the renderer entry point for manifest-driven startup.
+
+
+## Verified STGMAP02 migration build — 22 December 2026
+
+- Code commit: `bfdae9329d97489439564b5ec236bab6ef53ed82`.
+- Native CI run `51126695675`: SUCCESS, 12/12 CTest tests and Python compiler tests passed.
+- Android debug build run `51126695664`: SUCCESS. Artifact `strategos-maximum-debug-apk`, 1,437,952 bytes, expires 5 January 2027.
+- The build proves compilation and automated package/compiler tests. It does not prove the lake hole looks correct on-device or that the 2 GB handset meets memory/frame-pacing targets.

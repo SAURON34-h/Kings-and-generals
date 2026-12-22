@@ -377,3 +377,10 @@ Branch: `feature/android-stgmap02-runtime-foundation`.
 ## Android compile correction
 
 - Removed a duplicate InitializeStgMap02 definition discovered by the Android NDK build. Re-run Android CI before providing a test APK.
+
+
+## Verified migration build — 22 December 2026
+
+- Latest code commit `bfdae9329d97489439564b5ec236bab6ef53ed82`.
+- Native CI `51126695675` passed; Android debug build `51126695664` passed and produced a 1,437,952-byte APK artifact (expires 5 January 2027).
+- Remaining user-device validation: confirm the in-map lake hole is visually transparent, check province selection while chunks stream, and measure startup RAM/frame pacing on Android 9 / 2 GB.
