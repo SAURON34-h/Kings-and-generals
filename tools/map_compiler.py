@@ -139,16 +139,29 @@ def _validate_simple_ring(snapped: list[tuple[int, int]], feature_number: int) -
         raise MapCompileError(
             f"feature {feature_number}: ring contains a repeated vertex")
     count = len(snapped)
-    for first in range(count):
-        a, b = snapped[first], snapped[(first + 1) % count]
-        for second in range(first + 1, count):
-            # Consecutive edges share their expected endpoint; first/last do too.
-            if second == first + 1 or (first == 0 and second == count - 1):
+    # Sweep segment bounding boxes in X before exact intersection tests. This
+    # avoids the previous all-pairs scan on detailed but spatially sparse rings.
+    edges = []
+    for index, first in enumerate(snapped):
+        second = snapped[(index + 1) % count]
+        edges.append((min(first[0], second[0]), max(first[0], second[0]),
+                      min(first[1], second[1]), max(first[1], second[1]),
+                      index, first, second))
+    edges.sort(key=lambda edge: (edge[0], edge[2], edge[4]))
+    active = []
+    for min_x, max_x, min_y, max_y, index, first, second in edges:
+        active = [edge for edge in active if edge[1] >= min_x]
+        for other in active:
+            other_min_y, other_max_y, other_index = other[2], other[3], other[4]
+            if other_max_y < min_y or max_y < other_min_y:
                 continue
-            c, d = snapped[second], snapped[(second + 1) % count]
-            if _segments_intersect(a, b, c, d):
+            if (abs(index - other_index) == 1 or
+                    {index, other_index} == {0, count - 1}):
+                continue
+            if _segments_intersect(first, second, other[5], other[6]):
                 raise MapCompileError(
                     f"feature {feature_number}: polygon ring self-intersects")
+        active.append((min_x, max_x, min_y, max_y, index, first, second))
 
 
 def _parse_ring(raw: Any, feature_number: int, precision_scale: int):
