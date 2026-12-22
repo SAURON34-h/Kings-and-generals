@@ -1,4 +1,5 @@
 #include "strategos/map/map_binary_reader.hpp"
+#include "strategos/map/map_camera.hpp"
 #include "strategos/map/map_dataset.hpp"
 #include "strategos/map/map_mesh_builder.hpp"
 #include "strategos/map/ownership_borders.hpp"
@@ -282,6 +283,42 @@ void AppendFloat(std::vector<std::byte>& bytes, const float value) {
                   "five polygon edges should produce ten line vertices");
 }
 
+
+[[nodiscard]] bool TestCameraPanAndNorthUpOrientation() {
+    using strategos::map::CameraPanFractionToClip;
+    using strategos::map::ComputeCameraPanLimits;
+    using strategos::map::MapNormalizedYToClipY;
+    const auto square_limits = ComputeCameraPanLimits(1.0F, 1.0F, 8.0F);
+    const auto letterboxed_limits = ComputeCameraPanLimits(2.0F, 1.0F, 8.0F);
+    return Expect(square_limits.x == 7.0F && square_limits.y == 7.0F,
+                  "8x zoom should allow seven clip units of pan on a square map") &&
+           Expect(letterboxed_limits.x == 3.0F && letterboxed_limits.y == 7.0F,
+                  "pan limits should account for map and viewport aspect ratios") &&
+           Expect(MapNormalizedYToClipY(1.0F) > MapNormalizedYToClipY(0.0F),
+                  "north/high-latitude coordinates must render above south/low-latitude coordinates") &&
+           Expect(CameraPanFractionToClip(1.0F, square_limits.x) == 7.0F,
+                  "normalized pan fraction should reach the computed map edge");
+}
+
+[[nodiscard]] bool TestBinaryReaderPreflightsLargeCounts() {
+    std::vector<std::byte> header;
+    constexpr char magic[] = "STGMAP01";
+    for (std::size_t i = 0; i < sizeof(magic) - 1; ++i)
+        header.push_back(static_cast<std::byte>(magic[i]));
+    AppendU16(header, 1);
+    AppendU16(header, 0);
+    AppendU32(header, 4000000U);
+    AppendU32(header, 4000000U);
+    AppendU32(header, 1);
+    AppendU32(header, 4000000U);
+    AppendU32(header, 4000000U);
+    AppendU32(header, 4000000U);
+    MapDataset dataset;
+    const auto result = MapBinaryReader::Load(header, dataset);
+    return Expect(result.code == MapLoadCode::kTruncatedData,
+                  "huge counts with no payload must be rejected before allocation");
+}
+
 [[nodiscard]] bool TestBinaryMapReader() {
     const std::vector<std::byte> bytes = MakeValidMapBytes();
     MapDataset dataset;
@@ -312,6 +349,8 @@ int main() {
         TestRejectsInvalidGeometry() &&
         TestOwnershipBorders() &&
         TestConcavePolygonTriangulation() &&
+        TestCameraPanAndNorthUpOrientation() &&
+        TestBinaryReaderPreflightsLargeCounts() &&
         TestBinaryMapReader();
 
     if (!passed) {

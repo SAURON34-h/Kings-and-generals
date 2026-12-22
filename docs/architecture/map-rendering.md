@@ -28,6 +28,6 @@ Province outline lines are drawn from every polygon ring. Ownership border recor
 
 ## Lifecycle and performance
 
-OpenGL resources are created, used and normally released on the GLSurfaceView render thread. If Android recreates the GL context, stale handles are abandoned before a new renderer is created. The map uses `RENDERMODE_WHEN_DIRTY` to avoid continuous redraws when nothing changes. Touch input provides pan and pinch-zoom controls; camera updates are dispatched to the GL render thread.
+OpenGL resources are created, used and normally released on the GLSurfaceView render thread. If Android recreates the GL context, stale handles are abandoned before a new renderer is created. The map uses `RENDERMODE_WHEN_DIRTY` to avoid continuous redraws when nothing changes. Touch input provides pan and pinch-zoom controls. Kotlin and C++ exchange normalized pan fractions in [-1, 1]; C++ converts these into aspect-aware clip-space limits using map aspect, viewport aspect and zoom. At 8x zoom, a square map can travel up to ±7 clip units rather than being capped at ±2. GeoJSON latitude is north-up: normalized Y=0 maps to clip-space -1 (south/bottom), and Y=1 maps to +1 (north/top). Camera updates are dispatched to the GL render thread. Invalid or unreadable bundled map data is shown as an on-screen error rather than a silent blank map.
 
 Mesh data is uploaded once per surface creation. The current renderer is a first implementation and has not been benchmarked on physical low-memory devices.

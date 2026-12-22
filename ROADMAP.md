@@ -2,7 +2,7 @@
 
 **Status date:** 22 December 2026  
 **Repository:** [SAURON34-h/Kings-and-generals](https://github.com/SAURON34-h/Kings-and-generals)  
-**Current branch:** `map/stgtop02-topology-reader-v0.6.0` (PR pending verification)  
+**Current branch:** `fix/map-camera-orientation-loader-v0.7.0` (PR pending verification)  
 **Current checkpoint:** Native Android shell and STGMAP01 pipeline are verified in CI. An offline STGMAP02 compiler and initial tests exist, but STGMAP02 is not yet read by the Android runtime. Era-specific map identity and lineage are now architectural requirements.
 
 This roadmap describes the intended path from the current foundation to a polished, release-ready Android grand-strategy game engine and a playable game built on it. It is a dependency-aware plan, not a promise of dates. A phase is not complete just because code exists: its acceptance criteria and tests must pass.
@@ -479,7 +479,7 @@ A phase can only be marked complete when all applicable conditions are met:
 ## 17. Current checkpoint and next session handoff
 
 **Current phase:** Phase A — Map data foundation and scalable world map.  
-**Current subphase:** STGMAP02 manifest reader v0.5.0 is merged to `main` as PR #5 (squash commit `9986e946b3acc3a9bc503543ef820b2a52c8a7c3`). v0.6.0 topology reader is under development on `map/stgtop02-topology-reader-v0.6.0`; native and Android CI are pending. Chunk reader, catalog runtime loading, streaming and LOD remain pending.  
+**Current subphase:** STGMAP02 manifest reader v0.5.0 is merged to `main` as PR #5 (squash commit `9986e946b3acc3a9bc503543ef820b2a52c8a7c3`). v0.6.0 topology reader is merged to `main` as PR #6 (squash commit `0e61bdb8fa1314246d444add813ba90ab663d703`). v0.7.0 fixes zoom-scaled map panning, north-up rendering, loader count preflight and visible map-load errors; CI is pending. Chunk reader, catalog runtime loading, streaming and LOD remain pending.  
 **Province scale:** approximately 7,000 provinces per era map is the target; province partitions may differ by era. See `docs/era-map-identity.md`.  
 **Latest baseline native-verified commit:** `746bc6872254e1bd20bf64168d873501722254d4`; native run `51020822896` passed (6 CTest + 30 Python tests). This is the previous baseline, not verification of the new branch.  
 **Latest merged implementation:** `StgMap02ManifestReader` parses the 80-byte manifest header, province directory, terrain table and chunk directory. PR #5 passed native CI run `51022299505` (configure, build, CTest and Python compiler tests) and Android debug build run `51022299637`; it was squash-merged to `main` as `9986e946b3acc3a9bc503543ef820b2a52c8a7c3`.  

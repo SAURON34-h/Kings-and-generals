@@ -6,6 +6,10 @@ import android.os.Bundle
 import android.view.MotionEvent
 import android.view.ScaleGestureDetector
 import android.view.ViewGroup
+import android.graphics.Color
+import android.view.Gravity
+import android.widget.FrameLayout
+import android.widget.TextView
 import javax.microedition.khronos.egl.EGLConfig
 import javax.microedition.khronos.opengles.GL10
 import kotlin.math.abs
@@ -20,11 +24,21 @@ class MainActivity : Activity() {
     private var lastTouchX = 0.0F
     private var lastTouchY = 0.0F
     private var dragStarted = false
+    private lateinit var mapErrorView: TextView
+
+    private companion object { const val MAX_CAMERA_ZOOM = 8.0F }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val mapData = assets.open("maps/large_region_180.stgmap").use { it.readBytes() }
-        mapRenderer = NativeMapSurfaceRenderer(mapData)
+        val mapData = try {
+            assets.open("maps/large_region_180.stgmap").use { it.readBytes() }
+        } catch (error: Exception) {
+            showFatalMapError("Map asset could not be read: " + (error.message ?: "unknown error"))
+            return
+        }
+        mapRenderer = NativeMapSurfaceRenderer(mapData) { message ->
+            runOnUiThread { showMapError(message) }
+        }
         mapSurface = GLSurfaceView(this).apply {
             setEGLContextClientVersion(3)
             setRenderer(mapRenderer)
@@ -37,7 +51,7 @@ class MainActivity : Activity() {
         scaleDetector = ScaleGestureDetector(this,
             object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
                 override fun onScale(detector: ScaleGestureDetector): Boolean {
-                    cameraZoom = (cameraZoom * detector.scaleFactor).coerceIn(1.0F, 8.0F)
+                    cameraZoom = (cameraZoom * detector.scaleFactor).coerceIn(1.0F, MAX_CAMERA_ZOOM)
                     updateCamera()
                     return true
                 }
@@ -55,8 +69,11 @@ class MainActivity : Activity() {
                         val dy = event.y - lastTouchY
                         if (abs(dx) + abs(dy) > 1.5F) dragStarted = true
                         if (dragStarted) {
-                            cameraPanX += dx / mapSurface.width * 2.0F
-                            cameraPanY -= dy / mapSurface.height * 2.0F
+                            if (cameraZoom > 1.001F && mapSurface.width > 0 && mapSurface.height > 0) {
+                                val zoomTravel = cameraZoom - 1.0F
+                                cameraPanX = (cameraPanX + dx / mapSurface.width * 2.0F / zoomTravel).coerceIn(-1.0F, 1.0F)
+                                cameraPanY = (cameraPanY - dy / mapSurface.height * 2.0F / zoomTravel).coerceIn(-1.0F, 1.0F)
+                            }
                             updateCamera()
                         }
                         lastTouchX = event.x; lastTouchY = event.y
@@ -66,7 +83,35 @@ class MainActivity : Activity() {
             }
             true
         }
-        setContentView(mapSurface)
+        val root = FrameLayout(this)
+        root.addView(mapSurface, FrameLayout.LayoutParams(-1, -1))
+        mapErrorView = TextView(this).apply {
+            setTextColor(Color.WHITE)
+            textSize = 16.0F
+            gravity = Gravity.CENTER
+            setBackgroundColor(Color.rgb(35, 25, 25))
+            visibility = TextView.GONE
+            setPadding(24, 24, 24, 24)
+        }
+        root.addView(mapErrorView, FrameLayout.LayoutParams(-1, -1))
+        setContentView(root)
+    }
+
+    private fun showFatalMapError(message: String) {
+        setContentView(TextView(this).apply {
+            text = message
+            textSize = 16.0F
+            gravity = Gravity.CENTER
+            setTextColor(Color.WHITE)
+            setBackgroundColor(Color.rgb(35, 25, 25))
+            setPadding(24, 24, 24, 24)
+        })
+    }
+
+    private fun showMapError(message: String) {
+        if (!::mapErrorView.isInitialized) return
+        mapErrorView.text = message
+        mapErrorView.visibility = TextView.VISIBLE
     }
 
     private fun updateCamera() {
@@ -92,7 +137,10 @@ class MainActivity : Activity() {
     }
 }
 
-private class NativeMapSurfaceRenderer(private val mapData: ByteArray) : GLSurfaceView.Renderer {
+private class NativeMapSurfaceRenderer(
+    private val mapData: ByteArray,
+    private val onMapError: (String) -> Unit
+) : GLSurfaceView.Renderer {
     private var nativeHandle = 0L
     override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
         if (nativeHandle != 0L) {
@@ -101,6 +149,9 @@ private class NativeMapSurfaceRenderer(private val mapData: ByteArray) : GLSurfa
             nativeHandle = 0L
         }
         nativeHandle = NativeBridge.nativeCreate(mapData)
+        if (nativeHandle == 0L) {
+            onMapError("Map could not be loaded. The map data may be invalid or unsupported.")
+        }
     }
     override fun onSurfaceChanged(gl: GL10?, width: Int, height: Int) {
         if (nativeHandle != 0L) NativeBridge.nativeResize(nativeHandle, width, height)

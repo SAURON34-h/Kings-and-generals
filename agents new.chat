@@ -60,6 +60,21 @@ Read `docs/era-map-identity.md`.
 - Current draft header lacks era-map identity, revision, coordinate-system identifier and content hash. Do not overload reserved bytes; design a versioned metadata/catalog solution before reader finalisation.
 - Chunk paths must be package-relative and validated against traversal. Readers need checked arithmetic and CRC validation.
 
+## v0.6.0 topology reader — merged
+
+- PR #6 merged to `main` as `0e61bdb8fa1314246d444add813ba90ab663d703`.
+- Native CI run `51023842124`: SUCCESS.
+- Android debug build run `51023842115`: SUCCESS.
+- STGTOP02 reader validates header, payload length, CRC-32, manifest province count, edge IDs/types/flags and canonical ordering.
+
+## Current v0.7.0 bug-fix branch
+
+- `map_camera.hpp` defines shared max zoom and aspect-aware pan limits. Kotlin and C++ exchange normalized pan fractions; C++ maps those to available clip-space travel, allowing full map navigation at high zoom.
+- Removed the shader Y inversion: GeoJSON latitude/Y increases northward and OpenGL clip-space Y increases upward. Added native tests for the north-up coordinate contract and pan-limit calculations.
+- STGMAP01 loader now validates exact expected payload length before allocating vectors based on untrusted counts. A huge-count header with no payload is covered by a regression test.
+- Android UI now displays a visible error if the bundled map asset cannot be read or native loading fails.
+- CI for this branch is pending; do not merge until native and Android workflows pass.
+
 ## Latest commits and CI
 
 - Current main contains the 180-province compiler integration test and handoff update.
@@ -69,12 +84,19 @@ Read `docs/era-map-identity.md`.
 - These runs validate the latest commit at that checkpoint; they are not physical-device tests.
 - Era-map identity design document added in commit `d4b61cb889534c5df8eb4dddb1e169957ce0e6bc`.
 
+## Low-memory optimisation branch review
+
+- `optimisation/v0.4.0` is 26 commits ahead and 36 behind `main` (diverged). Do not merge it wholesale.
+- Relevant changes to port selectively: payload preflight before allocation; move-owned dataset vectors; capacity-based memory accounting; indexed province boundary buffers instead of duplicated boundary vertices; and a native graph benchmark/CI coverage.
+- Review each change against current v0.6.0 topology additions and v0.7.0 renderer fixes before porting.
+
 ## Next engineering sequence
 
 1. Correct the stale STGMAP02 documentation/status contradictions and align the binary spec with map-local IDs and era-map metadata.
 2. Add a versioned era-map descriptor/catalog and lineage format, with validation tests for split/merge and cross-map identity.
-3. Complete strict C++ STGMAP02 readers. The manifest reader v0.5.0 is merged; v0.6.0 adds topology CRC/reference validation. Next implement chunk parsing and chunk CRC verification.
-4. Add native tests that consume actual compiler-generated packages, including malformed/truncated/corrupt fixtures.
+3. Complete strict C++ STGMAP02 readers. v0.5.0 manifest reader and v0.6.0 topology reader are merged; next implement chunk parsing and chunk CRC verification.
+4. Port verified low-memory optimisations from the diverged `optimisation/v0.4.0` branch selectively, rather than merging the stale branch wholesale.
+5. Add native tests that consume actual compiler-generated packages, including malformed/truncated/corrupt fixtures.
 5. Add a generated stress fixture around 7,000 provinces; measure vertex counts, package bytes, chunk distribution, startup and peak memory.
 6. Implement bounded caches, camera visibility, asynchronous loading and LOD on the GL-owning thread.
 7. Add robust concave clipping and true geometric simplification before production geography.
