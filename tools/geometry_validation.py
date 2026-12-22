@@ -71,8 +71,8 @@ def _interiors_overlap(first: Ring, second: Ring) -> bool:
             d = second[(j + 1) % len(second)]
             if _proper_cross(a, b, c, d):
                 return True
-    return (_strictly_inside(first[0], second) or
-            _strictly_inside(second[0], first))
+    return (any(_strictly_inside(point, second) for point in first) or
+            any(_strictly_inside(point, first) for point in second))
 
 
 def reject_overlapping_interiors(
