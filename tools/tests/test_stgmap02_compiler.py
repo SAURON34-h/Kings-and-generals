@@ -70,7 +70,7 @@ class STGMAP02CompilerTests(unittest.TestCase):
             if path.endswith(".stgc"):
                 h=CHUNK_HEADER.unpack_from(data)
                 offset=CHUNK_HEADER.size
-                for _ in range(h[8]):
+                for _ in range(h[10]):
                     fragments.append(struct.unpack_from("<I",data,offset)[0])
                     offset+=20
         self.assertTrue(fragments)
