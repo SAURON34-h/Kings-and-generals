@@ -621,3 +621,11 @@ Next map work: validate this rendering path on the handset; then migrate picking
 - This prevents internal spatial partition edges from appearing as rectangular grid lines.
 - Chunk partitioning remains an internal streaming/indexing mechanism, not map border geometry.
 - CI and handset verification are pending.
+
+
+## 22 December 2026 — organic 200-province test geography candidate
+
+- Replace the 180-province and 7,000-province grid fixtures with one deterministic 200-province Voronoi map: four disconnected landmasses, curved coastlines, shared borders and irregular multi-sided province polygons.
+- Both map compilers are generated from the same GeoJSON source. Android packages the STGMAP02 output only.
+- Native CI checks exact province count, polygon vertex diversity, STGMAP01 mesh loading and full STGMAP02 package/chunk integration.
+- This is a synthetic geometry test map, not production geography. Physical 2 GB handset profiling remains required.

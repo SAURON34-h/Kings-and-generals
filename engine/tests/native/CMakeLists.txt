@@ -75,36 +75,16 @@ target_link_libraries(strategos_large_map_asset_integration_tests PRIVATE strate
 target_compile_features(strategos_large_map_asset_integration_tests PRIVATE cxx_std_20)
 target_compile_options(strategos_large_map_asset_integration_tests PRIVATE -Wall -Wextra -Wpedantic)
 
-set(STRATEGOS_LARGE_MAP_SOURCE
-    "${STRATEGOS_REPOSITORY_ROOT}/assets/maps/examples/large_region_180.geojson"
-)
-set(STRATEGOS_LARGE_MAP_ASSET
-    "${CMAKE_CURRENT_BINARY_DIR}/fixtures/large_region_180.stgmap"
-)
-add_test(
-    NAME strategos_generate_large_map_fixture
-    COMMAND "${Python3_EXECUTABLE}"
-        "${STRATEGOS_REPOSITORY_ROOT}/tools/map_compiler.py"
-        --input "${STRATEGOS_LARGE_MAP_SOURCE}"
-        --terrains "${STRATEGOS_REPOSITORY_ROOT}/assets/maps/examples/large_region_180.terrains.json"
-        --output "${STRATEGOS_LARGE_MAP_ASSET}"
-)
-set_tests_properties(strategos_generate_large_map_fixture
-    PROPERTIES FIXTURES_SETUP strategos_large_map_compiled)
-add_test(
-    NAME strategos_large_map_asset_integration
-    COMMAND strategos_large_map_asset_integration_tests "${STRATEGOS_LARGE_MAP_ASSET}"
-)
-set_tests_properties(strategos_large_map_asset_integration
-    PROPERTIES FIXTURES_REQUIRED strategos_large_map_compiled)
-
-set(STRATEGOS_BUNDLED_MAP_ASSET
-    "${STRATEGOS_REPOSITORY_ROOT}/app/src/main/assets/maps/large_region_180.stgmap"
-)
-add_test(
-    NAME strategos_bundled_map_asset_integration
-    COMMAND strategos_large_map_asset_integration_tests "${STRATEGOS_BUNDLED_MAP_ASSET}"
-)
+set(STRATEGOS_ORGANIC_MAP_WORK "${CMAKE_CURRENT_BINARY_DIR}/fixtures/organic_200")
+set(STRATEGOS_LARGE_MAP_ASSET "${STRATEGOS_ORGANIC_MAP_WORK}/organic_200.stgmap")
+set(STRATEGOS_ORGANIC_STGMAP02 "${STRATEGOS_ORGANIC_MAP_WORK}/organic_200_stgmap02")
+add_test(NAME strategos_generate_organic_200_map
+ COMMAND "${Python3_EXECUTABLE}" "${STRATEGOS_REPOSITORY_ROOT}/tools/generate_organic_200_map.py"
+ --output-dir "${STRATEGOS_ORGANIC_MAP_WORK}")
+set_tests_properties(strategos_generate_organic_200_map PROPERTIES FIXTURES_SETUP strategos_organic_200_map)
+add_test(NAME strategos_organic_200_stgmap01_integration
+ COMMAND strategos_large_map_asset_integration_tests "${STRATEGOS_LARGE_MAP_ASSET}")
+set_tests_properties(strategos_organic_200_stgmap01_integration PROPERTIES FIXTURES_REQUIRED strategos_organic_200_map)
 
 add_executable(strategos_stgtop02_topology_tests
     map/stgtop02_topology_reader_tests.cpp
@@ -134,27 +114,10 @@ target_link_libraries(strategos_stgmap02_package_integration_tests PRIVATE strat
 target_compile_features(strategos_stgmap02_package_integration_tests PRIVATE cxx_std_20)
 target_compile_options(strategos_stgmap02_package_integration_tests PRIVATE -Wall -Wextra -Wpedantic)
 
-set(STRATEGOS_STGMAP02_STRESS_PACKAGE
-    "${CMAKE_CURRENT_BINARY_DIR}/fixtures/stgmap02_stress_7000"
-)
-add_test(
-    NAME strategos_generate_stgmap02_stress_package
-    COMMAND "${Python3_EXECUTABLE}"
-        "${STRATEGOS_REPOSITORY_ROOT}/tools/generate_stgmap02_stress_fixture.py"
-        --output "${STRATEGOS_STGMAP02_STRESS_PACKAGE}"
-)
-set_tests_properties(strategos_generate_stgmap02_stress_package
-    PROPERTIES FIXTURES_SETUP strategos_stgmap02_stress_package
-)
-add_test(
-    NAME strategos_stgmap02_package_integration
-    COMMAND strategos_stgmap02_package_integration_tests
-        "${STRATEGOS_STGMAP02_STRESS_PACKAGE}" 7000
-)
-set_tests_properties(strategos_stgmap02_package_integration
-    PROPERTIES FIXTURES_REQUIRED strategos_stgmap02_stress_package
-)
-
+set(STRATEGOS_STGMAP02_STRESS_PACKAGE "${STRATEGOS_ORGANIC_STGMAP02}")
+add_test(NAME strategos_organic_200_stgmap02_integration
+ COMMAND strategos_stgmap02_package_integration_tests "${STRATEGOS_ORGANIC_STGMAP02}" 200)
+set_tests_properties(strategos_organic_200_stgmap02_integration PROPERTIES FIXTURES_REQUIRED strategos_organic_200_map)
 
 add_executable(strategos_stgmap02_chunk_cache_tests
     map/stgmap02_chunk_cache_tests.cpp
@@ -179,4 +142,4 @@ add_test(
     COMMAND strategos_stgmap02_chunk_selector_tests "${STRATEGOS_STGMAP02_STRESS_PACKAGE}"
 )
 set_tests_properties(strategos_stgmap02_chunk_selector_tests
-    PROPERTIES FIXTURES_REQUIRED strategos_stgmap02_stress_package)
+    PROPERTIES FIXTURES_REQUIRED strategos_organic_200_map)

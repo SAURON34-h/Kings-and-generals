@@ -306,3 +306,11 @@ Branch: `feature/android-stgmap02-runtime-foundation`.
 - These edges are spatial partition seams, not geographic borders. Drawing them creates visible rectangular grid lines even when province geometry is irregular.
 - Province edges crossing chunk interiors remain rendered. The spatial chunk grid remains an internal loading/indexing structure, not a visual province grid.
 - Native and Android CI plus handset inspection are required to verify this correction.
+
+
+## Organic 200-province test map candidate — 22 December 2026
+
+- Replaces the old regular-grid fixture sources with one deterministic 200-province Voronoi geography across four separate curved landmasses.
+- Both offline compilers consume the same GeoJSON; Android packages STGMAP02.
+- CI checks exact count, irregular polygon vertex distributions, native mesh loading and all STGMAP02 chunks.
+- Synthetic geometry only. Physical Android 9 / 2 GB device performance remains unverified.
