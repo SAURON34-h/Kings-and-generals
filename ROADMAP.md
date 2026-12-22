@@ -473,12 +473,12 @@ A phase can only be marked complete when all applicable conditions are met:
 ## 17. Current checkpoint and next session handoff
 
 **Current phase:** Phase A — Map data foundation and scalable world map.  
-**Current subphase:** A1 architecture and binary draft specification documented; compiler implementation not yet started.  
+**Current subphase:** STGMAP02 offline compiler and initial tests implemented; native reader and runtime streaming not started.  
 **Latest work:** `82d4361a140e0e45b3dc29d5a3f16a6513f98bd7` (binary specification), followed by handoff update `dd9c974ad30e5be32faf843011c85e8f3c50241d`.  
 **Latest verified CI for that commit:**
 - Native run 51015929584: success.
 - Android debug run 51015929622: success.
 
-**Next concrete task:** review the draft format against implementation needs, add executable binary test vectors, then implement the STGMAP02 compiler for the 180-province fixture. Use robust polygon clipping (or explicitly reject unsupported concave cases), preserve IDs across chunks/LODs, and add deterministic seam/reference/CRC tests before implementing the C++ reader.
+**Next concrete task:** run and fix STGMAP02 compiler CI against the 180-province fixture; add seam/CRC/corruption tests; then implement strict C++ readers for manifest, topology and chunks. The current compiler supports convex clipping and rejects concave rings crossing chunk boundaries.
 
 **Do not mark STGMAP02 complete** until chunk streaming, cache limits, LOD switching and physical-device profiling are also complete.
