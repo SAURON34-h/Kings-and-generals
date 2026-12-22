@@ -503,3 +503,11 @@ Branch: `feature/android-stgmap02-runtime-foundation`.
 - Work order is strict: complete and validate Province before Geography; complete and validate Geography before Political.
 - Rivers and mountain ranges are geographic features that can cross multiple provinces; they must not be cut at province borders. Political colours are composited over the first two layers and ownership updates must not rebuild static geometry.
 - No implementation is claimed by this roadmap restructuring alone. All newly listed tasks remain open unless individually marked complete based on existing verified implementation.
+
+
+## Pinch-zoom focal anchoring correction — 22 December 2026
+
+- Pinch zoom is applied around ScaleGestureDetector's focus point rather than changing scale while retaining an unrelated pan offset.
+- The renderer computes the world point beneath the focus using native old/new camera pan limits, then derives the pan required to keep that point stationary. At map boundaries, pan is clamped to the valid map extent.
+- The calculation runs on the GL thread and uses the same native pan-limit function as rendering/chunk selection; the resulting camera state is synchronized back to Activity state for subsequent drags and saved-state restoration.
+- Validate edge-focused zoom and rapid pinch sequences on the Android 9 / 2 GB handset; CI verifies build and automated regressions but cannot replace touch testing.

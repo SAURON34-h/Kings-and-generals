@@ -132,7 +132,7 @@ All three layers are rendered together at runtime, but their source data, compil
 - [x] Implement province selection and visible-fragment selection outlines.
 - [~] Preserve selected province ID across Activity recreation and portrait/landscape changes; confirm rotation behavior on handset.
 - [x] Render province fill and province boundaries as separate index streams.
-- [ ] Eliminate all remaining visible province-border cracks/slivers and validate coast/border joins on complex organic fixtures.
+- [~] Eliminate the visible province-border cracks/slivers reported on the current organic handset build; user confirms the visible black border artifacts are fully fixed. Broader complex-fixture/coastline seam validation remains open.
 - [ ] Add a selected-province information read model independent of Android UI and renderer internals.
 - [ ] Add accessible province touch targets and UI scaling for small Android screens.
 - [ ] Validate rapid panning, zoom changes, surface recreation, background/foreground transitions and low-memory pressure.
@@ -807,3 +807,9 @@ A completed checkbox means the described acceptance criterion is implemented and
 - Native regression tests verify counters and the peak remains within the configured budget.
 - This is a diagnostics API, not a user-facing monitor panel. It does not report process RSS, allocator overhead, GPU-driver memory, asset read latency, mesh build time or GL upload time.
 - Cache/load/upload timing, queue-depth telemetry, a debug UI and physical-device profiling remain open.
+
+
+### Latest interaction correction — pinch zoom focus
+
+- [x] Preserve the map-space point beneath the pinch centroid while zooming, using native camera pan limits and clamping only when the map boundary is reached.
+- [ ] Confirm edge-focused zoom and rapid pinch behaviour on the physical Android 9 / 2 GB target device.

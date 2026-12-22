@@ -68,7 +68,14 @@ class MainActivity : Activity() {
         }
         mapRenderer = NativeMapSurfaceRenderer(
             assets, stgMap02Manifest, cameraZoom, cameraPanX, cameraPanY,
-            selectedProvinceId, { mapSurface.requestRender() }
+            selectedProvinceId, { mapSurface.requestRender() },
+            { zoom, panX, panY ->
+                runOnUiThread {
+                    cameraZoom = zoom
+                    cameraPanX = panX
+                    cameraPanY = panY
+                }
+            }
         ) { message ->
             runOnUiThread { showMapError(message) }
         }
@@ -84,15 +91,19 @@ class MainActivity : Activity() {
         scaleDetector = ScaleGestureDetector(this,
             object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
                 override fun onScale(detector: ScaleGestureDetector): Boolean {
-                    cameraZoom = (cameraZoom * detector.scaleFactor).coerceIn(1.0F, MAX_CAMERA_ZOOM)
-                    // Once the map fits the viewport, there is no valid pan range.
-                    // Clear latent normalized offsets so they cannot reappear as a jump
-                    // on the next small zoom-in.
-                    if (cameraZoom <= 1.0F + FIT_ZOOM_EPSILON) {
-                        cameraPanX = 0.0F
-                        cameraPanY = 0.0F
+                    val nextZoom = (cameraZoom * detector.scaleFactor)
+                        .coerceIn(1.0F, MAX_CAMERA_ZOOM)
+                    cameraZoom = nextZoom
+                    // Preserve the world point under the pinch centroid. Computing the
+                    // new pan on the GL thread uses the same native pan limits as drawing
+                    // and chunk selection, avoiding aspect-ratio/edge drift.
+                    val focusX = detector.focusX
+                    val focusY = detector.focusY
+                    mapSurface.queueEvent {
+                        mapRenderer.zoomAt(nextZoom, focusX, focusY,
+                            mapSurface.width, mapSurface.height)
                     }
-                    updateCamera()
+                    mapSurface.requestRender()
                     return true
                 }
             })
@@ -261,6 +272,7 @@ private class NativeMapSurfaceRenderer(
     initialPanY: Float,
     initialSelectedProvince: Int,
     private val requestFrame: () -> Unit,
+    private val onCameraChanged: (Float, Float, Float) -> Unit,
     private val onMapError: (String) -> Unit
 ) : GLSurfaceView.Renderer {
     private var nativeHandle = 0L
@@ -338,6 +350,37 @@ private class NativeMapSurfaceRenderer(
             refreshPanLimits(zoom)
             refreshVisibleChunks()
         }
+    }
+    /**
+     * Apply pinch zoom around the gesture focus. The world-space point under the
+     * focus remains stationary unless the required pan reaches a map boundary.
+     * Runs on the GL thread so both old/new pan limits come from the native camera.
+     */
+    fun zoomAt(zoom: Float, focusX: Float, focusY: Float, width: Int, height: Int) {
+        if (nativeHandle == 0L || width <= 0 || height <= 0) return
+        val nextZoom = zoom.coerceIn(1.0F, 32.0F)
+        val clipX = 2.0F * focusX / width.toFloat() - 1.0F
+        val clipY = 1.0F - 2.0F * focusY / height.toFloat()
+        val oldLimits = NativeBridge.nativeGetCameraPanLimits(nativeHandle, desiredZoom)
+        val newLimits = NativeBridge.nativeGetCameraPanLimits(nativeHandle, nextZoom)
+        if (oldLimits.size < 2 || newLimits.size < 2) return
+        val oldPanClipX = desiredPanX * oldLimits[0]
+        val oldPanClipY = desiredPanY * oldLimits[1]
+        val worldAtFocusX = (clipX - oldPanClipX) / desiredZoom
+        val worldAtFocusY = (clipY - oldPanClipY) / desiredZoom
+        val requiredPanClipX = clipX - worldAtFocusX * nextZoom
+        val requiredPanClipY = clipY - worldAtFocusY * nextZoom
+        val nextPanX = if (newLimits[0] > 1.0e-6F)
+            (requiredPanClipX / newLimits[0]).coerceIn(-1.0F, 1.0F) else 0.0F
+        val nextPanY = if (newLimits[1] > 1.0e-6F)
+            (requiredPanClipY / newLimits[1]).coerceIn(-1.0F, 1.0F) else 0.0F
+        desiredZoom = nextZoom
+        desiredPanX = nextPanX
+        desiredPanY = nextPanY
+        NativeBridge.nativeSetCamera(nativeHandle, nextZoom, nextPanX, nextPanY)
+        refreshPanLimits(nextZoom)
+        refreshVisibleChunks()
+        onCameraChanged(nextZoom, nextPanX, nextPanY)
     }
     private fun refreshVisibleChunks() {
         if (stgMap02IndexHandle == 0L || viewportAspect <= 0.0F) {
