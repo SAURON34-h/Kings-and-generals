@@ -148,6 +148,9 @@ class MainActivity : Activity() {
                         mapSurface.queueEvent {
                             val provinceId = mapRenderer.hitTest(tapX, tapY)
                             mapRenderer.setSelectedProvince(provinceId)
+                            // Selection only dirties the outline buffer. Explicitly request
+                            // a frame because this surface renders on demand, not continuously.
+                            mapSurface.requestRender()
                             runOnUiThread {
                                 mapStatusView.text = if (provinceId >= 0)
                                     "Selected province: $provinceId"
