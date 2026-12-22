@@ -22,6 +22,7 @@ public:
 
     [[nodiscard]] bool Initialize(const strategos::map::MapRenderMesh& mesh);
     void Resize(std::int32_t width, std::int32_t height) noexcept;
+    void SetCamera(float zoom, float pan_x, float pan_y) noexcept;
     void Draw() noexcept;
     void Shutdown() noexcept;
     void AbandonContext() noexcept;
@@ -43,6 +44,11 @@ private:
     GLint map_aspect_location_ = -1;
     GLint elevation_scale_location_ = -1;
     GLint boundary_factor_location_ = -1;
+    GLint camera_zoom_location_ = -1;
+    GLint camera_pan_location_ = -1;
+    float camera_zoom_ = 1.0F;
+    float camera_pan_x_ = 0.0F;
+    float camera_pan_y_ = 0.0F;
     float map_min_x_ = 0.0F;
     float map_min_y_ = 0.0F;
     float map_size_x_ = 1.0F;
