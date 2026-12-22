@@ -186,8 +186,8 @@ def adjacency(provinces, precision):
     """Return neighbours for nearly collinear positive-length shared borders."""
     from math import hypot
     scale=10**precision
-    direction_scale=10_000_000
-    line_tolerance=16.0
+    direction_scale=5_000_000
+    line_tolerance=32.0
     line_events={}
     for p in provinces:
         for ring in p.rings:
