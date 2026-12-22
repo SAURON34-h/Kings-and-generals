@@ -219,6 +219,7 @@ void AppendFloat(std::vector<std::byte>& bytes, const float value) {
     if (!Expect(dataset.province_map().SetOwner(0, 7), "owner update should succeed")) return false;
     if (!Expect(dataset.province_map().FindProvince(0)->owner_id == 7,
                 "province owner should update")) return false;
+    if (!Expect(dataset.MemoryBytes() > 0, "dataset should report memory usage")) return false;
     return Expect(!dataset.province_map().SetOwner(9, 7),
                   "unknown province owner update should fail");
 }
@@ -278,8 +279,30 @@ void AppendFloat(std::vector<std::byte>& bytes, const float value) {
     if (!Expect(built.ok(), "concave polygon should triangulate")) return false;
     if (!Expect(mesh.fill_vertices.size() == 5, "mesh should retain five vertices")) return false;
     if (!Expect(mesh.fill_indices.size() == 9, "five-vertex polygon should make three triangles")) return false;
-    return Expect(mesh.boundary_vertices.size() == 10,
-                  "five polygon edges should produce ten line vertices");
+    if (!Expect(mesh.boundary_indices.size() == 10,
+                "five polygon edges should produce ten line indices")) return false;
+    return Expect(mesh.MemoryBytes() > 0, "render mesh should report memory usage");
+}
+
+[[nodiscard]] bool TestBinaryReaderPreflightsLargeCounts() {
+    std::vector<std::byte> header;
+    constexpr char magic[] = "STGMAP01";
+    for (std::size_t i = 0; i < sizeof(magic) - 1; ++i) {
+        header.push_back(static_cast<std::byte>(magic[i]));
+    }
+    AppendU16(header, 1);
+    AppendU16(header, 0);
+    AppendU32(header, 4'000'000U);
+    AppendU32(header, 4'000'000U);
+    AppendU32(header, 1);
+    AppendU32(header, 4'000'000U);
+    AppendU32(header, 4'000'000U);
+    AppendU32(header, 4'000'000U);
+
+    MapDataset dataset;
+    const auto result = MapBinaryReader::Load(header, dataset);
+    return Expect(result.code == MapLoadCode::kTruncatedData,
+                  "large counts without payload should fail before allocation");
 }
 
 [[nodiscard]] bool TestBinaryMapReader() {
@@ -312,6 +335,7 @@ int main() {
         TestRejectsInvalidGeometry() &&
         TestOwnershipBorders() &&
         TestConcavePolygonTriangulation() &&
+        TestBinaryReaderPreflightsLargeCounts() &&
         TestBinaryMapReader();
 
     if (!passed) {

@@ -58,8 +58,12 @@ public:
     [[nodiscard]] MapValidationResult Load(
         std::span<const ProvinceRecord> provinces,
         std::span<const ProvinceId> adjacency);
+    [[nodiscard]] MapValidationResult LoadOwned(
+        std::vector<ProvinceRecord> provinces,
+        std::vector<ProvinceId> adjacency);
 
     void Clear() noexcept;
+    [[nodiscard]] std::size_t MemoryBytes() const noexcept;
 
     [[nodiscard]] std::size_t province_count() const noexcept;
     [[nodiscard]] const ProvinceRecord* FindProvince(ProvinceId id) const noexcept;

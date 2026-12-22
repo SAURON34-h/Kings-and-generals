@@ -56,8 +56,9 @@ GitHub Actions runs the native core test suite on foundation, map and renderer b
 
 - **v0.1.0 foundation:** native Android shell, JNI integration and province adjacency graph.
 - **v0.2.0 map data:** terrain definitions, province polygon rings, binary map loading, ownership updates and ownership border extraction.
-- **v0.3.0 renderer foundation:** concave polygon triangulation, native OpenGL ES 3.0 rendering, terrain colour/elevation shading and province outlines.
+- **v0.3.0 renderer foundation:** concave polygon triangulation, native OpenGL ES 3.0 rendering, terrain colour/elevation shading, province outlines and touch camera controls.
+- **v0.4.0 optimisation:** ownership-transfer map loading, capacity-based memory accounting, indexed province outlines and a 100,000-province synthetic benchmark.
 
 The renderer currently displays a small procedural demonstration map with touch pan and pinch-zoom. Scenario file selection, map authoring tools, province hit testing, holes in polygons, political border styling and full production map assets remain future work.
 
-Native core tests are run in CI. The Android APK has not yet been verified on physical hardware, and no 2 GB RAM performance claim is made until profiling is completed on a representative device.
+Native core tests and an Android debug APK build run in CI. The APK has not been tested on physical hardware, and no 2 GB RAM performance claim is made until profiling is completed on a representative device.

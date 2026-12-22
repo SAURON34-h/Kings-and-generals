@@ -13,6 +13,22 @@ DatasetValidationResult MapDataset::Load(
     const std::span<const ProvinceShape> shapes,
     const std::span<const PolygonRing> rings,
     const std::span<const MapPoint> vertices) {
+    return LoadOwned(
+        std::vector<ProvinceRecord>(provinces.begin(), provinces.end()),
+        std::vector<ProvinceId>(adjacency.begin(), adjacency.end()),
+        std::vector<TerrainDefinition>(terrains.begin(), terrains.end()),
+        std::vector<ProvinceShape>(shapes.begin(), shapes.end()),
+        std::vector<PolygonRing>(rings.begin(), rings.end()),
+        std::vector<MapPoint>(vertices.begin(), vertices.end()));
+}
+
+DatasetValidationResult MapDataset::LoadOwned(
+    std::vector<ProvinceRecord> provinces,
+    std::vector<ProvinceId> adjacency,
+    std::vector<TerrainDefinition> terrains,
+    std::vector<ProvinceShape> shapes,
+    std::vector<PolygonRing> rings,
+    std::vector<MapPoint> vertices) {
     if (shapes.size() != provinces.size()) {
         return {DatasetValidationCode::kShapeCountMismatch, 0, 0};
     }
@@ -83,22 +99,18 @@ DatasetValidationResult MapDataset::Load(
     }
 
     ProvinceMap new_map;
-    const MapValidationResult map_result = new_map.Load(provinces, adjacency);
+    const MapValidationResult map_result = new_map.LoadOwned(
+        std::move(provinces), std::move(adjacency));
     if (!map_result.ok()) {
-        return {DatasetValidationCode::kShapeCountMismatch,
+        return {DatasetValidationCode::kInvalidProvinceGraph,
                 map_result.province_id, map_result.related_id};
     }
 
-    std::vector<TerrainDefinition> new_terrains(terrains.begin(), terrains.end());
-    std::vector<ProvinceShape> new_shapes(shapes.begin(), shapes.end());
-    std::vector<PolygonRing> new_rings(rings.begin(), rings.end());
-    std::vector<MapPoint> new_vertices(vertices.begin(), vertices.end());
-
     province_map_ = std::move(new_map);
-    terrains_.swap(new_terrains);
-    shapes_.swap(new_shapes);
-    rings_.swap(new_rings);
-    vertices_.swap(new_vertices);
+    terrains_.swap(terrains);
+    shapes_.swap(shapes);
+    rings_.swap(rings);
+    vertices_.swap(vertices);
     return {};
 }
 
@@ -108,6 +120,14 @@ void MapDataset::Clear() noexcept {
     shapes_.clear();
     rings_.clear();
     vertices_.clear();
+}
+
+std::size_t MapDataset::MemoryBytes() const noexcept {
+    return province_map_.MemoryBytes() +
+           terrains_.capacity() * sizeof(TerrainDefinition) +
+           shapes_.capacity() * sizeof(ProvinceShape) +
+           rings_.capacity() * sizeof(PolygonRing) +
+           vertices_.capacity() * sizeof(MapPoint);
 }
 
 const ProvinceMap& MapDataset::province_map() const noexcept {
