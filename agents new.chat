@@ -213,3 +213,32 @@ Read `docs/era-map-identity.md`.
 - Physical handset profiling is required: cold start, memory, frame pacing, and touch-picking response. No 2 GB performance claim until the actual handset is measured.
 - Camera-driven streaming, asynchronous chunk loading, GPU cache eviction and genuine geometric LOD are not implemented by this candidate and remain subsequent milestones.
 - Every implementation commit updates both this handoff and ROADMAP.md.
+
+
+## Verified handset checkpoint — 22 December 2026
+
+- PR #20 was squash-merged to `main` as `257fe0542cb2f4add7058478c7780c47536af11b`.
+- Native CI run `51076009635`: SUCCESS. Android debug run `51076009534`: SUCCESS.
+- Android is now loading a generated 7,000-province STGMAP01 synthetic stress asset (`maps/stress_7000.stgmap`) rather than the old 180-province bundled sample.
+- Native hit testing and Android tap selection are present. The user reports province IDs are returned and the selected ID remains shown while zooming/panning.
+- User-reported maximum RAM reading: 202 MB. User-reported average: below 1 MB; this is not consistent with the same process-memory metric and needs clarification or a profiler capture. Do not interpret this as verified average RAM.
+- The 7,000-province sample is a regular synthetic 100×70 quadrilateral grid, not real geography. It is a baseline workload, not a worst-case geometry workload.
+- Latest Android artifact is `strategos-maximum-debug-apk` from run `51076009534`, approximately 1.23 MB, expiring 5 January 2027.
+- PR #19 CI action maintenance has merged; action versions are updated to Node 24-compatible major releases.
+
+## Current work — STGMAP02 camera-visible chunk query
+
+- Active branch: `feature/stgmap02-camera-visible-chunk-selector`.
+- Adds `MapWorldBounds` and `ComputeCameraVisibleBounds` to invert the same aspect/zoom/pan transform used by the renderer.
+- Adds `StgMap02ChunkSelector`, which pre-indexes chunk grid coordinates separately per LOD and selects chunk indices intersecting a camera world rectangle with an optional one-cell safety margin.
+- Selector build validates grid coordinates against manifest chunk bounds and rejects duplicate grid positions or irregular/malformed cells.
+- Native tests use the generated 7,000-province STGMAP02 stress package. They cover exact camera bounds, LOD0/LOD1, 3×3 padded selection, edge clipping, out-of-map views and invalid inputs.
+- This feature is only a tested native selection layer at this checkpoint; it is not yet wired to Android package reading, worker-thread loading or GL buffer uploads. Android still uses STGMAP01 for its on-device stress test.
+- Every implementation commit updates ROADMAP.md and this handoff.
+
+
+## PR #21 CI correction
+
+- Initial native CI run `51078868599` compiled all targets, then failed only the new `strategos_stgmap02_chunk_selector_tests` because its sample camera rectangle assumed 4-unit LOD0 cells.
+- Repository stress-fixture generator actually calls the compiler with `cell_width=10.0` and `cell_height=10.0`; LOD1 doubles this to 20.0. Test sample rectangles are being corrected to match.
+- No selector implementation change is implied by this failure. Do not merge until the corrected native CTest and Android workflow pass.
