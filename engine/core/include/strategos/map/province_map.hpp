@@ -63,6 +63,7 @@ public:
 
     [[nodiscard]] std::size_t province_count() const noexcept;
     [[nodiscard]] const ProvinceRecord* FindProvince(ProvinceId id) const noexcept;
+    [[nodiscard]] bool SetOwner(ProvinceId id, CountryId owner_id) noexcept;
 
     [[nodiscard]] std::span<const ProvinceId> Neighbours(
         ProvinceId id) const noexcept;
