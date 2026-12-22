@@ -138,7 +138,7 @@ bool NativeMapRenderer::Initialize(
             static_cast<std::size_t>(std::numeric_limits<GLsizei>::max()) ||
         mesh.fill_indices.size() >
             static_cast<std::size_t>(std::numeric_limits<GLsizei>::max()) ||
-        mesh.boundary_vertices.size() >
+        mesh.boundary_indices.size() >
             static_cast<std::size_t>(std::numeric_limits<GLsizei>::max())) {
         return false;
     }
@@ -168,10 +168,10 @@ bool NativeMapRenderer::Initialize(
     glGenVertexArrays(1, &vertex_array_);
     glGenBuffers(1, &fill_buffer_);
     glGenBuffers(1, &index_buffer_);
-    glGenBuffers(1, &boundary_buffer_);
+    glGenBuffers(1, &boundary_index_buffer_);
 
     if (vertex_array_ == 0 || fill_buffer_ == 0 ||
-        index_buffer_ == 0 || boundary_buffer_ == 0) {
+        index_buffer_ == 0 || boundary_index_buffer_ == 0) {
         Shutdown();
         return false;
     }
@@ -208,16 +208,15 @@ bool NativeMapRenderer::Initialize(
         2, 4, GL_FLOAT, GL_FALSE, stride,
         reinterpret_cast<const void*>(offsetof(strategos::map::MapRenderVertex, red)));
 
-    glBindBuffer(GL_ARRAY_BUFFER, boundary_buffer_);
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, boundary_index_buffer_);
     glBufferData(
-        GL_ARRAY_BUFFER,
-        static_cast<GLsizeiptr>(
-            mesh.boundary_vertices.size() * sizeof(strategos::map::MapRenderVertex)),
-        mesh.boundary_vertices.data(),
+        GL_ELEMENT_ARRAY_BUFFER,
+        static_cast<GLsizeiptr>(mesh.boundary_indices.size() * sizeof(std::uint32_t)),
+        mesh.boundary_indices.data(),
         GL_STATIC_DRAW);
 
     index_count_ = static_cast<GLsizei>(mesh.fill_indices.size());
-    boundary_vertex_count_ = static_cast<GLsizei>(mesh.boundary_vertices.size());
+    boundary_index_count_ = static_cast<GLsizei>(mesh.boundary_indices.size());
 
     glBindVertexArray(0);
     glBindBuffer(GL_ARRAY_BUFFER, 0);
@@ -283,19 +282,10 @@ void NativeMapRenderer::Draw() noexcept {
     glUniform1f(boundary_factor_location_, 1.0F);
     glDrawElements(GL_TRIANGLES, index_count_, GL_UNSIGNED_INT, nullptr);
 
-    if (boundary_vertex_count_ > 0) {
-        glBindBuffer(GL_ARRAY_BUFFER, boundary_buffer_);
-        glVertexAttribPointer(
-            0, 2, GL_FLOAT, GL_FALSE, stride,
-            reinterpret_cast<const void*>(offsetof(strategos::map::MapRenderVertex, x)));
-        glVertexAttribPointer(
-            1, 1, GL_FLOAT, GL_FALSE, stride,
-            reinterpret_cast<const void*>(offsetof(strategos::map::MapRenderVertex, elevation)));
-        glVertexAttribPointer(
-            2, 4, GL_FLOAT, GL_FALSE, stride,
-            reinterpret_cast<const void*>(offsetof(strategos::map::MapRenderVertex, red)));
+    if (boundary_index_count_ > 0) {
+        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, boundary_index_buffer_);
         glUniform1f(boundary_factor_location_, 0.38F);
-        glDrawArrays(GL_LINES, 0, boundary_vertex_count_);
+        glDrawElements(GL_LINES, boundary_index_count_, GL_UNSIGNED_INT, nullptr);
     }
 
     glBindVertexArray(0);
@@ -309,9 +299,9 @@ void NativeMapRenderer::AbandonContext() noexcept {
     vertex_array_ = 0;
     fill_buffer_ = 0;
     index_buffer_ = 0;
-    boundary_buffer_ = 0;
+    boundary_index_buffer_ = 0;
     index_count_ = 0;
-    boundary_vertex_count_ = 0;
+    boundary_index_count_ = 0;
 }
 
 void NativeMapRenderer::Shutdown() noexcept {
