@@ -19,6 +19,8 @@ uniform vec2 uMapSize;
 uniform float uViewportAspect;
 uniform float uMapAspect;
 uniform float uElevationScale;
+uniform float uCameraZoom;
+uniform vec2 uCameraPan;
 
 out vec4 vColor;
 out float vShade;
@@ -31,6 +33,7 @@ void main() {
     float correctionY = min(1.0, uMapAspect / uViewportAspect);
     clipPosition *= vec2(correctionX, correctionY);
     clipPosition.y = -clipPosition.y;
+    clipPosition = clipPosition * uCameraZoom + uCameraPan;
     clipPosition.y += aElevation * uElevationScale;
 
     gl_Position = vec4(clipPosition, 0.0, 1.0);
@@ -111,10 +114,13 @@ bool NativeMapRenderer::CreateProgram() noexcept {
     map_aspect_location_ = glGetUniformLocation(program_, "uMapAspect");
     elevation_scale_location_ = glGetUniformLocation(program_, "uElevationScale");
     boundary_factor_location_ = glGetUniformLocation(program_, "uBoundaryFactor");
+    camera_zoom_location_ = glGetUniformLocation(program_, "uCameraZoom");
+    camera_pan_location_ = glGetUniformLocation(program_, "uCameraPan");
 
     return map_min_location_ >= 0 && map_size_location_ >= 0 &&
            viewport_aspect_location_ >= 0 && map_aspect_location_ >= 0 &&
-           elevation_scale_location_ >= 0 && boundary_factor_location_ >= 0;
+           elevation_scale_location_ >= 0 && boundary_factor_location_ >= 0 &&
+           camera_zoom_location_ >= 0 && camera_pan_location_ >= 0;
 }
 
 void NativeMapRenderer::DestroyProgram() noexcept {
@@ -230,6 +236,15 @@ void NativeMapRenderer::Resize(
     viewport_aspect_ = static_cast<float>(width) / static_cast<float>(height);
 }
 
+void NativeMapRenderer::SetCamera(
+    const float zoom,
+    const float pan_x,
+    const float pan_y) noexcept {
+    camera_zoom_ = std::clamp(zoom, 1.0F, 8.0F);
+    camera_pan_x_ = std::clamp(pan_x, -2.0F, 2.0F);
+    camera_pan_y_ = std::clamp(pan_y, -2.0F, 2.0F);
+}
+
 void NativeMapRenderer::Draw() noexcept {
     if (!ready_) return;
 
@@ -242,6 +257,8 @@ void NativeMapRenderer::Draw() noexcept {
     glUniform1f(viewport_aspect_location_, viewport_aspect_);
     glUniform1f(map_aspect_location_, map_size_x_ / map_size_y_);
     glUniform1f(elevation_scale_location_, 0.006F);
+    glUniform1f(camera_zoom_location_, camera_zoom_);
+    glUniform2f(camera_pan_location_, camera_pan_x_, camera_pan_y_);
 
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
