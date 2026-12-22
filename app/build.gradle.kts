@@ -6,6 +6,7 @@ plugins {
 android {
     namespace = "com.strategosmaximum.app"
     compileSdk = 35
+    ndkVersion = "27.0.12077973"
 
     defaultConfig {
         applicationId = "com.strategosmaximum.app"
