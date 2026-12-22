@@ -23,8 +23,8 @@ A modular, native Android grand-strategy simulation engine.
 
 ## Repository layout
 
-- `app/`: native Android application and platform integration.
-- `engine/core/`: platform-independent simulation primitives and map graph.
+- `app/`: native Android application, JNI bridge and OpenGL ES renderer.
+- `engine/core/`: platform-independent province graph, map data, geometry and mesh generation.
 - `engine/tests/native/`: host-side native tests.
 - `docs/`: architecture, data contracts and build instructions.
 
@@ -38,31 +38,26 @@ Planned systems such as economy, population, politics, military and diplomacy wi
 - Android NDK
 - CMake 3.22.1
 - Gradle 8.9 (used by Android Gradle Plugin 8.7.3)
+- Android device with OpenGL ES 3.0 support
 
 Open the repository in Android Studio and sync the Gradle project. Install any missing SDK, NDK or CMake components through SDK Manager. The Android app currently targets API 23 and supports `armeabi-v7a` and `arm64-v8a`.
 
 ## Native core tests
 
-The C++ core tests can be built without Android Studio or the Android NDK:
-
 ```sh
-cmake -S engine -B build/native -DSTRATEGOS_BUILD_TESTS=ON
-cmake --build build/native --config Release
+cmake -S engine -B build/native -DSTRATEGOS_BUILD_TESTS=ON -DCMAKE_BUILD_TYPE=Release
+cmake --build build/native --parallel 2
 ctest --test-dir build/native --output-on-failure
 ```
 
-A GitHub Actions workflow runs these tests on pushes to the foundation branch and pull requests targeting main.
+GitHub Actions runs the native core test suite on foundation, map and renderer branches and on pull requests targeting main.
 
 ## Current implementation
 
-**Foundation v0.1.0 (in development)** establishes:
+- **v0.1.0 foundation:** native Android shell, JNI integration and province adjacency graph.
+- **v0.2.0 map data:** terrain definitions, province polygon rings, binary map loading, ownership updates and ownership border extraction.
+- **v0.3.0 renderer foundation:** concave polygon triangulation, native OpenGL ES 3.0 rendering, terrain colour/elevation shading and province outlines.
 
-- Android application shell and JNI bridge.
-- C++20 native engine library.
-- Compact province records and contiguous adjacency storage.
-- Validation for province IDs, adjacency ranges, neighbour IDs, duplicate/unsorted neighbours and symmetric adjacency.
-- Native tests for valid maps and invalid data.
+The renderer currently displays a small procedural demonstration map. Scenario file selection, map authoring tools, province hit testing, holes in polygons, camera controls and full production map assets remain future work.
 
-This is an initial engine foundation, not a finished map renderer or complete game. Province geometry, map assets, scenario import, rendering, save/load and gameplay systems are not implemented yet.
-
-No performance claim is made until the engine is built and profiled on representative Android hardware, including a 2 GB RAM device.
+Native core tests are run in CI. The Android APK has not yet been verified on physical hardware, and no 2 GB RAM performance claim is made until profiling is completed on a representative device.
