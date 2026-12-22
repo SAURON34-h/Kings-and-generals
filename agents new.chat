@@ -67,15 +67,15 @@ Read `docs/era-map-identity.md`.
 - Android debug build run `51023842115`: SUCCESS.
 - STGTOP02 reader validates header, payload length, CRC-32, manifest province count, edge IDs/types/flags and canonical ordering.
 
-## Current v0.7.0 bug-fix branch
+## v0.7.0 map correctness — merged
 
-- `map_camera.hpp` defines shared max zoom and aspect-aware pan limits. Kotlin and C++ exchange normalized pan fractions; C++ maps those to available clip-space travel, allowing full map navigation at high zoom.
-- Removed the shader Y inversion: GeoJSON latitude/Y increases northward and OpenGL clip-space Y increases upward. Added native tests for the north-up coordinate contract and pan-limit calculations.
-- STGMAP01 loader now validates exact expected payload length before allocating vectors based on untrusted counts. A huge-count header with no payload is covered by a regression test.
-- Android UI now displays a visible error if the bundled map asset cannot be read or native loading fails.
-- CI for this branch is pending; do not merge until native and Android workflows pass.
+- PR #7 merged to main as `9273123496a5e8da152924e71c68757e94a54132`.
+- Pan uses normalized Kotlin/C++ fractions with aspect-aware native limits; shader Y inversion removed; loader preflight and visible failure UI added.
+- Native and Android CI passed before merge.
 
 ## Latest commits and CI
+
+- Latest main checkpoint: v0.8.1, commit `53350037d66437922ba5a41130a61cb0ffac1dbc`.
 
 - Current main contains the 180-province compiler integration test and handoff update.
 - Commit `fa9337bf28f17958d304c68e8666f0c1166250e9`: record 180-province compiler integration test.
@@ -129,3 +129,18 @@ Read `docs/era-map-identity.md`.
 - Add normal and failure-path tests.
 - Keep roadmap and handoff factual; design documents are not implementations.
 - Do not claim 7,000-province or 2 GB performance until measured on representative data and hardware.
+
+
+## v0.8.1 portrait map aspect correction — merged
+
+- PR #9 merged to `main` as `53350037d66437922ba5a41130a61cb0ffac1dbc`.
+- Fixed the inverted shader correction. The shared `ComputeMapAspectCorrection` is now the single source of truth for both shader uniforms and camera pan limits:
+  - `correctionX = min(1, mapAspect / viewportAspect)`
+  - `correctionY = min(1, viewportAspect / mapAspect)`
+- For map aspect 2, viewport aspect 1 and zoom 8, expected pan limits are X=7 and Y=3.
+- Kotlin drag scaling now uses the renderer's actual aspect-aware pan limits rather than `zoom - 1`.
+- Removed the old north-up test that checked a helper unused by the renderer. The replacement checks that mesh generation preserves increasing geographic Y; the shader passes that Y through to increasing clip-space Y.
+- Added an STGMAP02 compiler regression test confirming polygon holes are rejected. Both STGMAP01 and STGMAP02 compilers reject holes; runtime hole subtraction is not implemented.
+- Native CI run `51029214442`: SUCCESS. Android debug build run `51029214428`: SUCCESS.
+- No physical-device verification is claimed. The user should inspect the portrait map, north-up orientation, zoom and all four pan edges on the Android handset.
+
