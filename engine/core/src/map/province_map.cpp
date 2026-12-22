@@ -102,24 +102,30 @@ MapValidationResult ProvinceMap::Load(
     const std::span<const ProvinceRecord> provinces,
     const std::span<const ProvinceId> adjacency) {
     const MapValidationResult validation = Validate(provinces, adjacency);
-    if (!validation.ok()) {
-        return validation;
-    }
+    if (!validation.ok()) return validation;
+    return LoadOwned(
+        std::vector<ProvinceRecord>(provinces.begin(), provinces.end()),
+        std::vector<ProvinceId>(adjacency.begin(), adjacency.end()));
+}
 
-    std::vector<ProvinceRecord> new_provinces(
-        provinces.begin(), provinces.end());
-    std::vector<ProvinceId> new_adjacency(
-        adjacency.begin(), adjacency.end());
-
-    provinces_.swap(new_provinces);
-    adjacency_.swap(new_adjacency);
-
+MapValidationResult ProvinceMap::LoadOwned(
+    std::vector<ProvinceRecord> provinces,
+    std::vector<ProvinceId> adjacency) {
+    const MapValidationResult validation = Validate(provinces, adjacency);
+    if (!validation.ok()) return validation;
+    provinces_.swap(provinces);
+    adjacency_.swap(adjacency);
     return {};
 }
 
 void ProvinceMap::Clear() noexcept {
     provinces_.clear();
     adjacency_.clear();
+}
+
+std::size_t ProvinceMap::MemoryBytes() const noexcept {
+    return provinces_.capacity() * sizeof(ProvinceRecord) +
+           adjacency_.capacity() * sizeof(ProvinceId);
 }
 
 std::size_t ProvinceMap::province_count() const noexcept {
