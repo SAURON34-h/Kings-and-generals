@@ -43,6 +43,7 @@ enum class DatasetValidationCode : std::uint8_t {
     kRingTooSmall,
     kVertexRangeOutOfBounds,
     kNonFiniteCoordinate,
+    kRepeatedVertex,
     kMissingTerrain,
     kTerrainIdNotUnique,
     kInvalidProvinceGraph

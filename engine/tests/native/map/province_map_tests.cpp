@@ -240,6 +240,23 @@ void AppendFloat(std::vector<std::byte>& bytes, const float value) {
         "rings with fewer than three vertices should be rejected");
 }
 
+
+[[nodiscard]] bool TestRejectsRepeatedGeometryVertex() {
+    constexpr ProvinceRecord provinces[] = {{0, 0, 0, 0, 1, 0}};
+    constexpr TerrainDefinition terrains[] = {{1, 100, 0, 0, 0x808080FFU}};
+    constexpr ProvinceShape shapes[] = {{0, 0, 1, 0}};
+    constexpr PolygonRing rings[] = {{0, 5, 0}};
+    constexpr MapPoint vertices[] = {
+        {0.0F, 0.0F}, {1.0F, 0.0F}, {1.0F, 1.0F},
+        {0.0F, 1.0F}, {1.0F, 0.0F}
+    };
+    MapDataset dataset;
+    const auto result = dataset.Load(
+        provinces, std::span<const ProvinceId>{}, terrains, shapes, rings, vertices);
+    return Expect(result.code == DatasetValidationCode::kRepeatedVertex,
+                  "binary geometry with a repeated non-closing vertex should be rejected");
+}
+
 [[nodiscard]] bool TestOwnershipBorders() {
     constexpr ProvinceRecord provinces[] = {
         {0, 1, 0, 1, 1, 0},
@@ -403,6 +420,7 @@ int main() {
         TestRejectsOutOfRangeNeighbour() &&
         TestDatasetGeometryAndOwnership() &&
         TestRejectsInvalidGeometry() &&
+        TestRejectsRepeatedGeometryVertex() &&
         TestOwnershipBorders() &&
         TestConcavePolygonTriangulation() &&
         TestCameraAspectCorrectionAndPanLimits() &&

@@ -9,7 +9,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from stgmap02_compiler import (
     MANIFEST_HEADER, CHUNK_DIR_REC, CHUNK_HEADER, EDGE_REC, TOPO_HEADER,
-    CompileError, build_package, compile_package, load_source,
+    CompileError, adjacency, build_package, compile_package, load_source,
 )
 
 def sq(x0,y0,x1,y1):
@@ -30,6 +30,26 @@ class STGMAP02CompilerTests(unittest.TestCase):
     def source(self,features):
         self.geo.write_text(json.dumps({"type":"FeatureCollection","features":features}))
         return load_source(self.geo,self.terr,6)
+
+    def test_partial_shared_border_links_large_province_to_two_small(self):
+        left=sq(0,0,1,2)
+        lower=sq(1,0,2,1)
+        upper=sq(1,1,2,2)
+        ps,ts=self.source([feature(0,left),feature(1,lower),feature(2,upper)])
+        edges=adjacency(ps,6)
+        self.assertEqual({(e[0],e[1]) for e in edges},
+                         {(0,1),(1,0),(0,2),(2,0),(1,2),(2,1)})
+
+    def test_rejects_repeated_vertex(self):
+        ring=[[0,0],[1,0],[1,1],[0,1],[1,0],[0,0]]
+        with self.assertRaisesRegex(CompileError,"repeated vertex"):
+            self.source([feature(0,ring)])
+
+    def test_rejects_self_intersection(self):
+        ring=[[0,0],[2,2],[0,2],[2,0],[0,0]]
+        with self.assertRaisesRegex(CompileError,"self-intersects"):
+            self.source([feature(0,ring)])
+
     def test_manifest_topology_and_two_lods(self):
         ps,ts=self.source([feature(0,sq(0,0,3,3)),feature(1,sq(3,0,6,3))])
         files,summary=build_package(ps,ts,2,2)

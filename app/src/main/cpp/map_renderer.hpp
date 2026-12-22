@@ -40,7 +40,6 @@ private:
     GLint map_min_location_ = -1;
     GLint map_size_location_ = -1;
     GLint map_correction_location_ = -1;
-    GLint elevation_scale_location_ = -1;
     GLint boundary_factor_location_ = -1;
     GLint camera_zoom_location_ = -1;
     GLint camera_pan_location_ = -1;
