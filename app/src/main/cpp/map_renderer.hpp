@@ -24,6 +24,7 @@ public:
     void Resize(std::int32_t width, std::int32_t height) noexcept;
     void Draw() noexcept;
     void Shutdown() noexcept;
+    void AbandonContext() noexcept;
 
 private:
     [[nodiscard]] bool CreateProgram() noexcept;
