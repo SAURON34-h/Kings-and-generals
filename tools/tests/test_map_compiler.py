@@ -89,6 +89,23 @@ class MapCompilerTests(unittest.TestCase):
         with self.assertRaisesRegex(MapCompileError, "repeated vertex"):
             load_provinces(source, 6)
 
+    def test_slanted_shared_border_tolerates_rounding(self):
+        provinces = [
+            Province(0, 0, 1, 0, (((0, 0), (10, 10), (0, 10)),)),
+            Province(1, 0, 1, 0, (((10, 10.000001), (10, 0), (0, 0)),)),
+        ]
+        data = compile_map(provinces, self.terrains)
+        first = PROVINCE.unpack_from(data, HEADER.size)
+        second = PROVINCE.unpack_from(data, HEADER.size + PROVINCE.size)
+        self.assertEqual((first[3], second[3]), (1, 1))
+
+    def test_rejects_vertices_collapsed_by_float32_storage(self):
+        ring = [[100, 100], [100.000001, 100], [101, 100],
+                [101, 101], [100, 101], [100, 100]]
+        source = self.write_geojson([feature(0, ring)])
+        with self.assertRaisesRegex(MapCompileError, "float32 conversion"):
+            load_provinces(source, 6)
+
     def test_rejects_self_intersecting_ring(self):
         bow_tie = [[0, 0], [2, 2], [0, 2], [2, 0], [0, 0]]
         source = self.write_geojson([feature(0, bow_tie)])

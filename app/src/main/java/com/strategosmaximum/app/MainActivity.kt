@@ -26,17 +26,36 @@ class MainActivity : Activity() {
     private var dragStarted = false
     private lateinit var mapErrorView: TextView
 
-    private companion object { const val MAX_CAMERA_ZOOM = 8.0F }
+    private companion object {
+        const val MAX_CAMERA_ZOOM = 8.0F
+        const val MAX_PAN_STEP_PER_EVENT = 0.08F
+        const val FIT_ZOOM_EPSILON = 0.01F
+        const val STATE_CAMERA_ZOOM = "strategos.camera.zoom"
+        const val STATE_CAMERA_PAN_X = "strategos.camera.pan_x"
+        const val STATE_CAMERA_PAN_Y = "strategos.camera.pan_y"
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        cameraZoom = savedInstanceState?.getFloat(STATE_CAMERA_ZOOM, 1.0F)
+            ?.coerceIn(1.0F, MAX_CAMERA_ZOOM) ?: 1.0F
+        cameraPanX = savedInstanceState?.getFloat(STATE_CAMERA_PAN_X, 0.0F)
+            ?.coerceIn(-1.0F, 1.0F) ?: 0.0F
+        cameraPanY = savedInstanceState?.getFloat(STATE_CAMERA_PAN_Y, 0.0F)
+            ?.coerceIn(-1.0F, 1.0F) ?: 0.0F
+        if (cameraZoom <= 1.0F + FIT_ZOOM_EPSILON) {
+            cameraPanX = 0.0F
+            cameraPanY = 0.0F
+        }
         val mapData = try {
             assets.open("maps/large_region_180.stgmap").use { it.readBytes() }
         } catch (error: Exception) {
             showFatalMapError("Map asset could not be read: " + (error.message ?: "unknown error"))
             return
         }
-        mapRenderer = NativeMapSurfaceRenderer(mapData) { message ->
+        mapRenderer = NativeMapSurfaceRenderer(
+            mapData, cameraZoom, cameraPanX, cameraPanY
+        ) { message ->
             runOnUiThread { showMapError(message) }
         }
         mapSurface = GLSurfaceView(this).apply {
@@ -52,6 +71,13 @@ class MainActivity : Activity() {
             object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
                 override fun onScale(detector: ScaleGestureDetector): Boolean {
                     cameraZoom = (cameraZoom * detector.scaleFactor).coerceIn(1.0F, MAX_CAMERA_ZOOM)
+                    // Once the map fits the viewport, there is no valid pan range.
+                    // Clear latent normalized offsets so they cannot reappear as a jump
+                    // on the next small zoom-in.
+                    if (cameraZoom <= 1.0F + FIT_ZOOM_EPSILON) {
+                        cameraPanX = 0.0F
+                        cameraPanY = 0.0F
+                    }
                     updateCamera()
                     return true
                 }
@@ -62,29 +88,57 @@ class MainActivity : Activity() {
                 MotionEvent.ACTION_DOWN -> {
                     lastTouchX = event.x; lastTouchY = event.y; dragStarted = false
                 }
-                MotionEvent.ACTION_POINTER_DOWN -> dragStarted = true
+                MotionEvent.ACTION_POINTER_DOWN -> {
+                    // A second finger starts a pinch, not a one-finger drag.
+                    // The remaining finger is re-anchored on POINTER_UP below.
+                    dragStarted = false
+                }
                 MotionEvent.ACTION_MOVE -> {
                     if (event.pointerCount == 1 && !scaleDetector.isInProgress) {
                         val dx = event.x - lastTouchX
                         val dy = event.y - lastTouchY
                         if (abs(dx) + abs(dy) > 1.5F) dragStarted = true
                         if (dragStarted) {
-                            if (cameraZoom > 1.001F && mapSurface.width > 0 && mapSurface.height > 0) {
+                            // Pan limits are calculated on the GL thread. Do not divide
+                            // by limits from the previous zoom while a pinch update is queued.
+                            val limitsMatchZoom =
+                                abs(mapRenderer.panLimitZoom - cameraZoom) < 0.001F
+                            if (limitsMatchZoom && cameraZoom > 1.001F &&
+                                mapSurface.width > 0 && mapSurface.height > 0) {
                                 val panLimitX = mapRenderer.panLimitX
                                 val panLimitY = mapRenderer.panLimitY
+                                // Allow panning as soon as any part of the map is
+                                // outside the viewport. Cap each event's normalized
+                                // step so tiny near-fit limits do not create a jump.
                                 if (panLimitX > 1.0e-6F) {
-                                    cameraPanX = (cameraPanX + dx * 2.0F /
-                                        mapSurface.width / panLimitX).coerceIn(-1.0F, 1.0F)
+                                    val stepX = (dx * 2.0F / mapSurface.width / panLimitX)
+                                        .coerceIn(-MAX_PAN_STEP_PER_EVENT, MAX_PAN_STEP_PER_EVENT)
+                                    cameraPanX = (cameraPanX + stepX).coerceIn(-1.0F, 1.0F)
                                 }
                                 if (panLimitY > 1.0e-6F) {
-                                    cameraPanY = (cameraPanY - dy * 2.0F /
-                                        mapSurface.height / panLimitY).coerceIn(-1.0F, 1.0F)
+                                    val stepY = (-dy * 2.0F / mapSurface.height / panLimitY)
+                                        .coerceIn(-MAX_PAN_STEP_PER_EVENT, MAX_PAN_STEP_PER_EVENT)
+                                    cameraPanY = (cameraPanY + stepY).coerceIn(-1.0F, 1.0F)
                                 }
+                                updateCamera()
                             }
-                            updateCamera()
                         }
-                        lastTouchX = event.x; lastTouchY = event.y
+                        lastTouchX = event.x
+                        lastTouchY = event.y
+                    } else {
+                        // Never carry a multi-touch centroid into the next one-finger drag.
+                        dragStarted = false
                     }
+                }
+                MotionEvent.ACTION_POINTER_UP -> {
+                    val remainingPointer = if (event.actionIndex == 0) 1 else 0
+                    if (remainingPointer < event.pointerCount) {
+                        lastTouchX = event.getX(remainingPointer)
+                        lastTouchY = event.getY(remainingPointer)
+                    }
+                    // Require fresh movement after pinch completion; this prevents the
+                    // distance from the original ACTION_DOWN from becoming a huge pan.
+                    dragStarted = false
                 }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> dragStarted = false
             }
@@ -130,6 +184,13 @@ class MainActivity : Activity() {
         mapSurface.requestRender()
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putFloat(STATE_CAMERA_ZOOM, cameraZoom)
+        outState.putFloat(STATE_CAMERA_PAN_X, cameraPanX)
+        outState.putFloat(STATE_CAMERA_PAN_Y, cameraPanY)
+        super.onSaveInstanceState(outState)
+    }
+
     override fun onResume() {
         super.onResume()
         if (::mapSurface.isInitialized) mapSurface.onResume()
@@ -146,15 +207,18 @@ class MainActivity : Activity() {
 
 private class NativeMapSurfaceRenderer(
     private val mapData: ByteArray,
+    initialZoom: Float,
+    initialPanX: Float,
+    initialPanY: Float,
     private val onMapError: (String) -> Unit
 ) : GLSurfaceView.Renderer {
     private var nativeHandle = 0L
-    // Preserve the requested camera independently of the EGL context. Android may
-    // recreate the surface while this Renderer instance and Activity remain alive.
-    @Volatile private var desiredZoom = 1.0F
-    @Volatile private var desiredPanX = 0.0F
-    @Volatile private var desiredPanY = 0.0F
-    private var panLimitZoom = -1.0F
+    // Preserve camera state both across EGL recreation and Activity recreation.
+    @Volatile private var desiredZoom = initialZoom
+    @Volatile private var desiredPanX = initialPanX
+    @Volatile private var desiredPanY = initialPanY
+    @Volatile var panLimitZoom: Float = -1.0F
+        private set
     @Volatile var panLimitX: Float = 0.0F
         private set
     @Volatile var panLimitY: Float = 0.0F
