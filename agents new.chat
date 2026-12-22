@@ -23,7 +23,8 @@ This is the persistent handoff record. Always inspect the actual main branch and
 - OpenGL ES 3.0 map renderer with an initial 2.5D-style look.
 - Terrain-coloured polygon fills, subtle shading/elevation cues and province outlines.
 - Pan/pinch camera controls and render-on-demand.
-- Current Android screen still creates a tiny procedural three-province demonstration map. It is NOT yet loading the compiled production map asset.
+- Android now loads app/src/main/assets/maps/large_region_180.stgmap through Kotlin AssetManager and passes its bytes to the C++ MapBinaryReader over JNI; the procedural three-province demo has been removed.
+- The 180-province region is synthetic test geography for validating the pipeline, not a real-world political map or production global map.
 - The renderer is layered 2D geometry with shading, not a full 3D terrain engine.
 - Do not claim target-device performance without physical-device profiling.
 
@@ -47,6 +48,8 @@ New offline map asset compiler:
 - Pipeline/design note: docs/map-generation-pipeline.md
 - Compiler unit tests: tools/tests/test_map_compiler.py
 - Native integration test: engine/tests/native/map/map_asset_integration_tests.cpp. CTest generates the example .stgmap through the Python compiler, then loads it with the C++ MapBinaryReader and builds the native mesh.
+- Large-map fixture: assets/maps/examples/large_region_180.geojson (180 synthetic provinces), with bundled runtime asset app/src/main/assets/maps/large_region_180.stgmap.
+- Native large-map integration test: engine/tests/native/map/large_map_asset_integration_tests.cpp validates 180 provinces and mesh totals of 720 vertices, 1,080 indices and 1,440 boundary vertices.
 - Native reader still expects STGMAP01 and reads the complete map into memory. Chunk streaming and LOD do not exist yet.
 
 Build example:
@@ -73,6 +76,8 @@ Research note and references are in docs/map-generation-pipeline.md.
 
 ## Recent commits and verification
 
+- Baseline before this implementation: c7713f90aa532970bc7e9a46baf282115a55fc25. The next commit adds Android binary asset loading, a 180-province synthetic fixture, and native integration coverage; record the exact commit SHA and CI result here.
+
 - Map compiler implementation commit: 412bf848d97f4a8aa7d7576f2e6e9a6e09255594
 - Test import-path fix commit: f0d1d9922aeb276b26b96775a673d52bd0078aa3
 - CI run 51012872000 on the first compiler commit: C++ configure/build/native tests passed; Python compiler tests initially failed because test discovery did not include tools/ on the import path.
@@ -86,10 +91,11 @@ Research note and references are in docs/map-generation-pipeline.md.
 
 ## Exact next task
 
-1. Replace the Android three-province demo with an asset-loading path using Android asset/file I/O outside the platform-independent core.
-2. Design and implement STGMAP02 spatial chunking and multiple LOD levels before importing a full global map; define explicit resident-memory and GPU cache budgets.
+1. Check CI for the Android asset-loading and 180-province integration commit. Fix any build/test failures and update this handoff in the same fix commit.
+2. Implement STGMAP02 spatial chunks and multiple LOD levels, with explicit resident-memory and GPU cache budgets.
 3. Add spatial indexing and province hit testing/selection, then political borders and remaining map layers.
-4. Update this file immediately after each substantive implementation commit with commit IDs, exact stopping point and actual verification.
+4. Replace the synthetic region with properly licensed, topology-clean real-world geography once the scalable format is ready.
+5. Update this file immediately after each substantive implementation commit with commit IDs, exact stopping point and actual verification.
 
 ## Known design constraints and limitations
 
@@ -100,7 +106,7 @@ Research note and references are in docs/map-generation-pipeline.md.
 - Current STGMAP01 reader loads the whole dataset and the mesh builder builds a whole-map mesh. This has not been shown safe for a dense global map on a 2 GB device.
 - Current ear clipping may fail for complex/self-intersecting geometry and does not correctly subtract holes. Validate source polygons in a GIS editor.
 - Map coordinates must already be projected into a flat game-map coordinate system; there is no cartographic projection step yet.
-- No physical handset profiling, production-world data integration, province picking or full map asset loading has been completed.
+- No physical handset profiling, production-world data integration, province picking or chunk streaming has been completed. Android now loads a small bundled 180-province synthetic asset.
 
 ## Engineering rules
 

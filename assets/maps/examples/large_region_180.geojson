@@ -1,0 +1,6666 @@
+{
+  "type": "FeatureCollection",
+  "name": "Strategos Maximum 180 Province Synthetic Region",
+  "features": [
+    {
+      "type": "Feature",
+      "id": 0,
+      "properties": {
+        "province_id": 0,
+        "owner_id": 1,
+        "terrain_id": 1,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              6.067858,
+              0.095985
+            ],
+            [
+              7.021199,
+              -0.075479
+            ],
+            [
+              6.944118,
+              1.09204
+            ],
+            [
+              5.905419,
+              0.91736
+            ],
+            [
+              6.067858,
+              0.095985
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 1,
+      "properties": {
+        "province_id": 1,
+        "owner_id": 1,
+        "terrain_id": 4,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              7.021199,
+              -0.075479
+            ],
+            [
+              7.970795,
+              -0.014398
+            ],
+            [
+              7.992688,
+              0.983151
+            ],
+            [
+              6.944118,
+              1.09204
+            ],
+            [
+              7.021199,
+              -0.075479
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 2,
+      "properties": {
+        "province_id": 2,
+        "owner_id": 1,
+        "terrain_id": 2,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              7.970795,
+              -0.014398
+            ],
+            [
+              8.92555,
+              0.091041
+            ],
+            [
+              9.042549,
+              0.926173
+            ],
+            [
+              7.992688,
+              0.983151
+            ],
+            [
+              7.970795,
+              -0.014398
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 3,
+      "properties": {
+        "province_id": 3,
+        "owner_id": 1,
+        "terrain_id": 1,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              8.92555,
+              0.091041
+            ],
+            [
+              9.893455,
+              -0.084012
+            ],
+            [
+              10.084894,
+              1.096651
+            ],
+            [
+              9.042549,
+              0.926173
+            ],
+            [
+              8.92555,
+              0.091041
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 4,
+      "properties": {
+        "province_id": 4,
+        "owner_id": 2,
+        "terrain_id": 1,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              9.893455,
+              -0.084012
+            ],
+            [
+              10.880179,
+              -0.000231
+            ],
+            [
+              11.112245,
+              0.969354
+            ],
+            [
+              10.084894,
+              1.096651
+            ],
+            [
+              9.893455,
+              -0.084012
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 5,
+      "properties": {
+        "province_id": 5,
+        "owner_id": 2,
+        "terrain_id": 1,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              10.880179,
+              -0.000231
+            ],
+            [
+              11.888067,
+              0.084261
+            ],
+            [
+              12.11977,
+              0.936475
+            ],
+            [
+              11.112245,
+              0.969354
+            ],
+            [
+              10.880179,
+              -0.000231
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 6,
+      "properties": {
+        "province_id": 6,
+        "owner_id": 2,
+        "terrain_id": 4,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              11.888067,
+              0.084261
+            ],
+            [
+              12.915726,
+              -0.09085
+            ],
+            [
+              13.10614,
+              1.099312
+            ],
+            [
+              12.11977,
+              0.936475
+            ],
+            [
+              11.888067,
+              0.084261
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 7,
+      "properties": {
+        "province_id": 7,
+        "owner_id": 2,
+        "terrain_id": 2,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              12.915726,
+              -0.09085
+            ],
+            [
+              13.95827,
+              0.013941
+            ],
+            [
+              14.073763,
+              0.956176
+            ],
+            [
+              13.10614,
+              1.099312
+            ],
+            [
+              12.915726,
+              -0.09085
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 8,
+      "properties": {
+        "province_id": 8,
+        "owner_id": 1,
+        "terrain_id": 1,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              3.882023,
+              1.085572
+            ],
+            [
+              4.883426,
+              0.997287
+            ],
+            [
+              5.119728,
+              2.033434
+            ],
+            [
+              4.10584,
+              1.902635
+            ],
+            [
+              3.882023,
+              1.085572
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 9,
+      "properties": {
+        "province_id": 9,
+        "owner_id": 1,
+        "terrain_id": 3,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              4.883426,
+              0.997287
+            ],
+            [
+              5.905419,
+              0.91736
+            ],
+            [
+              6.11247,
+              2.061225
+            ],
+            [
+              5.119728,
+              2.033434
+            ],
+            [
+              4.883426,
+              0.997287
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 10,
+      "properties": {
+        "province_id": 10,
+        "owner_id": 1,
+        "terrain_id": 1,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              5.905419,
+              0.91736
+            ],
+            [
+              6.944118,
+              1.09204
+            ],
+            [
+              7.085345,
+              1.900386
+            ],
+            [
+              6.11247,
+              2.061225
+            ],
+            [
+              5.905419,
+              0.91736
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 11,
+      "properties": {
+        "province_id": 11,
+        "owner_id": 1,
+        "terrain_id": 1,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              6.944118,
+              1.09204
+            ],
+            [
+              7.992688,
+              0.983151
+            ],
+            [
+              8.043147,
+              2.046451
+            ],
+            [
+              7.085345,
+              1.900386
+            ],
+            [
+              6.944118,
+              1.09204
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 12,
+      "properties": {
+        "province_id": 12,
+        "owner_id": 1,
+        "terrain_id": 4,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              7.992688,
+              0.983151
+            ],
+            [
+              9.042549,
+              0.926173
+            ],
+            [
+              8.993327,
+              2.049404
+            ],
+            [
+              8.043147,
+              2.046451
+            ],
+            [
+              7.992688,
+              0.983151
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 13,
+      "properties": {
+        "province_id": 13,
+        "owner_id": 1,
+        "terrain_id": 1,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              9.042549,
+              0.926173
+            ],
+            [
+              10.084894,
+              1.096651
+            ],
+            [
+              9.944686,
+              1.900147
+            ],
+            [
+              8.993327,
+              2.049404
+            ],
+            [
+              9.042549,
+              0.926173
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 14,
+      "properties": {
+        "province_id": 14,
+        "owner_id": 2,
+        "terrain_id": 3,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              10.084894,
+              1.096651
+            ],
+            [
+              11.112245,
+              0.969354
+            ],
+            [
+              10.905815,
+              2.05853
+            ],
+            [
+              9.944686,
+              1.900147
+            ],
+            [
+              10.084894,
+              1.096651
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 15,
+      "properties": {
+        "province_id": 15,
+        "owner_id": 2,
+        "terrain_id": 1,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              11.112245,
+              0.969354
+            ],
+            [
+              12.11977,
+              0.936475
+            ],
+            [
+              11.88358,
+              2.036586
+            ],
+            [
+              10.905815,
+              2.05853
+            ],
+            [
+              11.112245,
+              0.969354
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 16,
+      "properties": {
+        "province_id": 16,
+        "owner_id": 2,
+        "terrain_id": 3,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              12.11977,
+              0.936475
+            ],
+            [
+              13.10614,
+              1.099312
+            ],
+            [
+              12.881908,
+              1.901923
+            ],
+            [
+              11.88358,
+              2.036586
+            ],
+            [
+              12.11977,
+              0.936475
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 17,
+      "properties": {
+        "province_id": 17,
+        "owner_id": 2,
+        "terrain_id": 4,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              13.10614,
+              1.099312
+            ],
+            [
+              14.073763,
+              0.956176
+            ],
+            [
+              13.901095,
+              2.069428
+            ],
+            [
+              12.881908,
+              1.901923
+            ],
+            [
+              13.10614,
+              1.099312
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 18,
+      "properties": {
+        "province_id": 18,
+        "owner_id": 2,
+        "terrain_id": 1,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              14.073763,
+              0.956176
+            ],
+            [
+              15.028357,
+              0.948059
+            ],
+            [
+              14.937751,
+              2.02303
+            ],
+            [
+              13.901095,
+              2.069428
+            ],
+            [
+              14.073763,
+              0.956176
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 19,
+      "properties": {
+        "province_id": 19,
+        "owner_id": 2,
+        "terrain_id": 2,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              15.028357,
+              0.948059
+            ],
+            [
+              15.977942,
+              1.099969
+            ],
+            [
+              15.985403,
+              1.905678
+            ],
+            [
+              14.937751,
+              2.02303
+            ],
+            [
+              15.028357,
+              0.948059
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 20,
+      "properties": {
+        "province_id": 20,
+        "owner_id": 1,
+        "terrain_id": 3,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              2.027734,
+              2.019743
+            ],
+            [
+              3.073257,
+              2.07181
+            ],
+            [
+              2.95887,
+              2.953177
+            ],
+            [
+              2.008823,
+              2.950963
+            ],
+            [
+              2.027734,
+              2.019743
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 21,
+      "properties": {
+        "province_id": 21,
+        "owner_id": 1,
+        "terrain_id": 1,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              3.073257,
+              2.07181
+            ],
+            [
+              4.10584,
+              1.902635
+            ],
+            [
+              3.916183,
+              3.09965
+            ],
+            [
+              2.95887,
+              2.953177
+            ],
+            [
+              3.073257,
+              2.07181
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 22,
+      "properties": {
+        "province_id": 22,
+        "owner_id": 1,
+        "terrain_id": 1,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              4.10584,
+              1.902635
+            ],
+            [
+              5.119728,
+              2.033434
+            ],
+            [
+              4.8883,
+              2.939109
+            ],
+            [
+              3.916183,
+              3.09965
+            ],
+            [
+              4.10584,
+              1.902635
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 23,
+      "properties": {
+        "province_id": 23,
+        "owner_id": 1,
+        "terrain_id": 2,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              5.119728,
+              2.033434
+            ],
+            [
+              6.11247,
+              2.061225
+            ],
+            [
+              5.880146,
+              2.966169
+            ],
+            [
+              4.8883,
+              2.939109
+            ],
+            [
+              5.119728,
+              2.033434
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 24,
+      "properties": {
+        "province_id": 24,
+        "owner_id": 1,
+        "terrain_id": 4,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              6.11247,
+              2.061225
+            ],
+            [
+              7.085345,
+              1.900386
+            ],
+            [
+              6.893162,
+              3.09746
+            ],
+            [
+              5.880146,
+              2.966169
+            ],
+            [
+              6.11247,
+              2.061225
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 25,
+      "properties": {
+        "province_id": 25,
+        "owner_id": 1,
+        "terrain_id": 3,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              7.085345,
+              1.900386
+            ],
+            [
+              8.043147,
+              2.046451
+            ],
+            [
+              7.925049,
+              2.928484
+            ],
+            [
+              6.893162,
+              3.09746
+            ],
+            [
+              7.085345,
+              1.900386
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 26,
+      "properties": {
+        "province_id": 26,
+        "owner_id": 1,
+        "terrain_id": 1,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              8.043147,
+              2.046451
+            ],
+            [
+              8.993327,
+              2.049404
+            ],
+            [
+              8.970175,
+              2.979844
+            ],
+            [
+              7.925049,
+              2.928484
+            ],
+            [
+              8.043147,
+              2.046451
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 27,
+      "properties": {
+        "province_id": 27,
+        "owner_id": 1,
+        "terrain_id": 3,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              8.993327,
+              2.049404
+            ],
+            [
+              9.944686,
+              1.900147
+            ],
+            [
+              10.020568,
+              3.093303
+            ],
+            [
+              8.970175,
+              2.979844
+            ],
+            [
+              8.993327,
+              2.049404
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 28,
+      "properties": {
+        "province_id": 28,
+        "owner_id": 2,
+        "terrain_id": 2,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              9.944686,
+              1.900147
+            ],
+            [
+              10.905815,
+              2.05853
+            ],
+            [
+              11.067329,
+              2.919302
+            ],
+            [
+              10.020568,
+              3.093303
+            ],
+            [
+              9.944686,
+              1.900147
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 29,
+      "properties": {
+        "province_id": 29,
+        "owner_id": 2,
+        "terrain_id": 1,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              10.905815,
+              2.05853
+            ],
+            [
+              11.88358,
+              2.036586
+            ],
+            [
+              12.102197,
+              2.993926
+            ],
+            [
+              11.067329,
+              2.919302
+            ],
+            [
+              10.905815,
+              2.05853
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 30,
+      "properties": {
+        "province_id": 30,
+        "owner_id": 2,
+        "terrain_id": 1,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              11.88358,
+              2.036586
+            ],
+            [
+              12.881908,
+              1.901923
+            ],
+            [
+              13.119014,
+              3.087264
+            ],
+            [
+              12.102197,
+              2.993926
+            ],
+            [
+              11.88358,
+              2.036586
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 31,
+      "properties": {
+        "province_id": 31,
+        "owner_id": 2,
+        "terrain_id": 4,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              12.881908,
+              1.901923
+            ],
+            [
+              13.901095,
+              2.069428
+            ],
+            [
+              14.11481,
+              2.911748
+            ],
+            [
+              13.119014,
+              3.087264
+            ],
+            [
+              12.881908,
+              1.901923
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 32,
+      "properties": {
+        "province_id": 32,
+        "owner_id": 2,
+        "terrain_id": 3,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              13.901095,
+              2.069428
+            ],
+            [
+              14.937751,
+              2.02303
+            ],
+            [
+              15.090327,
+              3.00813
+            ],
+            [
+              14.11481,
+              2.911748
+            ],
+            [
+              13.901095,
+              2.069428
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 33,
+      "properties": {
+        "province_id": 33,
+        "owner_id": 2,
+        "terrain_id": 2,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              14.937751,
+              2.02303
+            ],
+            [
+              15.985403,
+              1.905678
+            ],
+            [
+              16.04989,
+              3.079464
+            ],
+            [
+              15.090327,
+              3.00813
+            ],
+            [
+              14.937751,
+              2.02303
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 34,
+      "properties": {
+        "province_id": 34,
+        "owner_id": 2,
+        "terrain_id": 3,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              15.985403,
+              1.905678
+            ],
+            [
+              17.035632,
+              2.078925
+            ],
+            [
+              17.00064,
+              2.905975
+            ],
+            [
+              16.04989,
+              3.079464
+            ],
+            [
+              15.985403,
+              1.905678
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 35,
+      "properties": {
+        "province_id": 35,
+        "owner_id": 2,
+        "terrain_id": 1,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              17.035632,
+              2.078925
+            ],
+            [
+              18.079568,
+              2.009009
+            ],
+            [
+              17.951278,
+              3.02217
+            ],
+            [
+              17.00064,
+              2.905975
+            ],
+            [
+              17.035632,
+              2.078925
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 36,
+      "properties": {
+        "province_id": 36,
+        "owner_id": 1,
+        "terrain_id": 2,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              1.057217,
+              3.099829
+            ],
+            [
+              2.008823,
+              2.950963
+            ],
+            [
+              1.955444,
+              4.073542
+            ],
+            [
+              0.913597,
+              3.903241
+            ],
+            [
+              1.057217,
+              3.099829
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 37,
+      "properties": {
+        "province_id": 37,
+        "owner_id": 1,
+        "terrain_id": 1,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              2.008823,
+              2.950963
+            ],
+            [
+              2.95887,
+              2.953177
+            ],
+            [
+              3.005161,
+              4.017264
+            ],
+            [
+              1.955444,
+              4.073542
+            ],
+            [
+              2.008823,
+              2.950963
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 38,
+      "properties": {
+        "province_id": 38,
+        "owner_id": 1,
+        "terrain_id": 1,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              2.95887,
+              2.953177
+            ],
+            [
+              3.916183,
+              3.09965
+            ],
+            [
+              4.053966,
+              3.907796
+            ],
+            [
+              3.005161,
+              4.017264
+            ],
+            [
+              2.95887,
+              2.953177
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 39,
+      "properties": {
+        "province_id": 39,
+        "owner_id": 1,
+        "terrain_id": 1,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              3.916183,
+              3.09965
+            ],
+            [
+              4.8883,
+              2.939109
+            ],
+            [
+              5.09324,
+              4.082402
+            ],
+            [
+              4.053966,
+              3.907796
+            ],
+            [
+              3.916183,
+              3.09965
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 40,
+      "properties": {
+        "province_id": 40,
+        "owner_id": 1,
+        "terrain_id": 4,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              4.8883,
+              2.939109
+            ],
+            [
+              5.880146,
+              2.966169
+            ],
+            [
+              6.116044,
+              4.003134
+            ],
+            [
+              5.09324,
+              4.082402
+            ],
+            [
+              4.8883,
+              2.939109
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 41,
+      "properties": {
+        "province_id": 41,
+        "owner_id": 1,
+        "terrain_id": 2,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              5.880146,
+              2.966169
+            ],
+            [
+              6.893162,
+              3.09746
+            ],
+            [
+              7.118352,
+              3.914211
+            ],
+            [
+              6.116044,
+              4.003134
+            ],
+            [
+              5.880146,
+              2.966169
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 42,
+      "properties": {
+        "province_id": 42,
+        "owner_id": 1,
+        "terrain_id": 3,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              6.893162,
+              3.09746
+            ],
+            [
+              7.925049,
+              2.928484
+            ],
+            [
+              8.099755,
+              4.089598
+            ],
+            [
+              7.118352,
+              3.914211
+            ],
+            [
+              6.893162,
+              3.09746
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 43,
+      "properties": {
+        "province_id": 43,
+        "owner_id": 1,
+        "terrain_id": 1,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              7.925049,
+              2.928484
+            ],
+            [
+              8.970175,
+              2.979844
+            ],
+            [
+              9.063538,
+              3.98894
+            ],
+            [
+              8.099755,
+              4.089598
+            ],
+            [
+              7.925049,
+              2.928484
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 44,
+      "properties": {
+        "province_id": 44,
+        "owner_id": 1,
+        "terrain_id": 1,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              8.970175,
+              2.979844
+            ],
+            [
+              10.020568,
+              3.093303
+            ],
+            [
+              10.016099,
+              3.922357
+            ],
+            [
+              9.063538,
+              3.98894
+            ],
+            [
+              8.970175,
+              2.979844
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 45,
+      "properties": {
+        "province_id": 45,
+        "owner_id": 2,
+        "terrain_id": 4,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              10.020568,
+              3.093303
+            ],
+            [
+              11.067329,
+              2.919302
+            ],
+            [
+              10.965816,
+              4.094987
+            ],
+            [
+              10.016099,
+              3.922357
+            ],
+            [
+              10.020568,
+              3.093303
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 46,
+      "properties": {
+        "province_id": 46,
+        "owner_id": 2,
+        "terrain_id": 2,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              11.067329,
+              2.919302
+            ],
+            [
+              12.102197,
+              2.993926
+            ],
+            [
+              11.921571,
+              3.974969
+            ],
+            [
+              10.965816,
+              4.094987
+            ],
+            [
+              11.067329,
+              2.919302
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 47,
+      "properties": {
+        "province_id": 47,
+        "owner_id": 2,
+        "terrain_id": 3,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              12.102197,
+              2.993926
+            ],
+            [
+              13.119014,
+              3.087264
+            ],
+            [
+              12.891179,
+              3.93207
+            ],
+            [
+              11.921571,
+              3.974969
+            ],
+            [
+              12.102197,
+              2.993926
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 48,
+      "properties": {
+        "province_id": 48,
+        "owner_id": 2,
+        "terrain_id": 1,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              13.119014,
+              3.087264
+            ],
+            [
+              14.11481,
+              2.911748
+            ],
+            [
+              13.880008,
+              4.098458
+            ],
+            [
+              12.891179,
+              3.93207
+            ],
+            [
+              13.119014,
+              3.087264
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 49,
+      "properties": {
+        "province_id": 49,
+        "owner_id": 2,
+        "terrain_id": 3,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              14.11481,
+              2.911748
+            ],
+            [
+              15.090327,
+              3.00813
+            ],
+            [
+              14.890031,
+              3.961504
+            ],
+            [
+              13.880008,
+              4.098458
+            ],
+            [
+              14.11481,
+              2.911748
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 50,
+      "properties": {
+        "province_id": 50,
+        "owner_id": 2,
+        "terrain_id": 1,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              15.090327,
+              3.00813
+            ],
+            [
+              16.04989,
+              3.079464
+            ],
+            [
+              15.919478,
+              3.943154
+            ],
+            [
+              14.890031,
+              3.961504
+            ],
+            [
+              15.090327,
+              3.00813
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 51,
+      "properties": {
+        "province_id": 51,
+        "owner_id": 2,
+        "terrain_id": 2,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              16.04989,
+              3.079464
+            ],
+            [
+              17.00064,
+              2.905975
+            ],
+            [
+              16.963147,
+              4.099943
+            ],
+            [
+              15.919478,
+              3.943154
+            ],
+            [
+              16.04989,
+              3.079464
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 52,
+      "properties": {
+        "province_id": 52,
+        "owner_id": 2,
+        "terrain_id": 4,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              17.00064,
+              2.905975
+            ],
+            [
+              17.951278,
+              3.02217
+            ],
+            [
+              18.013326,
+              3.948815
+            ],
+            [
+              16.963147,
+              4.099943
+            ],
+            [
+              17.00064,
+              2.905975
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 53,
+      "properties": {
+        "province_id": 53,
+        "owner_id": 2,
+        "terrain_id": 1,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              17.951278,
+              3.02217
+            ],
+            [
+              18.910521,
+              3.070061
+            ],
+            [
+              19.061151,
+              3.955384
+            ],
+            [
+              18.013326,
+              3.948815
+            ],
+            [
+              17.951278,
+              3.02217
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 54,
+      "properties": {
+        "province_id": 54,
+        "owner_id": 1,
+        "terrain_id": 4,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -0.112989,
+              4.031047
+            ],
+            [
+              0.913597,
+              3.903241
+            ],
+            [
+              1.107519,
+              5.08424
+            ],
+            [
+              0.119919,
+              4.999809
+            ],
+            [
+              -0.112989,
+              4.031047
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 55,
+      "properties": {
+        "province_id": 55,
+        "owner_id": 1,
+        "terrain_id": 3,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              0.913597,
+              3.903241
+            ],
+            [
+              1.955444,
+              4.073542
+            ],
+            [
+              2.076127,
+              4.909134
+            ],
+            [
+              1.107519,
+              5.08424
+            ],
+            [
+              0.913597,
+              3.903241
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 56,
+      "properties": {
+        "province_id": 56,
+        "owner_id": 1,
+        "terrain_id": 1,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              1.955444,
+              4.073542
+            ],
+            [
+              3.005161,
+              4.017264
+            ],
+            [
+              3.031289,
+              5.01398
+            ],
+            [
+              2.076127,
+              4.909134
+            ],
+            [
+              1.955444,
+              4.073542
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 57,
+      "properties": {
+        "province_id": 57,
+        "owner_id": 1,
+        "terrain_id": 1,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              3.005161,
+              4.017264
+            ],
+            [
+              4.053966,
+              3.907796
+            ],
+            [
+              3.980925,
+              5.075754
+            ],
+            [
+              3.031289,
+              5.01398
+            ],
+            [
+              3.005161,
+              4.017264
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 58,
+      "properties": {
+        "province_id": 58,
+        "owner_id": 1,
+        "terrain_id": 1,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              4.053966,
+              3.907796
+            ],
+            [
+              5.09324,
+              4.082402
+            ],
+            [
+              4.93393,
+              4.904134
+            ],
+            [
+              3.980925,
+              5.075754
+            ],
+            [
+              4.053966,
+              3.907796
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 59,
+      "properties": {
+        "province_id": 59,
+        "owner_id": 1,
+        "terrain_id": 4,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              5.09324,
+              4.082402
+            ],
+            [
+              6.116044,
+              4.003134
+            ],
+            [
+              5.898605,
+              5.027869
+            ],
+            [
+              4.93393,
+              4.904134
+            ],
+            [
+              5.09324,
+              4.082402
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 60,
+      "properties": {
+        "province_id": 60,
+        "owner_id": 1,
+        "terrain_id": 3,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              6.116044,
+              4.003134
+            ],
+            [
+              7.118352,
+              3.914211
+            ],
+            [
+              6.881189,
+              5.065741
+            ],
+            [
+              5.898605,
+              5.027869
+            ],
+            [
+              6.116044,
+              4.003134
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 61,
+      "properties": {
+        "province_id": 61,
+        "owner_id": 1,
+        "terrain_id": 1,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              7.118352,
+              3.914211
+            ],
+            [
+              8.099755,
+              4.089598
+            ],
+            [
+              7.884759,
+              4.901069
+            ],
+            [
+              6.881189,
+              5.065741
+            ],
+            [
+              7.118352,
+              3.914211
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 62,
+      "properties": {
+        "province_id": 62,
+        "owner_id": 1,
+        "terrain_id": 3,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              8.099755,
+              4.089598
+            ],
+            [
+              9.063538,
+              3.98894
+            ],
+            [
+              8.908683,
+              5.041196
+            ],
+            [
+              7.884759,
+              4.901069
+            ],
+            [
+              8.099755,
+              4.089598
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 63,
+      "properties": {
+        "province_id": 63,
+        "owner_id": 1,
+        "terrain_id": 1,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              9.063538,
+              3.98894
+            ],
+            [
+              10.016099,
+              3.922357
+            ],
+            [
+              9.948737,
+              5.0544
+            ],
+            [
+              8.908683,
+              5.041196
+            ],
+            [
+              9.063538,
+              3.98894
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 64,
+      "properties": {
+        "province_id": 64,
+        "owner_id": 2,
+        "terrain_id": 4,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              10.016099,
+              3.922357
+            ],
+            [
+              10.965816,
+              4.094987
+            ],
+            [
+              10.997846,
+              4.900001
+            ],
+            [
+              9.948737,
+              5.0544
+            ],
+            [
+              10.016099,
+              3.922357
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 65,
+      "properties": {
+        "province_id": 65,
+        "owner_id": 2,
+        "terrain_id": 2,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              10.965816,
+              4.094987
+            ],
+            [
+              11.921571,
+              3.974969
+            ],
+            [
+              12.047335,
+              5.053691
+            ],
+            [
+              10.997846,
+              4.900001
+            ],
+            [
+              10.965816,
+              4.094987
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 66,
+      "properties": {
+        "province_id": 66,
+        "owner_id": 2,
+        "terrain_id": 1,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              11.921571,
+              3.974969
+            ],
+            [
+              12.891179,
+              3.93207
+            ],
+            [
+              13.088463,
+              5.041962
+            ],
+            [
+              12.047335,
+              5.053691
+            ],
+            [
+              11.921571,
+              3.974969
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 67,
+      "properties": {
+        "province_id": 67,
+        "owner_id": 2,
+        "terrain_id": 3,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              12.891179,
+              3.93207
+            ],
+            [
+              13.880008,
+              4.098458
+            ],
+            [
+              14.113966,
+              4.90095
+            ],
+            [
+              13.088463,
+              5.041962
+            ],
+            [
+              12.891179,
+              3.93207
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 68,
+      "properties": {
+        "province_id": 68,
+        "owner_id": 2,
+        "terrain_id": 1,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              13.880008,
+              4.098458
+            ],
+            [
+              14.890031,
+              3.961504
+            ],
+            [
+              15.119339,
+              5.065103
+            ],
+            [
+              14.113966,
+              4.90095
+            ],
+            [
+              13.880008,
+              4.098458
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 69,
+      "properties": {
+        "province_id": 69,
+        "owner_id": 2,
+        "terrain_id": 3,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              14.890031,
+              3.961504
+            ],
+            [
+              15.919478,
+              3.943154
+            ],
+            [
+              16.103634,
+              5.028678
+            ],
+            [
+              15.119339,
+              5.065103
+            ],
+            [
+              14.890031,
+              3.961504
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 70,
+      "properties": {
+        "province_id": 70,
+        "owner_id": 2,
+        "terrain_id": 2,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              15.919478,
+              3.943154
+            ],
+            [
+              16.963147,
+              4.099943
+            ],
+            [
+              17.069623,
+              4.903898
+            ],
+            [
+              16.103634,
+              5.028678
+            ],
+            [
+              15.919478,
+              3.943154
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 71,
+      "properties": {
+        "province_id": 71,
+        "owner_id": 2,
+        "terrain_id": 4,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              16.963147,
+              4.099943
+            ],
+            [
+              18.013326,
+              3.948815
+            ],
+            [
+              18.023315,
+              5.075202
+            ],
+            [
+              17.069623,
+              4.903898
+            ],
+            [
+              16.963147,
+              4.099943
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 72,
+      "properties": {
+        "province_id": 72,
+        "owner_id": 2,
+        "terrain_id": 1,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              18.013326,
+              3.948815
+            ],
+            [
+              19.061151,
+              3.955384
+            ],
+            [
+              18.972889,
+              5.014814
+            ],
+            [
+              18.023315,
+              5.075202
+            ],
+            [
+              18.013326,
+              3.948815
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 73,
+      "properties": {
+        "province_id": 73,
+        "owner_id": 2,
+        "terrain_id": 1,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              19.061151,
+              3.955384
+            ],
+            [
+              20.098175,
+              4.099412
+            ],
+            [
+              19.927252,
+              4.908785
+            ],
+            [
+              18.972889,
+              5.014814
+            ],
+            [
+              19.061151,
+              3.955384
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 74,
+      "properties": {
+        "province_id": 74,
+        "owner_id": 1,
+        "terrain_id": 3,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              0.119919,
+              4.999809
+            ],
+            [
+              1.107519,
+              5.08424
+            ],
+            [
+              0.881408,
+              5.936506
+            ],
+            [
+              -0.115649,
+              5.969316
+            ],
+            [
+              0.119919,
+              4.999809
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 75,
+      "properties": {
+        "province_id": 75,
+        "owner_id": 1,
+        "terrain_id": 1,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              1.107519,
+              5.08424
+            ],
+            [
+              2.076127,
+              4.909134
+            ],
+            [
+              1.899412,
+              6.099317
+            ],
+            [
+              0.881408,
+              5.936506
+            ],
+            [
+              1.107519,
+              5.08424
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 76,
+      "properties": {
+        "province_id": 76,
+        "owner_id": 1,
+        "terrain_id": 1,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              2.076127,
+              4.909134
+            ],
+            [
+              3.031289,
+              5.01398
+            ],
+            [
+              2.935183,
+              5.95614
+            ],
+            [
+              1.899412,
+              6.099317
+            ],
+            [
+              2.076127,
+              4.909134
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 77,
+      "properties": {
+        "province_id": 77,
+        "owner_id": 1,
+        "terrain_id": 4,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              3.031289,
+              5.01398
+            ],
+            [
+              3.980925,
+              5.075754
+            ],
+            [
+              3.982402,
+              5.948093
+            ],
+            [
+              2.935183,
+              5.95614
+            ],
+            [
+              3.031289,
+              5.01398
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 78,
+      "properties": {
+        "province_id": 78,
+        "owner_id": 1,
+        "terrain_id": 1,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              3.980925,
+              5.075754
+            ],
+            [
+              4.93393,
+              4.904134
+            ],
+            [
+              5.03273,
+              6.099968
+            ],
+            [
+              3.982402,
+              5.948093
+            ],
+            [
+              3.980925,
+              5.075754
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 79,
+      "properties": {
+        "province_id": 79,
+        "owner_id": 1,
+        "terrain_id": 3,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              4.93393,
+              4.904134
+            ],
+            [
+              5.898605,
+              5.027869
+            ],
+            [
+              6.077277,
+              5.943849
+            ],
+            [
+              5.03273,
+              6.099968
+            ],
+            [
+              4.93393,
+              4.904134
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 80,
+      "properties": {
+        "province_id": 80,
+        "owner_id": 1,
+        "terrain_id": 1,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              5.898605,
+              5.027869
+            ],
+            [
+              6.881189,
+              5.065741
+            ],
+            [
+              7.108174,
+              5.960727
+            ],
+            [
+              6.077277,
+              5.943849
+            ],
+            [
+              5.898605,
+              5.027869
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 81,
+      "properties": {
+        "province_id": 81,
+        "owner_id": 1,
+        "terrain_id": 3,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              6.881189,
+              5.065741
+            ],
+            [
+              7.884759,
+              4.901069
+            ],
+            [
+              8.119965,
+              6.098602
+            ],
+            [
+              7.108174,
+              5.960727
+            ],
+            [
+              6.881189,
+              5.065741
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 82,
+      "properties": {
+        "province_id": 82,
+        "owner_id": 1,
+        "terrain_id": 4,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              7.884759,
+              4.901069
+            ],
+            [
+              8.908683,
+              5.041196
+            ],
+            [
+              9.110566,
+              5.932691
+            ],
+            [
+              8.119965,
+              6.098602
+            ],
+            [
+              7.884759,
+              4.901069
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 83,
+      "properties": {
+        "province_id": 83,
+        "owner_id": 1,
+        "terrain_id": 1,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              8.908683,
+              5.041196
+            ],
+            [
+              9.948737,
+              5.0544
+            ],
+            [
+              10.081638,
+              5.974154
+            ],
+            [
+              9.110566,
+              5.932691
+            ],
+            [
+              8.908683,
+              5.041196
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 84,
+      "properties": {
+        "province_id": 84,
+        "owner_id": 2,
+        "terrain_id": 1,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              9.948737,
+              5.0544
+            ],
+            [
+              10.997846,
+              4.900001
+            ],
+            [
+              11.038291,
+              6.095247
+            ],
+            [
+              10.081638,
+              5.974154
+            ],
+            [
+              9.948737,
+              5.0544
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 85,
+      "properties": {
+        "province_id": 85,
+        "owner_id": 2,
+        "terrain_id": 1,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              10.997846,
+              4.900001
+            ],
+            [
+              12.047335,
+              5.053691
+            ],
+            [
+              11.98818,
+              5.922891
+            ],
+            [
+              11.038291,
+              6.095247
+            ],
+            [
+              10.997846,
+              4.900001
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 86,
+      "properties": {
+        "province_id": 86,
+        "owner_id": 2,
+        "terrain_id": 3,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              12.047335,
+              5.053691
+            ],
+            [
+              13.088463,
+              5.041962
+            ],
+            [
+              12.940157,
+              5.988103
+            ],
+            [
+              11.98818,
+              5.922891
+            ],
+            [
+              12.047335,
+              5.053691
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 87,
+      "properties": {
+        "province_id": 87,
+        "owner_id": 2,
+        "terrain_id": 2,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              13.088463,
+              5.041962
+            ],
+            [
+              14.113966,
+              4.90095
+            ],
+            [
+              13.902704,
+              6.089969
+            ],
+            [
+              12.940157,
+              5.988103
+            ],
+            [
+              13.088463,
+              5.041962
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 88,
+      "properties": {
+        "province_id": 88,
+        "owner_id": 2,
+        "terrain_id": 3,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              14.113966,
+              4.90095
+            ],
+            [
+              15.119339,
+              5.065103
+            ],
+            [
+              14.882436,
+              5.914647
+            ],
+            [
+              13.902704,
+              6.089969
+            ],
+            [
+              14.113966,
+              4.90095
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 89,
+      "properties": {
+        "province_id": 89,
+        "owner_id": 2,
+        "terrain_id": 4,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              15.119339,
+              5.065103
+            ],
+            [
+              16.103634,
+              5.028678
+            ],
+            [
+              15.882934,
+              6.002292
+            ],
+            [
+              14.882436,
+              5.914647
+            ],
+            [
+              15.119339,
+              5.065103
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 90,
+      "properties": {
+        "province_id": 90,
+        "owner_id": 2,
+        "terrain_id": 1,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              16.103634,
+              5.028678
+            ],
+            [
+              17.069623,
+              4.903898
+            ],
+            [
+              16.904109,
+              6.082876
+            ],
+            [
+              15.882934,
+              6.002292
+            ],
+            [
+              16.103634,
+              5.028678
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 91,
+      "properties": {
+        "province_id": 91,
+        "owner_id": 2,
+        "terrain_id": 1,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              17.069623,
+              4.903898
+            ],
+            [
+              18.023315,
+              5.075202
+            ],
+            [
+              17.942221,
+              5.908125
+            ],
+            [
+              16.904109,
+              6.082876
+            ],
+            [
+              17.069623,
+              4.903898
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 92,
+      "properties": {
+        "province_id": 92,
+        "owner_id": 2,
+        "terrain_id": 2,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              18.023315,
+              5.075202
+            ],
+            [
+              18.972889,
+              5.014814
+            ],
+            [
+              18.990539,
+              6.016434
+            ],
+            [
+              17.942221,
+              5.908125
+            ],
+            [
+              18.023315,
+              5.075202
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 93,
+      "properties": {
+        "province_id": 93,
+        "owner_id": 2,
+        "terrain_id": 3,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              18.972889,
+              5.014814
+            ],
+            [
+              19.927252,
+              4.908785
+            ],
+            [
+              20.040528,
+              6.074111
+            ],
+            [
+              18.990539,
+              6.016434
+            ],
+            [
+              18.972889,
+              5.014814
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 94,
+      "properties": {
+        "province_id": 94,
+        "owner_id": 3,
+        "terrain_id": 3,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              0.881408,
+              5.936506
+            ],
+            [
+              1.899412,
+              6.099317
+            ],
+            [
+              2.115654,
+              6.901931
+            ],
+            [
+              1.118589,
+              7.036549
+            ],
+            [
+              0.881408,
+              5.936506
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 95,
+      "properties": {
+        "province_id": 95,
+        "owner_id": 3,
+        "terrain_id": 1,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              1.899412,
+              6.099317
+            ],
+            [
+              2.935183,
+              5.95614
+            ],
+            [
+              3.092292,
+              7.069457
+            ],
+            [
+              2.115654,
+              6.901931
+            ],
+            [
+              1.899412,
+              6.099317
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 96,
+      "properties": {
+        "province_id": 96,
+        "owner_id": 3,
+        "terrain_id": 4,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              2.935183,
+              5.95614
+            ],
+            [
+              3.982402,
+              5.948093
+            ],
+            [
+              4.052627,
+              7.022991
+            ],
+            [
+              3.092292,
+              7.069457
+            ],
+            [
+              2.935183,
+              5.95614
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 97,
+      "properties": {
+        "province_id": 97,
+        "owner_id": 3,
+        "terrain_id": 1,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              3.982402,
+              5.948093
+            ],
+            [
+              5.03273,
+              6.099968
+            ],
+            [
+              5.003668,
+              6.905691
+            ],
+            [
+              4.052627,
+              7.022991
+            ],
+            [
+              3.982402,
+              5.948093
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 98,
+      "properties": {
+        "province_id": 98,
+        "owner_id": 3,
+        "terrain_id": 1,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              5.03273,
+              6.099968
+            ],
+            [
+              6.077277,
+              5.943849
+            ],
+            [
+              5.95406,
+              7.07895
+            ],
+            [
+              5.003668,
+              6.905691
+            ],
+            [
+              5.03273,
+              6.099968
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 99,
+      "properties": {
+        "province_id": 99,
+        "owner_id": 3,
+        "terrain_id": 3,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              6.077277,
+              5.943849
+            ],
+            [
+              7.108174,
+              5.960727
+            ],
+            [
+              6.912567,
+              7.00897
+            ],
+            [
+              5.95406,
+              7.07895
+            ],
+            [
+              6.077277,
+              5.943849
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 100,
+      "properties": {
+        "province_id": 100,
+        "owner_id": 3,
+        "terrain_id": 1,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              7.108174,
+              5.960727
+            ],
+            [
+              8.119965,
+              6.098602
+            ],
+            [
+              7.886517,
+              6.911355
+            ],
+            [
+              6.912567,
+              7.00897
+            ],
+            [
+              7.108174,
+              5.960727
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 101,
+      "properties": {
+        "province_id": 101,
+        "owner_id": 3,
+        "terrain_id": 4,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              8.119965,
+              6.098602
+            ],
+            [
+              9.110566,
+              5.932691
+            ],
+            [
+              8.880511,
+              7.08685
+            ],
+            [
+              7.886517,
+              6.911355
+            ],
+            [
+              8.119965,
+              6.098602
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 102,
+      "properties": {
+        "province_id": 102,
+        "owner_id": 3,
+        "terrain_id": 1,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              9.110566,
+              5.932691
+            ],
+            [
+              10.081638,
+              5.974154
+            ],
+            [
+              9.895611,
+              6.994767
+            ],
+            [
+              8.880511,
+              7.08685
+            ],
+            [
+              9.110566,
+              5.932691
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 103,
+      "properties": {
+        "province_id": 103,
+        "owner_id": 4,
+        "terrain_id": 1,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              10.081638,
+              5.974154
+            ],
+            [
+              11.038291,
+              6.095247
+            ],
+            [
+              10.929149,
+              6.918807
+            ],
+            [
+              9.895611,
+              6.994767
+            ],
+            [
+              10.081638,
+              5.974154
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 104,
+      "properties": {
+        "province_id": 104,
+        "owner_id": 4,
+        "terrain_id": 1,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              11.038291,
+              6.095247
+            ],
+            [
+              11.98818,
+              5.922891
+            ],
+            [
+              11.975201,
+              7.092997
+            ],
+            [
+              10.929149,
+              6.918807
+            ],
+            [
+              11.038291,
+              6.095247
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 105,
+      "properties": {
+        "province_id": 105,
+        "owner_id": 4,
+        "terrain_id": 1,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              11.98818,
+              5.922891
+            ],
+            [
+              12.940157,
+              5.988103
+            ],
+            [
+              13.025634,
+              6.98067
+            ],
+            [
+              11.975201,
+              7.092997
+            ],
+            [
+              11.98818,
+              5.922891
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 106,
+      "properties": {
+        "province_id": 106,
+        "owner_id": 4,
+        "terrain_id": 3,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              12.940157,
+              5.988103
+            ],
+            [
+              13.902704,
+              6.089969
+            ],
+            [
+              14.071539,
+              6.927897
+            ],
+            [
+              13.025634,
+              6.98067
+            ],
+            [
+              12.940157,
+              5.988103
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 107,
+      "properties": {
+        "province_id": 107,
+        "owner_id": 4,
+        "terrain_id": 1,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              13.902704,
+              6.089969
+            ],
+            [
+              14.882436,
+              5.914647
+            ],
+            [
+              15.104808,
+              7.097268
+            ],
+            [
+              14.071539,
+              6.927897
+            ],
+            [
+              13.902704,
+              6.089969
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 108,
+      "properties": {
+        "province_id": 108,
+        "owner_id": 4,
+        "terrain_id": 4,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              14.882436,
+              5.914647
+            ],
+            [
+              15.882934,
+              6.002292
+            ],
+            [
+              16.119564,
+              6.966963
+            ],
+            [
+              15.104808,
+              7.097268
+            ],
+            [
+              14.882436,
+              5.914647
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 109,
+      "properties": {
+        "province_id": 109,
+        "owner_id": 4,
+        "terrain_id": 1,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              15.882934,
+              6.002292
+            ],
+            [
+              16.904109,
+              6.082876
+            ],
+            [
+              17.113203,
+              6.938443
+            ],
+            [
+              16.119564,
+              6.966963
+            ],
+            [
+              15.882934,
+              6.002292
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 110,
+      "properties": {
+        "province_id": 110,
+        "owner_id": 4,
+        "terrain_id": 1,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              16.904109,
+              6.082876
+            ],
+            [
+              17.942221,
+              5.908125
+            ],
+            [
+              18.086846,
+              7.099576
+            ],
+            [
+              17.113203,
+              6.938443
+            ],
+            [
+              16.904109,
+              6.082876
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 111,
+      "properties": {
+        "province_id": 111,
+        "owner_id": 4,
+        "terrain_id": 2,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              17.942221,
+              5.908125
+            ],
+            [
+              18.990539,
+              6.016434
+            ],
+            [
+              19.04515,
+              6.953923
+            ],
+            [
+              18.086846,
+              7.099576
+            ],
+            [
+              17.942221,
+              5.908125
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 112,
+      "properties": {
+        "province_id": 112,
+        "owner_id": 3,
+        "terrain_id": 4,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              2.115654,
+              6.901931
+            ],
+            [
+              3.092292,
+              7.069457
+            ],
+            [
+              2.888854,
+              7.911729
+            ],
+            [
+              1.880082,
+              8.087245
+            ],
+            [
+              2.115654,
+              6.901931
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 113,
+      "properties": {
+        "province_id": 113,
+        "owner_id": 3,
+        "terrain_id": 1,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              3.092292,
+              7.069457
+            ],
+            [
+              4.052627,
+              7.022991
+            ],
+            [
+              3.917259,
+              8.00817
+            ],
+            [
+              2.888854,
+              7.911729
+            ],
+            [
+              3.092292,
+              7.069457
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 114,
+      "properties": {
+        "province_id": 114,
+        "owner_id": 3,
+        "terrain_id": 3,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              4.052627,
+              7.022991
+            ],
+            [
+              5.003668,
+              6.905691
+            ],
+            [
+              4.960278,
+              8.07944
+            ],
+            [
+              3.917259,
+              8.00817
+            ],
+            [
+              4.052627,
+              7.022991
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 115,
+      "properties": {
+        "province_id": 115,
+        "owner_id": 3,
+        "terrain_id": 1,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              5.003668,
+              6.905691
+            ],
+            [
+              5.95406,
+              7.07895
+            ],
+            [
+              6.010313,
+              7.905961
+            ],
+            [
+              4.960278,
+              8.07944
+            ],
+            [
+              5.003668,
+              6.905691
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 116,
+      "properties": {
+        "province_id": 116,
+        "owner_id": 3,
+        "terrain_id": 3,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              5.95406,
+              7.07895
+            ],
+            [
+              6.912567,
+              7.00897
+            ],
+            [
+              7.058526,
+              8.022209
+            ],
+            [
+              6.010313,
+              7.905961
+            ],
+            [
+              5.95406,
+              7.07895
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 117,
+      "properties": {
+        "province_id": 117,
+        "owner_id": 3,
+        "terrain_id": 4,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              6.912567,
+              7.00897
+            ],
+            [
+              7.886517,
+              6.911355
+            ],
+            [
+              8.096402,
+              8.070032
+            ],
+            [
+              7.058526,
+              8.022209
+            ],
+            [
+              6.912567,
+              7.00897
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 118,
+      "properties": {
+        "province_id": 118,
+        "owner_id": 3,
+        "terrain_id": 1,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              7.886517,
+              6.911355
+            ],
+            [
+              8.880511,
+              7.08685
+            ],
+            [
+              9.117251,
+              7.902091
+            ],
+            [
+              8.096402,
+              8.070032
+            ],
+            [
+              7.886517,
+              6.911355
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 119,
+      "properties": {
+        "province_id": 119,
+        "owner_id": 3,
+        "terrain_id": 2,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              8.880511,
+              7.08685
+            ],
+            [
+              9.895611,
+              6.994767
+            ],
+            [
+              10.117389,
+              8.035801
+            ],
+            [
+              9.117251,
+              7.902091
+            ],
+            [
+              8.880511,
+              7.08685
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 120,
+      "properties": {
+        "province_id": 120,
+        "owner_id": 4,
+        "terrain_id": 1,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              9.895611,
+              6.994767
+            ],
+            [
+              10.929149,
+              6.918807
+            ],
+            [
+              11.096794,
+              8.059211
+            ],
+            [
+              10.117389,
+              8.035801
+            ],
+            [
+              9.895611,
+              6.994767
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 121,
+      "properties": {
+        "province_id": 121,
+        "owner_id": 4,
+        "terrain_id": 3,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              10.929149,
+              6.918807
+            ],
+            [
+              11.975201,
+              7.092997
+            ],
+            [
+              12.059101,
+              7.900196
+            ],
+            [
+              11.096794,
+              8.059211
+            ],
+            [
+              10.929149,
+              6.918807
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 122,
+      "properties": {
+        "province_id": 122,
+        "owner_id": 4,
+        "terrain_id": 4,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              11.975201,
+              7.092997
+            ],
+            [
+              13.025634,
+              6.98067
+            ],
+            [
+              13.01097,
+              8.04867
+            ],
+            [
+              12.059101,
+              7.900196
+            ],
+            [
+              11.975201,
+              7.092997
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 123,
+      "properties": {
+        "province_id": 123,
+        "owner_id": 4,
+        "terrain_id": 3,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              13.025634,
+              6.98067
+            ],
+            [
+              14.071539,
+              6.927897
+            ],
+            [
+              13.960901,
+              8.047195
+            ],
+            [
+              13.01097,
+              8.04867
+            ],
+            [
+              13.025634,
+              6.98067
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 124,
+      "properties": {
+        "province_id": 124,
+        "owner_id": 4,
+        "terrain_id": 2,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              14.071539,
+              6.927897
+            ],
+            [
+              15.104808,
+              7.097268
+            ],
+            [
+              14.917738,
+              7.900316
+            ],
+            [
+              13.960901,
+              8.047195
+            ],
+            [
+              14.071539,
+              6.927897
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 125,
+      "properties": {
+        "province_id": 125,
+        "owner_id": 4,
+        "terrain_id": 1,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              15.104808,
+              7.097268
+            ],
+            [
+              16.119564,
+              6.966963
+            ],
+            [
+              15.889105,
+              8.060556
+            ],
+            [
+              14.917738,
+              7.900316
+            ],
+            [
+              15.104808,
+              7.097268
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 126,
+      "properties": {
+        "province_id": 126,
+        "owner_id": 4,
+        "terrain_id": 1,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              16.119564,
+              6.966963
+            ],
+            [
+              17.113203,
+              6.938443
+            ],
+            [
+              16.880059,
+              8.034227
+            ],
+            [
+              15.889105,
+              8.060556
+            ],
+            [
+              16.119564,
+              6.966963
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 127,
+      "properties": {
+        "province_id": 127,
+        "owner_id": 4,
+        "terrain_id": 1,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              17.113203,
+              6.938443
+            ],
+            [
+              18.086846,
+              7.099576
+            ],
+            [
+              17.892199,
+              7.902446
+            ],
+            [
+              16.880059,
+              8.034227
+            ],
+            [
+              17.113203,
+              6.938443
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 128,
+      "properties": {
+        "province_id": 128,
+        "owner_id": 3,
+        "terrain_id": 4,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              2.888854,
+              7.911729
+            ],
+            [
+              3.917259,
+              8.00817
+            ],
+            [
+              4.105127,
+              8.961467
+            ],
+            [
+              3.119619,
+              9.098465
+            ],
+            [
+              2.888854,
+              7.911729
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 129,
+      "properties": {
+        "province_id": 129,
+        "owner_id": 3,
+        "terrain_id": 1,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              3.917259,
+              8.00817
+            ],
+            [
+              4.960278,
+              8.07944
+            ],
+            [
+              5.072067,
+              8.943186
+            ],
+            [
+              4.105127,
+              8.961467
+            ],
+            [
+              3.917259,
+              8.00817
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 130,
+      "properties": {
+        "province_id": 130,
+        "owner_id": 3,
+        "terrain_id": 1,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              4.960278,
+              8.07944
+            ],
+            [
+              6.010313,
+              7.905961
+            ],
+            [
+              6.026278,
+              9.099945
+            ],
+            [
+              5.072067,
+              8.943186
+            ],
+            [
+              4.960278,
+              8.07944
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 131,
+      "properties": {
+        "province_id": 131,
+        "owner_id": 3,
+        "terrain_id": 3,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              6.010313,
+              7.905961
+            ],
+            [
+              7.058526,
+              8.022209
+            ],
+            [
+              6.975847,
+              8.94878
+            ],
+            [
+              6.026278,
+              9.099945
+            ],
+            [
+              6.010313,
+              7.905961
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 132,
+      "properties": {
+        "province_id": 132,
+        "owner_id": 3,
+        "terrain_id": 1,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              7.058526,
+              8.022209
+            ],
+            [
+              8.096402,
+              8.070032
+            ],
+            [
+              7.929682,
+              8.95542
+            ],
+            [
+              6.975847,
+              8.94878
+            ],
+            [
+              7.058526,
+              8.022209
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 133,
+      "properties": {
+        "province_id": 133,
+        "owner_id": 3,
+        "terrain_id": 3,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              8.096402,
+              8.070032
+            ],
+            [
+              9.117251,
+              7.902091
+            ],
+            [
+              8.895938,
+              9.099407
+            ],
+            [
+              7.929682,
+              8.95542
+            ],
+            [
+              8.096402,
+              8.070032
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 134,
+      "properties": {
+        "province_id": 134,
+        "owner_id": 3,
+        "terrain_id": 1,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              9.117251,
+              7.902091
+            ],
+            [
+              10.117389,
+              8.035801
+            ],
+            [
+              9.880574,
+              8.937128
+            ],
+            [
+              8.895938,
+              9.099407
+            ],
+            [
+              9.117251,
+              7.902091
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 135,
+      "properties": {
+        "province_id": 135,
+        "owner_id": 4,
+        "terrain_id": 4,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              10.117389,
+              8.035801
+            ],
+            [
+              11.096794,
+              8.059211
+            ],
+            [
+              10.886304,
+              8.968553
+            ],
+            [
+              9.880574,
+              8.937128
+            ],
+            [
+              10.117389,
+              8.035801
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 136,
+      "properties": {
+        "province_id": 136,
+        "owner_id": 4,
+        "terrain_id": 2,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              11.096794,
+              8.059211
+            ],
+            [
+              12.059101,
+              7.900196
+            ],
+            [
+              11.912116,
+              9.096864
+            ],
+            [
+              10.886304,
+              8.968553
+            ],
+            [
+              11.096794,
+              8.059211
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 137,
+      "properties": {
+        "province_id": 137,
+        "owner_id": 4,
+        "terrain_id": 1,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              12.059101,
+              7.900196
+            ],
+            [
+              13.01097,
+              8.04867
+            ],
+            [
+              12.953451,
+              8.926744
+            ],
+            [
+              11.912116,
+              9.096864
+            ],
+            [
+              12.059101,
+              7.900196
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 138,
+      "properties": {
+        "province_id": 138,
+        "owner_id": 4,
+        "terrain_id": 3,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              13.01097,
+              8.04867
+            ],
+            [
+              13.960901,
+              8.047195
+            ],
+            [
+              14.003008,
+              8.982321
+            ],
+            [
+              12.953451,
+              8.926744
+            ],
+            [
+              13.01097,
+              8.04867
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 139,
+      "properties": {
+        "province_id": 139,
+        "owner_id": 4,
+        "terrain_id": 1,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              13.960901,
+              8.047195
+            ],
+            [
+              14.917738,
+              7.900316
+            ],
+            [
+              15.052034,
+              9.092366
+            ],
+            [
+              14.003008,
+              8.982321
+            ],
+            [
+              13.960901,
+              8.047195
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 140,
+      "properties": {
+        "province_id": 140,
+        "owner_id": 4,
+        "terrain_id": 4,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              14.917738,
+              7.900316
+            ],
+            [
+              15.889105,
+              8.060556
+            ],
+            [
+              16.091869,
+              8.917838
+            ],
+            [
+              15.052034,
+              9.092366
+            ],
+            [
+              14.917738,
+              7.900316
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 141,
+      "properties": {
+        "province_id": 141,
+        "owner_id": 4,
+        "terrain_id": 2,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              15.889105,
+              8.060556
+            ],
+            [
+              16.880059,
+              8.034227
+            ],
+            [
+              17.115477,
+              8.996445
+            ],
+            [
+              16.091869,
+              8.917838
+            ],
+            [
+              15.889105,
+              8.060556
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 142,
+      "properties": {
+        "province_id": 142,
+        "owner_id": 3,
+        "terrain_id": 2,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              4.105127,
+              8.961467
+            ],
+            [
+              5.072067,
+              8.943186
+            ],
+            [
+              4.902319,
+              10.028639
+            ],
+            [
+              3.882306,
+              10.065134
+            ],
+            [
+              4.105127,
+              8.961467
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 143,
+      "properties": {
+        "province_id": 143,
+        "owner_id": 3,
+        "terrain_id": 4,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              5.072067,
+              8.943186
+            ],
+            [
+              6.026278,
+              9.099945
+            ],
+            [
+              5.939586,
+              9.903909
+            ],
+            [
+              4.902319,
+              10.028639
+            ],
+            [
+              5.072067,
+              8.943186
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 144,
+      "properties": {
+        "province_id": 144,
+        "owner_id": 3,
+        "terrain_id": 1,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              6.026278,
+              9.099945
+            ],
+            [
+              6.975847,
+              8.94878
+            ],
+            [
+              6.987524,
+              10.075228
+            ],
+            [
+              5.939586,
+              9.903909
+            ],
+            [
+              6.026278,
+              9.099945
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 145,
+      "properties": {
+        "province_id": 145,
+        "owner_id": 3,
+        "terrain_id": 3,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              6.975847,
+              8.94878
+            ],
+            [
+              7.929682,
+              8.95542
+            ],
+            [
+              8.037665,
+              10.014775
+            ],
+            [
+              6.987524,
+              10.075228
+            ],
+            [
+              6.975847,
+              8.94878
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 146,
+      "properties": {
+        "province_id": 146,
+        "owner_id": 3,
+        "terrain_id": 1,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              7.929682,
+              8.95542
+            ],
+            [
+              8.895938,
+              9.099407
+            ],
+            [
+              9.081154,
+              9.908801
+            ],
+            [
+              8.037665,
+              10.014775
+            ],
+            [
+              7.929682,
+              8.95542
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 147,
+      "properties": {
+        "province_id": 147,
+        "owner_id": 3,
+        "terrain_id": 2,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              8.895938,
+              9.099407
+            ],
+            [
+              9.880574,
+              8.937128
+            ],
+            [
+              10.110308,
+              10.083804
+            ],
+            [
+              9.081154,
+              9.908801
+            ],
+            [
+              8.895938,
+              9.099407
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 148,
+      "properties": {
+        "province_id": 148,
+        "owner_id": 4,
+        "terrain_id": 4,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              9.880574,
+              8.937128
+            ],
+            [
+              10.886304,
+              8.968553
+            ],
+            [
+              11.119979,
+              10.000612
+            ],
+            [
+              10.110308,
+              10.083804
+            ],
+            [
+              9.880574,
+              8.937128
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 149,
+      "properties": {
+        "province_id": 149,
+        "owner_id": 4,
+        "terrain_id": 1,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              10.886304,
+              8.968553
+            ],
+            [
+              11.912116,
+              9.096864
+            ],
+            [
+              12.108458,
+              9.915534
+            ],
+            [
+              11.119979,
+              10.000612
+            ],
+            [
+              10.886304,
+              8.968553
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 150,
+      "properties": {
+        "province_id": 150,
+        "owner_id": 4,
+        "terrain_id": 3,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              11.912116,
+              9.096864
+            ],
+            [
+              12.953451,
+              8.926744
+            ],
+            [
+              13.07778,
+              10.09069
+            ],
+            [
+              12.108458,
+              9.915534
+            ],
+            [
+              11.912116,
+              9.096864
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 151,
+      "properties": {
+        "province_id": 151,
+        "owner_id": 4,
+        "terrain_id": 1,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              12.953451,
+              8.926744
+            ],
+            [
+              14.003008,
+              8.982321
+            ],
+            [
+              14.033364,
+              9.986437
+            ],
+            [
+              13.07778,
+              10.09069
+            ],
+            [
+              12.953451,
+              8.926744
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 152,
+      "properties": {
+        "province_id": 152,
+        "owner_id": 4,
+        "terrain_id": 3,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              14.003008,
+              8.982321
+            ],
+            [
+              15.052034,
+              9.092366
+            ],
+            [
+              14.983055,
+              9.923971
+            ],
+            [
+              14.033364,
+              9.986437
+            ],
+            [
+              14.003008,
+              8.982321
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 153,
+      "properties": {
+        "province_id": 153,
+        "owner_id": 4,
+        "terrain_id": 4,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              15.052034,
+              9.092366
+            ],
+            [
+              16.091869,
+              8.917838
+            ],
+            [
+              15.935739,
+              10.095745
+            ],
+            [
+              14.983055,
+              9.923971
+            ],
+            [
+              15.052034,
+              9.092366
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 154,
+      "properties": {
+        "province_id": 154,
+        "owner_id": 3,
+        "terrain_id": 4,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              5.939586,
+              9.903909
+            ],
+            [
+              6.987524,
+              10.075228
+            ],
+            [
+              7.04794,
+              10.90811
+            ],
+            [
+              6.088908,
+              11.082854
+            ],
+            [
+              5.939586,
+              9.903909
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 155,
+      "properties": {
+        "province_id": 155,
+        "owner_id": 3,
+        "terrain_id": 1,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              6.987524,
+              10.075228
+            ],
+            [
+              8.037665,
+              10.014775
+            ],
+            [
+              7.998505,
+              11.016473
+            ],
+            [
+              7.04794,
+              10.90811
+            ],
+            [
+              6.987524,
+              10.075228
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 156,
+      "properties": {
+        "province_id": 156,
+        "owner_id": 3,
+        "terrain_id": 1,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              8.037665,
+              10.014775
+            ],
+            [
+              9.081154,
+              9.908801
+            ],
+            [
+              8.949334,
+              11.074084
+            ],
+            [
+              7.998505,
+              11.016473
+            ],
+            [
+              8.037665,
+              10.014775
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 157,
+      "properties": {
+        "province_id": 157,
+        "owner_id": 3,
+        "terrain_id": 1,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              9.081154,
+              9.908801
+            ],
+            [
+              10.110308,
+              10.083804
+            ],
+            [
+              9.909113,
+              10.903447
+            ],
+            [
+              8.949334,
+              11.074084
+            ],
+            [
+              9.081154,
+              9.908801
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 158,
+      "properties": {
+        "province_id": 158,
+        "owner_id": 4,
+        "terrain_id": 3,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              10.110308,
+              10.083804
+            ],
+            [
+              11.119979,
+              10.000612
+            ],
+            [
+              10.884944,
+              11.030283
+            ],
+            [
+              9.909113,
+              10.903447
+            ],
+            [
+              10.110308,
+              10.083804
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 159,
+      "properties": {
+        "province_id": 159,
+        "owner_id": 4,
+        "terrain_id": 4,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              11.119979,
+              10.000612
+            ],
+            [
+              12.108458,
+              9.915534
+            ],
+            [
+              11.881098,
+              11.063819
+            ],
+            [
+              10.884944,
+              11.030283
+            ],
+            [
+              11.119979,
+              10.000612
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 160,
+      "properties": {
+        "province_id": 160,
+        "owner_id": 4,
+        "terrain_id": 3,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              12.108458,
+              9.915534
+            ],
+            [
+              13.07778,
+              10.09069
+            ],
+            [
+              12.898253,
+              10.900733
+            ],
+            [
+              11.881098,
+              11.063819
+            ],
+            [
+              12.108458,
+              9.915534
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 161,
+      "properties": {
+        "province_id": 161,
+        "owner_id": 4,
+        "terrain_id": 1,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              13.07778,
+              10.09069
+            ],
+            [
+              14.033364,
+              9.986437
+            ],
+            [
+              13.93338,
+              11.043481
+            ],
+            [
+              12.898253,
+              10.900733
+            ],
+            [
+              13.07778,
+              10.09069
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 162,
+      "properties": {
+        "province_id": 162,
+        "owner_id": 3,
+        "terrain_id": 3,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              7.04794,
+              10.90811
+            ],
+            [
+              7.998505,
+              11.016473
+            ],
+            [
+              7.965185,
+              11.953887
+            ],
+            [
+              6.921073,
+              12.09958
+            ],
+            [
+              7.04794,
+              10.90811
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 163,
+      "properties": {
+        "province_id": 163,
+        "owner_id": 3,
+        "terrain_id": 1,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              7.998505,
+              11.016473
+            ],
+            [
+              8.949334,
+              11.074084
+            ],
+            [
+              9.015445,
+              11.950265
+            ],
+            [
+              7.965185,
+              11.953887
+            ],
+            [
+              7.998505,
+              11.016473
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 164,
+      "properties": {
+        "province_id": 164,
+        "owner_id": 3,
+        "terrain_id": 3,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              8.949334,
+              11.074084
+            ],
+            [
+              9.909113,
+              10.903447
+            ],
+            [
+              10.062978,
+              12.099873
+            ],
+            [
+              9.015445,
+              11.950265
+            ],
+            [
+              8.949334,
+              11.074084
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 165,
+      "properties": {
+        "province_id": 165,
+        "owner_id": 4,
+        "terrain_id": 1,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              9.909113,
+              10.903447
+            ],
+            [
+              10.884944,
+              11.030283
+            ],
+            [
+              11.099387,
+              11.94178
+            ],
+            [
+              10.062978,
+              12.099873
+            ],
+            [
+              9.909113,
+              10.903447
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 166,
+      "properties": {
+        "province_id": 166,
+        "owner_id": 4,
+        "terrain_id": 1,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              10.884944,
+              11.030283
+            ],
+            [
+              11.881098,
+              11.063819
+            ],
+            [
+              12.118241,
+              11.963059
+            ],
+            [
+              11.099387,
+              11.94178
+            ],
+            [
+              10.884944,
+              11.030283
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 167,
+      "properties": {
+        "province_id": 167,
+        "owner_id": 4,
+        "terrain_id": 2,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              11.881098,
+              11.063819
+            ],
+            [
+              12.898253,
+              10.900733
+            ],
+            [
+              13.11621,
+              12.098151
+            ],
+            [
+              12.118241,
+              11.963059
+            ],
+            [
+              11.881098,
+              11.063819
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 168,
+      "properties": {
+        "province_id": 168,
+        "owner_id": 4,
+        "terrain_id": 2,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              23.035409,
+              2.092982
+            ],
+            [
+              23.985171,
+              1.980709
+            ],
+            [
+              23.978172,
+              3.048635
+            ],
+            [
+              22.931615,
+              2.900199
+            ],
+            [
+              23.035409,
+              2.092982
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 169,
+      "properties": {
+        "province_id": 169,
+        "owner_id": 4,
+        "terrain_id": 2,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              23.985171,
+              1.980709
+            ],
+            [
+              24.937552,
+              1.92787
+            ],
+            [
+              25.028583,
+              3.047231
+            ],
+            [
+              23.978172,
+              3.048635
+            ],
+            [
+              23.985171,
+              1.980709
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 170,
+      "properties": {
+        "province_id": 170,
+        "owner_id": 4,
+        "terrain_id": 2,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              22.931615,
+              2.900199
+            ],
+            [
+              23.978172,
+              3.048635
+            ],
+            [
+              24.056447,
+              3.926771
+            ],
+            [
+              23.094973,
+              4.096874
+            ],
+            [
+              22.931615,
+              2.900199
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 171,
+      "properties": {
+        "province_id": 171,
+        "owner_id": 4,
+        "terrain_id": 2,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              23.978172,
+              3.048635
+            ],
+            [
+              25.028583,
+              3.047231
+            ],
+            [
+              25.007951,
+              3.982281
+            ],
+            [
+              24.056447,
+              3.926771
+            ],
+            [
+              23.978172,
+              3.048635
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 172,
+      "properties": {
+        "province_id": 172,
+        "owner_id": 4,
+        "terrain_id": 2,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              26.980063,
+              5.900021
+            ],
+            [
+              27.933202,
+              6.055769
+            ],
+            [
+              28.03357,
+              6.921334
+            ],
+            [
+              26.983267,
+              7.094461
+            ],
+            [
+              26.980063,
+              5.900021
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 173,
+      "properties": {
+        "province_id": 173,
+        "owner_id": 4,
+        "terrain_id": 2,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              27.933202,
+              6.055769
+            ],
+            [
+              28.89814,
+              6.039696
+            ],
+            [
+              29.077943,
+              6.990571
+            ],
+            [
+              28.03357,
+              6.921334
+            ],
+            [
+              27.933202,
+              6.055769
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 174,
+      "properties": {
+        "province_id": 174,
+        "owner_id": 4,
+        "terrain_id": 2,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              26.983267,
+              7.094461
+            ],
+            [
+              28.03357,
+              6.921334
+            ],
+            [
+              28.002794,
+              8.093881
+            ],
+            [
+              27.051841,
+              7.920281
+            ],
+            [
+              26.983267,
+              7.094461
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 175,
+      "properties": {
+        "province_id": 175,
+        "owner_id": 4,
+        "terrain_id": 2,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              28.03357,
+              6.921334
+            ],
+            [
+              29.077943,
+              6.990571
+            ],
+            [
+              28.953254,
+              7.978241
+            ],
+            [
+              28.002794,
+              8.093881
+            ],
+            [
+              28.03357,
+              6.921334
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 176,
+      "properties": {
+        "province_id": 176,
+        "owner_id": 4,
+        "terrain_id": 2,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              21.967887,
+              8.905146
+            ],
+            [
+              22.923214,
+              9.024623
+            ],
+            [
+              23.045348,
+              9.946664
+            ],
+            [
+              21.995693,
+              10.099996
+            ],
+            [
+              21.967887,
+              8.905146
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 177,
+      "properties": {
+        "province_id": 177,
+        "owner_id": 4,
+        "terrain_id": 2,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              22.923214,
+              9.024623
+            ],
+            [
+              23.892105,
+              9.068239
+            ],
+            [
+              24.086994,
+              9.957656
+            ],
+            [
+              23.045348,
+              9.946664
+            ],
+            [
+              22.923214,
+              9.024623
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 178,
+      "properties": {
+        "province_id": 178,
+        "owner_id": 4,
+        "terrain_id": 2,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              21.995693,
+              10.099996
+            ],
+            [
+              23.045348,
+              9.946664
+            ],
+            [
+              22.990325,
+              11.07684
+            ],
+            [
+              22.040326,
+              10.904626
+            ],
+            [
+              21.995693,
+              10.099996
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 179,
+      "properties": {
+        "province_id": 179,
+        "owner_id": 4,
+        "terrain_id": 2,
+        "flags": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              23.045348,
+              9.946664
+            ],
+            [
+              24.086994,
+              9.957656
+            ],
+            [
+              23.942033,
+              11.012315
+            ],
+            [
+              22.990325,
+              11.07684
+            ],
+            [
+              23.045348,
+              9.946664
+            ]
+          ]
+        ]
+      }
+    }
+  ]
+}

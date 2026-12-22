@@ -1,0 +1,32 @@
+{
+  "terrains": [
+    {
+      "id": 1,
+      "movement_cost": 100,
+      "elevation": 0,
+      "flags": 0,
+      "rgba": "63845AFF"
+    },
+    {
+      "id": 2,
+      "movement_cost": 115,
+      "elevation": 1,
+      "flags": 0,
+      "rgba": "47724FFF"
+    },
+    {
+      "id": 3,
+      "movement_cost": 145,
+      "elevation": 3,
+      "flags": 0,
+      "rgba": "8D8664FF"
+    },
+    {
+      "id": 4,
+      "movement_cost": 190,
+      "elevation": 8,
+      "flags": 0,
+      "rgba": "AAA39AFF"
+    }
+  ]
+}

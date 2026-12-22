@@ -59,3 +59,33 @@ add_test(
 )
 set_tests_properties(strategos_map_asset_integration
     PROPERTIES FIXTURES_REQUIRED strategos_compiled_map)
+
+add_executable(strategos_large_map_asset_integration_tests
+    map/large_map_asset_integration_tests.cpp
+)
+target_link_libraries(strategos_large_map_asset_integration_tests PRIVATE strategos_core)
+target_compile_features(strategos_large_map_asset_integration_tests PRIVATE cxx_std_20)
+target_compile_options(strategos_large_map_asset_integration_tests PRIVATE -Wall -Wextra -Wpedantic)
+
+set(STRATEGOS_LARGE_MAP_SOURCE
+    "${STRATEGOS_REPOSITORY_ROOT}/assets/maps/examples/large_region_180.geojson"
+)
+set(STRATEGOS_LARGE_MAP_ASSET
+    "${CMAKE_CURRENT_BINARY_DIR}/fixtures/large_region_180.stgmap"
+)
+add_test(
+    NAME strategos_generate_large_map_fixture
+    COMMAND "${Python3_EXECUTABLE}"
+        "${STRATEGOS_REPOSITORY_ROOT}/tools/map_compiler.py"
+        --input "${STRATEGOS_LARGE_MAP_SOURCE}"
+        --terrains "${STRATEGOS_REPOSITORY_ROOT}/assets/maps/examples/large_region_180.terrains.json"
+        --output "${STRATEGOS_LARGE_MAP_ASSET}"
+)
+set_tests_properties(strategos_generate_large_map_fixture
+    PROPERTIES FIXTURES_SETUP strategos_large_map_compiled)
+add_test(
+    NAME strategos_large_map_asset_integration
+    COMMAND strategos_large_map_asset_integration_tests "${STRATEGOS_LARGE_MAP_ASSET}"
+)
+set_tests_properties(strategos_large_map_asset_integration
+    PROPERTIES FIXTURES_REQUIRED strategos_large_map_compiled)
