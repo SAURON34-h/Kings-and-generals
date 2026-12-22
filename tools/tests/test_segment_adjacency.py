@@ -44,6 +44,33 @@ class SpatialAdjacencyRegressionTests(unittest.TestCase):
         self.assertEqual(len(pairs), 500)
         self.assertEqual(pairs, {(i, i+1) for i in range(0, 1000, 2)})
 
+
+    def test_very_long_slanted_border_matches_split_short_edges(self):
+        p0 = (0.0, 0.0)
+        mid = (500.0, 500.0)
+        p1 = (1000.0, 1000.0)
+        base = SimpleNamespace(id=0, rings=((
+            p0, p1, (1000.0, 1200.0), (0.0, 200.0)
+        ),))
+        lower = SimpleNamespace(id=1, rings=((
+            mid, p0, (0.0, -200.0), (500.0, 300.0)
+        ),))
+        upper = SimpleNamespace(id=2, rings=((
+            p1, mid, (500.0, 300.0), (1000.0, 800.0)
+        ),))
+        distractors = []
+        for index in range(30):
+            x = 2000.0 + index * 4.0
+            y = 2000.0
+            distractors.append(SimpleNamespace(
+                id=index + 3,
+                rings=(((x, y), (x+1, y), (x+1, y+1), (x, y+1)),),
+            ))
+        pairs = shared_border_pairs([base, lower, upper, *distractors],
+                                    6, ValueError, "id")
+        self.assertIn((0, 1), pairs)
+        self.assertIn((0, 2), pairs)
+
     def test_point_contact_is_not_a_shared_border(self):
         a = SimpleNamespace(id=0, rings=(((0, 0), (1, 0), (1, 1), (0, 1)),))
         b = SimpleNamespace(id=1, rings=(((1, 1), (2, 1), (2, 2), (1, 2)),))
