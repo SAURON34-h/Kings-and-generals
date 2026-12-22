@@ -279,8 +279,8 @@ void AppendFloat(std::vector<std::byte>& bytes, const float value) {
     if (!Expect(built.ok(), "concave polygon should triangulate")) return false;
     if (!Expect(mesh.fill_vertices.size() == 5, "mesh should retain five vertices")) return false;
     if (!Expect(mesh.fill_indices.size() == 9, "five-vertex polygon should make three triangles")) return false;
-    return Expect(mesh.boundary_vertices.size() == 10,
-                  "five polygon edges should produce ten line vertices");
+    return Expect(mesh.boundary_indices.size() == 10,
+                  "five polygon edges should produce ten boundary indices");
 }
 
 
@@ -319,6 +319,48 @@ void AppendFloat(std::vector<std::byte>& bytes, const float value) {
                   "huge counts with no payload must be rejected before allocation");
 }
 
+
+[[nodiscard]] bool TestMoveOwnedLoadsAndMemoryAccounting() {
+    std::vector<ProvinceRecord> provinces = {{0, 0, 0, 1, 1, 0}, {1, 0, 1, 1, 1, 0}};
+    std::vector<ProvinceId> adjacency = {1, 0};
+    ProvinceMap map;
+    const auto loaded = map.LoadOwned(std::move(provinces), std::move(adjacency));
+    if (!Expect(loaded.ok(), "owned province graph should load")) return false;
+    if (!Expect(map.MemoryBytes() >= 2 * sizeof(ProvinceRecord) + 2 * sizeof(ProvinceId),
+                "province graph memory accounting should include owned capacities")) return false;
+    std::vector<ProvinceRecord> dp = {{0, 0, 0, 1, 1, 0}, {1, 0, 1, 1, 1, 0}};
+    std::vector<ProvinceId> da = {1, 0};
+    std::vector<TerrainDefinition> terrains = {{1, 100, 0, 0, 0x808080FFU}};
+    std::vector<ProvinceShape> shapes = {{0, 0, 1, 0}, {1, 1, 1, 0}};
+    std::vector<PolygonRing> rings = {{0, 3, 0}, {3, 3, 0}};
+    std::vector<MapPoint> vertices = {{0,0},{1,0},{0,1},{1,0},{2,0},{2,1}};
+    MapDataset dataset;
+    const auto result = dataset.LoadOwned(std::move(dp), std::move(da),
+        std::move(terrains), std::move(shapes), std::move(rings), std::move(vertices));
+    return Expect(result.ok(), "owned map dataset should load") &&
+           Expect(dataset.MemoryBytes() > map.MemoryBytes(),
+                  "dataset memory accounting should include geometry and terrain");
+}
+
+[[nodiscard]] bool TestIndexedBoundaryMeshMemory() {
+    constexpr ProvinceRecord provinces[] = {{0, 0, 0, 0, 1, 0}};
+    constexpr TerrainDefinition terrains[] = {{1, 100, 0, 0, 0x808080FFU}};
+    constexpr ProvinceShape shapes[] = {{0, 0, 1, 0}};
+    constexpr PolygonRing rings[] = {{0, 4, 0}};
+    constexpr MapPoint vertices[] = {{0,0},{1,0},{1,1},{0,1}};
+    MapDataset dataset;
+    if (!Expect(dataset.Load(provinces, std::span<const ProvinceId>{},
+        terrains, shapes, rings, vertices).ok(), "indexed boundary fixture should load")) return false;
+    strategos::map::MapRenderMesh mesh;
+    if (!Expect(strategos::map::MapMeshBuilder::Build(dataset, mesh).ok(),
+        "indexed boundary mesh should build")) return false;
+    if (!Expect(mesh.fill_vertices.size() == 4 && mesh.boundary_indices.size() == 8,
+        "four-edge polygon should reuse four fill vertices and eight boundary indices")) return false;
+    return Expect(mesh.MemoryBytes() < 8 * sizeof(strategos::map::MapRenderVertex) +
+        4 * sizeof(strategos::map::MapRenderVertex),
+        "indexed boundaries should use less memory than duplicated boundary vertices");
+}
+
 [[nodiscard]] bool TestBinaryMapReader() {
     const std::vector<std::byte> bytes = MakeValidMapBytes();
     MapDataset dataset;
@@ -351,6 +393,8 @@ int main() {
         TestConcavePolygonTriangulation() &&
         TestCameraPanAndNorthUpOrientation() &&
         TestBinaryReaderPreflightsLargeCounts() &&
+        TestMoveOwnedLoadsAndMemoryAccounting() &&
+        TestIndexedBoundaryMeshMemory() &&
         TestBinaryMapReader();
 
     if (!passed) {
