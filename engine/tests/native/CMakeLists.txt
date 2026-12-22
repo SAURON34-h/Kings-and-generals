@@ -105,3 +105,11 @@ add_test(
     NAME strategos_bundled_map_asset_integration
     COMMAND strategos_large_map_asset_integration_tests "${STRATEGOS_BUNDLED_MAP_ASSET}"
 )
+
+add_executable(strategos_stgtop02_topology_tests
+    map/stgtop02_topology_reader_tests.cpp
+)
+target_link_libraries(strategos_stgtop02_topology_tests PRIVATE strategos_core)
+target_compile_features(strategos_stgtop02_topology_tests PRIVATE cxx_std_20)
+target_compile_options(strategos_stgtop02_topology_tests PRIVATE -Wall -Wextra -Wpedantic)
+add_test(NAME strategos_stgtop02_topology_tests COMMAND strategos_stgtop02_topology_tests)

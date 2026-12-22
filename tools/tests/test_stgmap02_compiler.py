@@ -42,8 +42,8 @@ class STGMAP02CompilerTests(unittest.TestCase):
         self.assertTrue(any(p.startswith("chunks/l1/") for p in files))
         topo=files["topology.stgt"]
         th=TOPO_HEADER.unpack_from(topo)
-        self.assertEqual(th[0:5],(b"STGTOP02",2,2,2,EDGE_REC.size))
-        self.assertEqual(zlib.crc32(topo[TOPO_HEADER.size:])&0xffffffff,th[6])
+        self.assertEqual(th[0:6],(b"STGTOP02",2,32,2,2,EDGE_REC.size))
+        self.assertEqual(zlib.crc32(topo[TOPO_HEADER.size:])&0xffffffff,th[7])
     def test_deterministic_output(self):
         ps,ts=self.source([feature(0,sq(0,0,3,3)),feature(1,sq(3,0,6,3))])
         a,_=build_package(ps,ts,2,2); b,_=build_package(ps,ts,2,2)

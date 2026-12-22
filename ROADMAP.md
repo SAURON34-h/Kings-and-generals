@@ -2,7 +2,7 @@
 
 **Status date:** 22 December 2026  
 **Repository:** [SAURON34-h/Kings-and-generals](https://github.com/SAURON34-h/Kings-and-generals)  
-**Current branch:** `main`  
+**Current branch:** `map/stgtop02-topology-reader-v0.6.0` (PR pending verification)  
 **Current checkpoint:** Native Android shell and STGMAP01 pipeline are verified in CI. An offline STGMAP02 compiler and initial tests exist, but STGMAP02 is not yet read by the Android runtime. Era-specific map identity and lineage are now architectural requirements.
 
 This roadmap describes the intended path from the current foundation to a polished, release-ready Android grand-strategy game engine and a playable game built on it. It is a dependency-aware plan, not a promise of dates. A phase is not complete just because code exists: its acceptance criteria and tests must pass.
@@ -81,12 +81,12 @@ This roadmap describes the intended path from the current foundation to a polish
 
 ### A2. C++ readers and spatial data
 
-- [ ] Implement manifest reader without loading geometry chunks.
-- [ ] Validate magic, version, feature flags, counts, offsets, file paths, bounds and checksums.
+- [x] Implement manifest reader without loading geometry chunks (v0.5.0 merged to main).
+- [~] Validate manifest magic, version, feature flags, counts, offsets, paths and bounds; chunk-file CRC verification remains part of the chunk reader.
 - [ ] Implement independent chunk reader and safe decode limits.
 - [ ] Reject malformed or oversized inputs before allocation.
 - [ ] Add a stable province directory and ID-to-runtime-slot mapping.
-- [ ] Add global topology reader with typed edges: land, sea, strait, canal, river crossing and impassable.
+- [x] Add global topology reader with typed edges: land, sea, strait, canal, river crossing and impassable; CRC and manifest province-count cross-check implemented on v0.6.0 branch.
 - [ ] Ensure geometry fragments from the same province resolve to one province identity.
 - [ ] Add corruption and missing-file tests that fail only the affected chunk.
 - [ ] Add cross-chunk seam tests and LOD identity tests.
@@ -479,10 +479,11 @@ A phase can only be marked complete when all applicable conditions are met:
 ## 17. Current checkpoint and next session handoff
 
 **Current phase:** Phase A — Map data foundation and scalable world map.  
-**Current subphase:** STGMAP02 manifest reader interface and strict parser are implemented on branch `map/stgmap02-manifest-reader-v0.5.0`; native validation tests are added; native CI run `51022170957` passed (configure, build, CTest and Python map compiler tests). Topology/chunk readers, catalog runtime loading, streaming and LOD remain pending.  
+**Current subphase:** STGMAP02 manifest reader v0.5.0 is merged to `main` as PR #5 (squash commit `9986e946b3acc3a9bc503543ef820b2a52c8a7c3`). v0.6.0 topology reader is under development on `map/stgtop02-topology-reader-v0.6.0`; native and Android CI are pending. Chunk reader, catalog runtime loading, streaming and LOD remain pending.  
 **Province scale:** approximately 7,000 provinces per era map is the target; province partitions may differ by era. See `docs/era-map-identity.md`.  
 **Latest baseline native-verified commit:** `746bc6872254e1bd20bf64168d873501722254d4`; native run `51020822896` passed (6 CTest + 30 Python tests). This is the previous baseline, not verification of the new branch.  
-**Latest implementation on this branch:** `StgMap02ManifestReader` parses the 80-byte STGMAP02 manifest header, dense map-local province directory, sorted terrain table and chunk directory. It validates counts, canonical section offsets, finite bounds, reserved fields, sorted/unique chunk keys, relative paths, path traversal, and uncompressed byte-length consistency before publishing the parsed result. Native tests cover a valid manifest, truncated path, traversal path and preservation of the destination after failure. Native CI run `51022170957` passed on commit `b4f5812ee60de49a376647bf1ac0184017168d6e` (configure, build, CTest and Python map compiler tests). Android CI and physical-device validation have not been performed for this milestone. The reader does not yet load topology or chunk payloads, verify chunk CRCs, parse catalog JSON, or connect to Android runtime.  
-**Next concrete task:** implement the topology reader with CRC-32 verification and cross-reference validation, then the independent chunk reader. Add compiler-generated native integration fixtures and a 7,000-province stress fixture before claiming scale or device performance. The current compiler supports convex clipping and rejects concave rings crossing chunk boundaries.
+**Latest merged implementation:** `StgMap02ManifestReader` parses the 80-byte manifest header, province directory, terrain table and chunk directory. PR #5 passed native CI run `51022299505` (configure, build, CTest and Python compiler tests) and Android debug build run `51022299637`; it was squash-merged to `main` as `9986e946b3acc3a9bc503543ef820b2a52c8a7c3`.  
+**Current v0.6.0 branch:** adds `StgTop02TopologyReader`, checking the 32-byte STGTOP02 header, exact payload length, CRC-32, expected province count from the manifest, edge type/flags, ID bounds, self-edges and canonical ordering. It also corrects the Python compiler topology header to match the documented `<8sHHIIIII` layout. Native tests cover valid directed edges, CRC corruption, invalid province references and destination preservation. CI has not yet run for this branch. No physical-device test or 7,000-province performance claim is made.  
+**Next concrete task:** verify v0.6.0 with native and Android CI, fix any failures, and merge only after all required checks pass. Then implement the independent STGCHK02 chunk reader with CRC verification, manifest cross-reference checks and compiler-generated integration fixtures. Add a 7,000-province stress fixture before claiming scale or device performance. The current compiler supports convex clipping and rejects concave rings crossing chunk boundaries.
 
 **Do not mark STGMAP02 complete** until chunk streaming, cache limits, LOD switching and physical-device profiling are also complete.
