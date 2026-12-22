@@ -294,13 +294,13 @@ void NativeMapRenderer::Shutdown() noexcept {
     ready_ = false;
     const bool context_available = glGetString(GL_VERSION) != nullptr;
     if (!context_available) {
-        boundary_buffer_ = 0;
+        boundary_index_buffer_ = 0;
         index_buffer_ = 0;
         fill_buffer_ = 0;
         vertex_array_ = 0;
         program_ = 0;
         index_count_ = 0;
-        boundary_vertex_count_ = 0;
+        boundary_index_count_ = 0;
         return;
     }
     if (boundary_index_buffer_ != 0) {
@@ -321,7 +321,7 @@ void NativeMapRenderer::Shutdown() noexcept {
     }
     DestroyProgram();
     index_count_ = 0;
-    boundary_vertex_count_ = 0;
+    boundary_index_count_ = 0;
 }
 
 }  // namespace strategos::android
