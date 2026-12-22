@@ -241,10 +241,10 @@ void AppendFloat(std::vector<std::byte>& bytes, const float value) {
     constexpr ProvinceRecord provinces[] = {
         {0, 1, 0, 1, 1, 0},
         {1, 1, 1, 2, 1, 0},
-        {2, 2, 3, 1, 1, 0},
-        {3, 0, 4, 1, 1, 0}
+        {2, 2, 3, 2, 1, 0},
+        {3, 0, 5, 1, 1, 0}
     };
-    constexpr ProvinceId adjacency[] = {1, 0, 2, 1, 3};
+    constexpr ProvinceId adjacency[] = {1, 0, 2, 3, 1, 2};
     ProvinceMap map;
     const auto loaded = map.Load(provinces, adjacency);
     if (!Expect(loaded.ok(), "border test map should load")) return false;
