@@ -194,14 +194,14 @@ void NativeMapRenderer::Resize(const std::int32_t width, const std::int32_t heig
     viewport_height_ = height;
     glViewport(0, 0, width, height);
     viewport_aspect_ = static_cast<float>(width) / static_cast<float>(height);
-    SetSelectedProvince(selected_province_id_);
+    selected_outline_dirty_.store(true, std::memory_order_release);
 }
 
 void NativeMapRenderer::SetCamera(const float zoom, const float pan_x, const float pan_y) noexcept {
     camera_zoom_ = std::clamp(zoom, 1.0F, strategos::map::kMaximumCameraZoom);
     camera_pan_x_ = std::clamp(pan_x, -1.0F, 1.0F);
     camera_pan_y_ = std::clamp(pan_y, -1.0F, 1.0F);
-    SetSelectedProvince(selected_province_id_);
+    selected_outline_dirty_.store(true, std::memory_order_release);
 }
 
 strategos::map::CameraPanLimits NativeMapRenderer::GetCameraPanLimits(
@@ -211,7 +211,11 @@ strategos::map::CameraPanLimits NativeMapRenderer::GetCameraPanLimits(
 }
 
 void NativeMapRenderer::SetSelectedProvince(const std::int32_t province_id) noexcept {
-    selected_province_id_ = province_id;
+    selected_province_id_.store(province_id, std::memory_order_release);
+    selected_outline_dirty_.store(true, std::memory_order_release);
+}
+
+void NativeMapRenderer::RebuildSelectedProvinceOutline(const std::int32_t province_id) noexcept {
     if (!ready_ || selected_boundary_buffer_ == 0) return;
     std::vector<strategos::map::MapRenderVertex> outline;
     if (province_id >= 0 && viewport_width_ > 0 && viewport_height_ > 0 &&
@@ -270,6 +274,9 @@ void NativeMapRenderer::SetSelectedProvince(const std::int32_t province_id) noex
 
 void NativeMapRenderer::Draw() noexcept {
     if (!ready_) return;
+    if (selected_outline_dirty_.exchange(false, std::memory_order_acq_rel)) {
+        RebuildSelectedProvinceOutline(selected_province_id_.load(std::memory_order_acquire));
+    }
     glClearColor(0.035F, 0.075F, 0.105F, 1.0F);
     glClear(GL_COLOR_BUFFER_BIT);
     glUseProgram(program_);
