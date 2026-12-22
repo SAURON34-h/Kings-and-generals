@@ -53,6 +53,7 @@ private class NativeMapSurfaceRenderer : GLSurfaceView.Renderer {
 
     override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
         if (nativeHandle != 0L) {
+            NativeBridge.nativeAbandonContext(nativeHandle)
             NativeBridge.nativeDestroy(nativeHandle)
             nativeHandle = 0L
         }
