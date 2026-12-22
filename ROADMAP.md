@@ -1,0 +1,484 @@
+# Strategos Maximum — Development Roadmap
+
+**Status date:** 22 December 2026  
+**Repository:** [SAURON34-h/Kings-and-generals](https://github.com/SAURON34-h/Kings-and-generals)  
+**Current branch:** `main`  
+**Current checkpoint:** Native Android shell and first map renderer are running in CI; STGMAP01 asset pipeline is working; STGMAP02 is designed but not yet implemented.
+
+This roadmap describes the intended path from the current foundation to a polished, release-ready Android grand-strategy game engine and a playable game built on it. It is a dependency-aware plan, not a promise of dates. A phase is not complete just because code exists: its acceptance criteria and tests must pass.
+
+## Status legend
+
+- [x] Implemented and verified by automated tests or CI.
+- [~] Partially implemented, documented, or awaiting further validation.
+- [ ] Not implemented.
+- [!] Known risk, blocker, or validation still required.
+
+## 0. Current position — honest snapshot
+
+### Completed foundation
+
+- [x] Native Android application shell using Kotlin.
+- [x] C++20 engine core connected through a narrow JNI bridge.
+- [x] OpenGL ES 3.0 map renderer.
+- [x] Basic camera movement: drag pan and pinch zoom.
+- [x] Render-on-demand rather than an unconditional busy render loop.
+- [x] Initial 2.5D-styled map presentation: terrain colours, subtle shading/elevation cues and province outlines.
+- [x] STGMAP01 binary map format and native reader.
+- [x] Offline GeoJSON-to-STGMAP01 compiler.
+- [x] Terrain definitions and derived province adjacency in the compiler.
+- [x] Synthetic 180-province example region with 632 adjacency entries, four terrain types and four owners.
+- [x] Kotlin loads the bundled map asset and passes its bytes through JNI; the procedural three-province demo path was removed.
+- [x] Native integration test loads the exact bundled Android asset.
+- [x] CI workflows for native tests and Android debug APK builds on main.
+- [x] STGMAP02 architecture design documented in `docs/stgmap02-design.md`.
+- [x] Roadmap baseline recorded here.
+
+### Current automated verification
+
+- [x] Native CI run 51015929584 passed: C++ configure/build, CTest and Python map compiler tests.
+- [x] Android CI run 51015929622 passed: Android SDK setup, Gradle setup and debug APK build.
+- [x] Earlier large-map native integration tests passed.
+- [!] CI success is not a physical-device test.
+- [!] No measured memory, frame-time, thermal, battery or long-session result on a 2 GB Android handset.
+- [!] The 180-province map is synthetic test geography, not production world geography.
+- [!] Current STGMAP01 path loads the full map and builds the full mesh. It is not yet the scalable world-map solution.
+
+### Immediate next work
+
+1. Implement the STGMAP02 offline compiler and deterministic spatial chunk output.
+2. Add C++ manifest and chunk readers with strict validation.
+3. Add chunk identity/seam tests and bounded caches.
+4. Connect camera-driven streaming and LOD to the Android renderer.
+5. Only then scale up to licensed real-world geography.
+
+---
+
+## 1. Phase A — Map data foundation and scalable world map
+
+**Priority:** Current critical path  
+**Exit condition:** A large map can be opened, panned and zoomed with only relevant chunks resident, with stable province identity and no unbounded memory growth.
+
+### A1. STGMAP02 format and compiler
+
+- [x] Define manifest, topology and independent chunk package architecture.
+- [x] Define stable province-ID rules and separation of static geometry from mutable scenario state.
+- [ ] Finalise a byte-level STGMAP02 binary specification with endianness, field widths, offsets, alignment and versioning.
+- [ ] Define a deterministic spatial grid and world-coordinate convention.
+- [ ] Implement offline spatial assignment and polygon clipping at chunk boundaries.
+- [ ] Emit independent chunk files and a manifest index.
+- [ ] Generate global adjacency/topology separately from geometry.
+- [ ] Add two initial LOD outputs: overview and regional; add close detail after the first pipeline is stable.
+- [ ] Preserve the same province ID across every chunk fragment and LOD.
+- [ ] Simplify coarse LOD geometry while protecting narrow provinces and important borders.
+- [ ] Produce checksums, byte lengths, bounds and deterministic output ordering.
+- [ ] Add compiler validation for duplicate IDs, missing references, invalid geometry, degenerate fragments and seam mismatches.
+- [ ] Add deterministic rebuild tests: identical source and options must produce identical package bytes.
+- [ ] Keep STGMAP01 support for existing fixtures during migration.
+
+### A2. C++ readers and spatial data
+
+- [ ] Implement manifest reader without loading geometry chunks.
+- [ ] Validate magic, version, feature flags, counts, offsets, file paths, bounds and checksums.
+- [ ] Implement independent chunk reader and safe decode limits.
+- [ ] Reject malformed or oversized inputs before allocation.
+- [ ] Add a stable province directory and ID-to-runtime-slot mapping.
+- [ ] Add global topology reader with typed edges: land, sea, strait, canal, river crossing and impassable.
+- [ ] Ensure geometry fragments from the same province resolve to one province identity.
+- [ ] Add corruption and missing-file tests that fail only the affected chunk.
+- [ ] Add cross-chunk seam tests and LOD identity tests.
+- [ ] Add fuzz/property tests for binary reader bounds and malformed metadata.
+
+### A3. Runtime streaming, LOD and memory
+
+- [ ] Add a camera-visible chunk query with a one-cell safety margin.
+- [ ] Select LOD by zoom with hysteresis to prevent flicker.
+- [ ] Keep a lower-detail fallback visible while a higher-detail chunk loads.
+- [ ] Load/decode chunks away from the render thread.
+- [ ] Queue OpenGL uploads and buffer deletion on the GL context-owning thread.
+- [ ] Add a bounded decoded CPU chunk cache.
+- [ ] Add a bounded GPU geometry cache.
+- [ ] Add an explicit staging-memory budget and back-pressure.
+- [ ] Implement deterministic LRU eviction without evicting chunks in active render use.
+- [ ] Track resident bytes, cache hits/misses, load latency, upload latency and evictions.
+- [ ] Handle missing/corrupt chunks without crashing or blanking unrelated map regions.
+- [ ] Test rapid panning, zoom changes, background/foreground transitions and low-memory pressure.
+- [ ] Profile on the actual 2 GB target phone; adjust provisional cache caps from measurements.
+
+**Provisional budgets to test, not guaranteed final values:** 24 MiB decoded CPU chunks, 32 MiB GPU geometry, 8 MiB staging. Total application memory includes much more than these caches and must be measured separately.
+
+### A4. Province interaction and map layers
+
+- [ ] Add screen-to-world coordinate conversion.
+- [ ] Add spatial index for candidate province lookup.
+- [ ] Add point-in-polygon hit testing with boundary tolerance.
+- [ ] Add province selection, hover/pressed feedback and stable selection across LOD changes.
+- [ ] Add selected-province information model independent from UI.
+- [ ] Add political ownership overlay without rebuilding static geometry.
+- [ ] Add internal borders and country borders as separate visual layers.
+- [ ] Add coastlines, lakes, rivers and water bodies.
+- [ ] Add terrain and elevation layers with configurable visibility.
+- [ ] Add labels with collision handling, zoom thresholds and decluttering.
+- [ ] Add cities, capitals, ports and other map markers as data-driven overlays.
+- [ ] Add map modes: political, terrain, population, economy, supply and military when those systems exist.
+- [ ] Add accessible touch targets and a UI scale suitable for smaller Android screens.
+
+### A5. Production geography and map quality
+
+- [ ] Select properly licensed source geography and document attribution and redistribution rights.
+- [ ] Establish a projection and world-coordinate policy appropriate for gameplay.
+- [ ] Build a GIS preprocessing/validation workflow for topology repair, polygon holes, multipolygons and coastlines.
+- [ ] Define a permanent province-ID registry; never recycle published IDs.
+- [ ] Design province scale and density around gameplay and actual device performance, not a headline province count.
+- [ ] Generate and inspect a regional real-world test map.
+- [ ] Validate borders, islands, enclaves, lakes, straits and special connections.
+- [ ] Generate the first full playable world map only after regional validation.
+- [ ] Measure package size, startup time, chunk counts, worst-case geometry and memory use.
+- [ ] Add map build provenance and source-license manifests.
+
+**Map phase exit gate:** Real-world map data compiles reproducibly; map opens and streams on target hardware; province picking and political overlays work; memory budgets are enforced; no critical seams or topology defects remain.
+
+---
+
+## 2. Phase B — Core simulation architecture
+
+**Priority:** After scalable map data and province identity are stable  
+**Exit condition:** All simulation systems share a deterministic, testable model and can be configured by scenario/era.
+
+### B1. Simulation kernel and time
+
+- [ ] Establish a simulation world/state container independent of Android UI and renderer.
+- [ ] Define stable entity IDs and versioned data schemas.
+- [ ] Implement calendar/date model with scenario start dates and configurable tick cadence.
+- [ ] Separate real-time presentation from deterministic simulation ticks.
+- [ ] Implement pause, resume, speed levels and single-step advancement.
+- [ ] Define system update order and explicit dependencies.
+- [ ] Add seeded random-number streams for reproducible simulation.
+- [ ] Add event queues and scheduled events.
+- [ ] Add command/intent layer so UI requests validated state changes rather than mutating state directly.
+- [ ] Add save-compatible state versioning from the beginning.
+- [ ] Add simulation profiling counters and deterministic replay tests.
+
+### B2. Data-driven rules and scenario configuration
+
+- [ ] Define data schemas for eras, technologies, laws, resources, buildings, units and diplomatic rules.
+- [ ] Keep scenario-specific values out of generic engine code.
+- [ ] Support different economy models and resource sets by scenario.
+- [ ] Support different calendar and technology progression rules by era.
+- [ ] Add validation tools for scenario data and clear error reports.
+- [ ] Add mod-friendly data overrides with deterministic merge rules.
+- [ ] Add schema migration/version compatibility policy.
+
+---
+
+## 3. Phase C — Economy and production
+
+**Priority:** First major gameplay system  
+**Exit condition:** Provinces, populations, markets, production, state budgets and trade form a functioning economic simulation.
+
+### C1. Economic model abstraction
+
+- [ ] Define an economy-model interface instead of hardcoding a universal currency.
+- [ ] Support gold/treasury-based models for suitable historical scenarios.
+- [ ] Support GDP/output-based models for later industrial/modern scenarios.
+- [ ] Support configurable currencies, price units, tax bases and accounting periods.
+- [ ] Keep accounting flows explicit: income, expense, stock, debt and transfers.
+- [ ] Prevent unit confusion between nominal values, quantities and rates.
+- [ ] Add economic invariants and reconciliation tests.
+
+### C2. Resources and production
+
+- [ ] Define resource catalog and scenario-specific availability.
+- [ ] Add province resource deposits and extraction.
+- [ ] Add farms, workshops, mines, ports and industrial buildings.
+- [ ] Model workforce, inputs, outputs, productivity and capacity.
+- [ ] Add production chains and intermediate goods.
+- [ ] Add infrastructure and transport capacity constraints.
+- [ ] Add regional shortages and surpluses.
+- [ ] Add storage, spoilage/decay where appropriate and stockpile limits.
+- [ ] Add prices and price formation at a level suitable for mobile simulation.
+- [ ] Add market access and regional integration.
+
+### C3. State finance and trade
+
+- [ ] Add taxation by configurable tax base and policy.
+- [ ] Add tariffs, tolls, trade income and state-owned revenue where relevant.
+- [ ] Add government spending categories and budget balance.
+- [ ] Add borrowing, debt service and default/credit rules where scenario supports them.
+- [ ] Add trade routes and transport costs.
+- [ ] Add import/export restrictions and embargoes.
+- [ ] Add economic statistics and player-facing charts.
+- [ ] Add AI economic decision-making and budget constraints.
+
+---
+
+## 4. Phase D — Population and society
+
+**Exit condition:** Population is a first-class simulation system connected to economy, politics, military and social outcomes.
+
+- [ ] Define population groups by province and configurable social/economic attributes.
+- [ ] Add demographic cohorts or an appropriately efficient aggregate model.
+- [ ] Model births, deaths, migration and urbanisation at configurable fidelity.
+- [ ] Connect population to workforce, consumption and tax revenue.
+- [ ] Add literacy, education and skills.
+- [ ] Add occupations and social strata.
+- [ ] Add living standards and access to goods.
+- [ ] Add culture, language and identity as scenario data rather than engine assumptions.
+- [ ] Add religion/belief systems where relevant to a scenario.
+- [ ] Add unrest, legitimacy, social mobility and political pressure.
+- [ ] Add epidemics, famine and disasters only with appropriate abstract simulation.
+- [ ] Ensure population calculations remain efficient at high province counts.
+- [ ] Add demographic reports, population map mode and trend charts.
+
+---
+
+## 5. Phase E — Politics, government and administration
+
+**Exit condition:** States can be governed through institutions, laws, policies and internal political forces.
+
+- [ ] Define countries, governments, regimes and state institutions.
+- [ ] Add administrative regions and province-to-state relationships.
+- [ ] Add configurable laws, reforms and policy systems.
+- [ ] Add political parties, factions, estates or interest groups as scenario modules.
+- [ ] Add legitimacy, stability and government capacity.
+- [ ] Add taxation and administrative efficiency links.
+- [ ] Add elections, succession, councils or other era-appropriate processes.
+- [ ] Add revolts, secession and civil conflict rules.
+- [ ] Add diplomatic recognition and government change handling.
+- [ ] Add AI policy priorities and political constraints.
+- [ ] Add clear UI explanations for policy effects and trade-offs.
+
+---
+
+## 6. Phase F — Technology, institutions and historical progression
+
+**Exit condition:** Scenarios can express distinct historical eras without requiring separate hardcoded engines.
+
+- [ ] Define technology categories and unlock dependencies.
+- [ ] Add research/invention systems appropriate to each scenario.
+- [ ] Add institutions, reforms and knowledge diffusion.
+- [ ] Add industrialisation and infrastructure transitions.
+- [ ] Add era-specific buildings, units, resources and government forms.
+- [ ] Add configurable prerequisites and alternate progression paths.
+- [ ] Add historical events and conditional event chains.
+- [ ] Add scenario-specific start conditions and scripted historical context.
+- [ ] Ensure later-era features can be disabled cleanly in earlier scenarios.
+- [ ] Add mod validation for missing or cyclic dependencies.
+
+---
+
+## 7. Phase G — Military, logistics and warfare
+
+**Exit condition:** Armies and fleets are supplied, move through valid topology, fight, recover and interact with the economy and population.
+
+### G1. Military organisation
+
+- [ ] Define unit types, equipment, manpower and maintenance.
+- [ ] Add formations, armies, fleets and command structures.
+- [ ] Add recruitment, training and mobilisation.
+- [ ] Add morale, experience, readiness and organisation.
+- [ ] Add configurable unit templates and era-specific rosters.
+
+### G2. Movement and logistics
+
+- [ ] Use typed map topology for land, sea, straits, canals and impassable connections.
+- [ ] Add pathfinding with terrain, infrastructure, access and transport costs.
+- [ ] Add supply sources, depots and supply networks.
+- [ ] Add attrition and operational limits.
+- [ ] Add naval transport and port capacity.
+- [ ] Add rail/road or era-appropriate logistics.
+- [ ] Add front-line and theatre abstractions only where useful.
+- [ ] Ensure movement and supply are deterministic and testable.
+
+### G3. Combat
+
+- [ ] Define combat resolution inputs and deterministic outcomes.
+- [ ] Add terrain, weather, technology, supply, leadership and unit composition modifiers.
+- [ ] Add battles, retreats, casualties and equipment losses at an appropriate abstraction.
+- [ ] Add sieges, forts and defensive infrastructure where relevant.
+- [ ] Add naval engagements and blockades.
+- [ ] Add war exhaustion and domestic consequences.
+- [ ] Add battle reports and explainable combat previews.
+- [ ] Test exploits, edge cases and performance with many simultaneous units.
+
+---
+
+## 8. Phase H — Diplomacy and international relations
+
+**Exit condition:** Countries interact through diplomacy, agreements, influence, war and peace with clear rules and AI behaviour.
+
+- [ ] Add country relations and diplomatic attitude.
+- [ ] Add alliances, guarantees, access and military basing.
+- [ ] Add treaties and configurable agreement terms.
+- [ ] Add trade agreements and economic diplomacy.
+- [ ] Add claims, disputes and territorial interests.
+- [ ] Add diplomatic actions, costs, cooldowns and acceptance logic.
+- [ ] Add declarations of war and casus-belli/justification rules by scenario.
+- [ ] Add peace negotiations, demands, concessions and settlement validation.
+- [ ] Add subjects, vassals, federations or other era-specific relationships.
+- [ ] Add diplomacy AI with strategic goals and risk assessment.
+- [ ] Add diplomatic notifications, history and relationship UI.
+
+---
+
+## 9. Phase I — AI and strategic behaviour
+
+**Exit condition:** Non-player countries can operate economies, develop states, manage armies and pursue coherent long-term strategies without excessive CPU cost.
+
+- [ ] Establish AI decision interfaces that use the same validated command layer as the player.
+- [ ] Add strategic goals and priorities.
+- [ ] Add economic planning and budget-aware decisions.
+- [ ] Add construction and development planning.
+- [ ] Add diplomatic evaluation and alliance behaviour.
+- [ ] Add military recruitment, deployment and logistics planning.
+- [ ] Add war goals and peace evaluation.
+- [ ] Add difficulty settings that change decision quality/resources, not arbitrary cheating by default.
+- [ ] Use staggered AI updates and budgeted work per simulation tick.
+- [ ] Add deterministic AI regression scenarios.
+- [ ] Profile worst-case turns with many countries and provinces.
+
+---
+
+## 10. Phase J — UI, UX and player information
+
+**Exit condition:** The depth of the simulation is understandable and usable on a phone screen.
+
+- [ ] Establish a consistent native Android UI design system.
+- [ ] Create main menu, scenario selection and game setup.
+- [ ] Create map toolbar, map modes and layer controls.
+- [ ] Create province, state and country information panels.
+- [ ] Create economy, population, politics, technology and military dashboards.
+- [ ] Create diplomacy and treaty interfaces.
+- [ ] Create notifications, event popups and message history.
+- [ ] Add search and navigation to provinces/countries.
+- [ ] Add clear tooltips, forecasts and cause/effect explanations.
+- [ ] Support small screens, different aspect ratios, safe areas and touch ergonomics.
+- [ ] Add text scaling, accessibility labels and colour-safe map palettes.
+- [ ] Avoid tiny desktop-style tables; use collapsible mobile panels and focused summaries.
+- [ ] Add tutorial prompts and contextual help.
+
+---
+
+## 11. Phase K — Save/load, scenarios and modding
+
+**Exit condition:** Players can reliably save, resume, create scenarios and install supported data mods.
+
+- [ ] Define versioned save format and migration policy.
+- [ ] Save all authoritative simulation state, not renderer caches.
+- [ ] Add autosave, manual save, recovery and corruption handling.
+- [ ] Add deterministic save/load round-trip tests.
+- [ ] Add scenario package format and validation.
+- [ ] Add scenario editor foundations: map assignment, country setup, ownership, population and economy values.
+- [ ] Add data-driven mod package structure.
+- [ ] Add mod dependency, version and conflict handling.
+- [ ] Add asset attribution and licensing metadata.
+- [ ] Keep unsafe or malformed mod data isolated through strict validation and limits.
+- [ ] Add import/export and backup workflows.
+
+---
+
+## 12. Phase L — Performance, reliability and Android compatibility
+
+**Exit condition:** The game meets measured performance and stability targets on the minimum supported device class.
+
+- [ ] Establish a minimum Android API/device support matrix.
+- [ ] Profile the actual 2 GB RAM target device early and repeatedly.
+- [ ] Measure process memory, native heap, Java heap, GPU memory, load times and frame pacing.
+- [ ] Set explicit budgets for map, simulation, UI, textures, audio and save buffers.
+- [ ] Add low-memory callbacks and graceful degradation.
+- [ ] Add background/foreground lifecycle recovery.
+- [ ] Avoid blocking the UI or GL thread on file I/O and simulation work.
+- [ ] Add incremental loading and asynchronous asset decode.
+- [ ] Reduce allocations in hot loops and use compact data layouts.
+- [ ] Add simulation update budgets and adaptive update frequency for distant/low-priority systems.
+- [ ] Test long sessions, repeated saves, fast-forward, large wars and dense map views.
+- [ ] Test thermal throttling, battery use and storage pressure.
+- [ ] Test a range of Android versions and GPU drivers.
+- [ ] Add crash reporting and structured diagnostic logs with user privacy safeguards.
+- [ ] Define release performance gates from measured results, not assumptions.
+
+---
+
+## 13. Phase M — Audio, presentation and polish
+
+**Exit condition:** The game feels coherent and finished rather than like a technical prototype.
+
+- [ ] Establish visual identity, typography, icons and interface transitions.
+- [ ] Finalise map palette, terrain treatment, borders, labels and zoom transitions.
+- [ ] Add original or properly licensed music and sound effects.
+- [ ] Add subtle UI and event audio feedback with mute/volume controls.
+- [ ] Add loading screens and progress feedback.
+- [ ] Improve animation quality without sacrificing low-end performance.
+- [ ] Add polished scenario selection, country selection and game-start flow.
+- [ ] Refine every major information panel and interaction.
+- [ ] Add onboarding and tutorial scenarios.
+- [ ] Review all text, terminology, localisation readiness and accessibility.
+- [ ] Remove debug UI, temporary assets and development-only code from release builds.
+- [ ] Verify all artwork, fonts, sounds and geography have redistribution rights.
+
+---
+
+## 14. Phase N — QA, release and post-release maintenance
+
+**Exit condition:** A reproducible release build is tested, documented and supportable.
+
+- [ ] Create a release checklist and release candidate process.
+- [ ] Run native unit/integration tests and Android build tests on every release candidate.
+- [ ] Test fresh install, upgrade, save migration and uninstall/reinstall recovery.
+- [ ] Test offline operation and permission minimisation.
+- [ ] Test supported device matrix and minimum hardware.
+- [ ] Test scenario starts, late-game saves and long simulation runs.
+- [ ] Conduct UI usability and accessibility review.
+- [ ] Verify package size, install size and storage use.
+- [ ] Verify signing, versioning, release notes and backup of release artifacts.
+- [ ] Publish privacy policy and store listing if distribution requires them.
+- [ ] Release a closed test, then wider beta, then stable release.
+- [ ] Track crashes, performance regressions and reproducible gameplay bugs.
+- [ ] Maintain compatibility for saves and supported mods.
+- [ ] Establish a patch and rollback process.
+
+---
+
+## 15. Final product definition
+
+The first complete product should be a polished, playable grand-strategy game built on Strategos Maximum, not merely a renderer demo or an unfinished collection of systems.
+
+A release candidate must include:
+
+- A complete, licensed and performant world/region map with province selection and useful map modes.
+- At least one fully playable scenario with coherent economy, population, government, military and diplomacy loops.
+- AI countries that can manage their states and participate in wars and diplomacy.
+- Reliable save/load and scenario startup.
+- A mobile-first interface that exposes complex information without requiring desktop-sized controls.
+- Stable operation on the declared minimum device class, backed by measured tests.
+- Documented data formats and a clear expansion/modding path.
+- No known release-blocking crashes, save corruption or severe simulation exploits.
+
+**Important scope distinction:** matching the depth of HOI4, EU5 or Victoria 3 is a long-term design ambition, not something established by the current code. The first release should prioritise a coherent, deeply interconnected subset that works reliably. Additional eras, mechanics and scenarios can expand after that foundation is proven.
+
+## 16. Definition of done for every phase
+
+A phase can only be marked complete when all applicable conditions are met:
+
+1. The feature is implemented in the correct architectural layer.
+2. Public interfaces and data formats are documented.
+3. Unit and integration tests cover normal and failure cases.
+4. Native and Android CI pass where relevant.
+5. Performance and memory costs are measured where relevant.
+6. No known regressions remain in previously completed phases.
+7. The feature is usable through the game or developer tooling, not merely present as disconnected code.
+8. `agents new.chat` is updated in the same commit with the current checkpoint.
+9. This roadmap's checkboxes are updated accurately.
+
+## 17. Current checkpoint and next session handoff
+
+**Current phase:** Phase A — Map data foundation and scalable world map.  
+**Current subphase:** A1 design completed; A1 implementation not yet started.  
+**Latest commit:** `7871540f27f3b11205341c7eabbdbbd6cca2a757` (STGMAP02 design and handoff).  
+**Latest verified CI for that commit:**
+- Native run 51015929584: success.
+- Android debug run 51015929622: success.
+
+**Next concrete task:** implement STGMAP02 compiler output for the 180-province synthetic fixture, including manifest, global topology, spatial chunks and at least two LODs. Add deterministic tests for province identity, cross-chunk fragments, seams, invalid inputs and reproducible output. Then add the C++ reader.
+
+**Do not mark STGMAP02 complete** until chunk streaming, cache limits, LOD switching and physical-device profiling are also complete.

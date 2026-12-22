@@ -1,117 +1,122 @@
 # Strategos Maximum — New Chat Handoff
 
 **Read this file at the start of every new development chat before changing code.**
-This is the persistent handoff record. Always inspect the actual main branch and recent Actions runs because this file can lag a few commits.
+The repository and latest CI results are authoritative. Check the current main head and Actions before edits.
 
-## Repository and objectives
+## Project identity
 
-- GitHub: https://github.com/SAURON34-h/Kings-and-generals
-- Default branch: main
-- Engine name: **Strategos Maximum**
-- Target: native Android grand-strategy engine inspired by HOI4, EU5 and Victoria 3.
-- Major constraint: design for Android devices with 2 GB RAM, not desktop assumptions.
-- Architecture: Kotlin Android shell + C++20 simulation/map core + OpenGL ES 3.0 renderer.
-- Keep systems modular, data-driven, testable and expandable across historical eras.
-- The simulation core must not depend on Android UI code. Do not replace the native architecture with WebView.
+- Repository: https://github.com/SAURON34-h/Kings-and-generals
+- Branch: main
+- Engine: **Strategos Maximum**
+- Goal: native Android grand-strategy engine inspired by HOI4, EU5 and Victoria 3.
+- Minimum design target: Android devices with 2 GB RAM.
+- Stack: Kotlin Android shell, C++20 engine core, JNI bridge, OpenGL ES 3.0 renderer.
+- Keep simulation and map logic independent of Android UI. Do not replace native architecture with WebView.
+- User expects clean modular code, incremental commits and an up-to-date persistent roadmap.
 
-## Current implementation status
+## Read these project documents
 
-### Native foundation and renderer
+- `ROADMAP.md`: detailed end-to-end roadmap and current checked status.
+- `docs/stgmap02-design.md`: planned chunked map format, LOD, streaming and memory budgets.
+- `docs/map-generation-pipeline.md`: current STGMAP01 compiler and map authoring workflow.
+- `docs/map-data-format.md`: current STGMAP01 binary layout.
+- `docs/architecture/overview.md`: engine architecture.
 
-- Kotlin Android shell and narrow JNI bridge.
-- C++20 engine core, CMake and native test suite.
-- OpenGL ES 3.0 map renderer with an initial 2.5D-style look.
+## Current verified implementation
+
+### Android and renderer
+
+- Kotlin Android app shell with JNI bridge into C++20.
+- OpenGL ES 3.0 renderer.
 - Terrain-coloured polygon fills, subtle shading/elevation cues and province outlines.
-- Pan/pinch camera controls and render-on-demand.
-- Android loads app/src/main/assets/maps/large_region_180.stgmap through Kotlin AssetManager and passes bytes to C++ MapBinaryReader over JNI; procedural three-province demo removed.
-- The 180-province region is synthetic test geography, not a real-world political map or production global map.
-- Renderer is layered 2D geometry with shading, not full 3D terrain.
-- No physical-device testing or 2 GB RAM profiling has been performed.
+- Drag pan, pinch zoom and render-on-demand.
+- Current map renderer is layered 2D geometry with 2.5D-style visual cues, not full 3D terrain.
+- Android loads `app/src/main/assets/maps/large_region_180.stgmap` via AssetManager and passes bytes to native MapBinaryReader.
+- The previous procedural three-province demo path is removed.
+- Android debug APK CI passed for latest STGMAP02 design commit.
+- No physical-device profiling or real 2 GB RAM performance evidence exists.
 
-### Map authoring pipeline
+### Current map pipeline
 
-- tools/map_compiler.py converts GeoJSON FeatureCollection + terrain JSON into STGMAP01.
-- Supports Polygon and MultiPolygon, disconnected islands, dense IDs, terrain references, finite float32 coordinates and non-degenerate rings.
-- Derives symmetric sorted adjacency from shared edge segments after configurable decimal snapping.
-- Rejects polygon holes and non-manifold edges; does not repair mismatched or overlapping boundaries.
+- STGMAP01 binary format and C++ reader are implemented.
+- `tools/map_compiler.py` compiles GeoJSON FeatureCollection plus terrain JSON into STGMAP01.
+- Compiler supports Polygon and MultiPolygon, disconnected islands, dense zero-based IDs, terrain references, finite float32 coordinates and non-degenerate rings.
+- Adjacency derives from identical shared edge segments after decimal snapping.
+- Polygon holes and non-manifold edges are rejected; source topology is not automatically repaired.
 - Python is an offline build dependency only.
-- Synthetic fixture: assets/maps/examples/large_region_180.geojson, 180 provinces, 632 adjacency entries, 4 terrain types and 4 owners.
-- Bundled Android asset: app/src/main/assets/maps/large_region_180.stgmap (16,292 bytes).
-- Native integration test validates 180 provinces and mesh totals: 720 fill vertices, 1,080 indices, 1,440 boundary vertices.
-- STGMAP01 reader and mesh builder load/build the complete map in memory; no chunk streaming or LOD exists.
+- Synthetic fixture: 180 provinces, 632 adjacency entries, 4 terrain types, 4 owners.
+- Bundled Android asset size: 16,292 bytes.
+- Native integration test checks 180 provinces and mesh totals: 720 fill vertices, 1,080 fill indices, 1,440 boundary vertices.
+- STGMAP01 loads the whole dataset and builds the whole mesh. There is no spatial streaming or LOD yet.
 
-## Research and architecture decisions
+### STGMAP02
 
-Public HOI4 map data separates province identity/definition from terrain, elevation, rivers, adjacency and strategic groupings. Public EU5 community map research similarly describes a location-index bitmap plus separate location metadata, rivers and scenario ownership. Strategos adopts the separation principles, not proprietary formats or source assets.
+- Architecture documented in `docs/stgmap02-design.md`.
+- Planned package: compact manifest, global topology, independent spatial chunks and multiple LODs.
+- Province IDs remain stable across chunks and LODs; mutable ownership/economy state stays outside static geometry.
+- Initial provisional caps: 24 MiB decoded CPU chunk cache, 32 MiB GPU geometry cache, 8 MiB staging. These must be validated and tuned on hardware.
+- STGMAP02 compiler, C++ reader, runtime streaming, caches and LOD are NOT implemented yet.
+- Keep STGMAP01 supported during migration.
 
-STGMAP02 design is now documented in docs/stgmap02-design.md:
-- compact manifest and stable province directory;
-- global topology independent of geometry;
-- independently loadable spatial chunks;
-- multiple geometry LODs preserving province IDs;
-- cross-cell province fragments clipped offline;
-- mutable ownership/economy state separate from static geometry;
-- deterministic bounded CPU/GPU caches and graceful fallback;
-- initial cache caps: 24 MiB decoded CPU chunks, 32 MiB GPU geometry and 8 MiB staging, subject to profiling.
+## Current CI and commit state
 
-Do not simply raise STGMAP01 limits or build a single giant global mesh. STGMAP01 remains supported for small fixtures while STGMAP02 is implemented separately.
-
-## Recent commits and CI
-
-- 2036b5a9d461196645e98e815bf40f471f7e8ac1 — Android asset loading and 180-province synthetic fixture.
-- 6f39c123a748149f35f8623ab7e4972a389a1c19 — exact bundled Android asset integration test.
-- be6a0535225c070c6b5d535deba0bbd9e8bebeaf — Android debug CI on main pushes.
-- d45323d8b71c526f93aae541957f9cb8e1ad11ca — handoff updated after native verification.
-- Native CI run 51014963723 completed SUCCESS.
-- Android debug CI run 51014963675 completed SUCCESS; android-debug job 157500344010 passed, including Build debug APK.
-- Android debug CI run 51015134231 completed SUCCESS; android-debug job 157500918427 passed, including Build debug APK.
-- Native CI run 51015134135 completed SUCCESS; native-tests job 157500918618 passed, including native tests and map compiler tests.
-- Earlier native run 51014886338 passed all 6 CTest tests and all 6 Python compiler tests.
-- Latest verified code before this design-doc commit: d45323d8b71c526f93aae541957f9cb8e1ad11ca.
-- CI verifies compilation/tests only; no physical handset performance result.
+- Latest commit: `7871540f27f3b11205341c7eabbdbbd6cca2a757` — Document chunked STGMAP02 architecture and verified CI.
+- Native workflow run `51015929584`: SUCCESS; configure/build, CTest and Python compiler tests passed.
+- Android workflow run `51015929622`: SUCCESS; debug APK build passed.
+- These are CI results only, not physical-device runtime validation.
+- Earlier native run `51014886338` passed 6 CTest tests and 6 Python compiler tests.
+- Earlier Android runs `51014963675` and `51015134231` passed.
 
 ## Exact next task
 
-1. Implement STGMAP02 compiler output for the 180-province synthetic fixture: manifest, global topology and spatial chunks at two initial LODs.
-2. Add deterministic chunk assignment, stable province IDs, cross-cell fragments and tests for seams/identity.
-3. Add a C++ manifest/chunk reader and corruption tests before connecting Android streaming.
-4. Then implement bounded CPU/GPU caches and camera-driven visibility/LOD.
-5. Add province spatial indexing and hit testing/selection.
-6. Replace synthetic geography with properly licensed, topology-clean real-world data only after the scalable pipeline is validated.
+1. Read `ROADMAP.md` and `docs/stgmap02-design.md`.
+2. Implement deterministic STGMAP02 compiler output for the 180-province synthetic fixture: manifest, global topology, spatial chunk files and at least two initial LODs.
+3. Add tests for stable province IDs, cross-cell fragments, seam consistency, malformed geometry, missing references and deterministic output.
+4. Add a C++ manifest/chunk reader with strict size, offset, path and checksum validation.
+5. Implement bounded CPU/GPU caches and camera-driven visibility/LOD before replacing the Android map path.
+6. Update ROADMAP.md and this file after every substantive commit; keep statuses evidence-based.
 
-## Known design constraints
+## Long-term roadmap order
 
-- Current ProvinceMap uses dense zero-based IDs. Maintain a permanent registry; append IDs and never recycle or renumber published IDs.
-- Shared-border adjacency requires matching edge segments after precision snapping; compiler does not repair topology.
-- Polygon holes are unsupported and rejected.
-- Special sea crossings, canals, straits, impassable links and transport routes need explicit graph-edge metadata.
-- STGMAP01 loads the complete dataset and mesh; not proven safe for dense global geography on 2 GB RAM.
-- Ear clipping can fail on complex/self-intersecting geometry and does not subtract holes.
-- Coordinates must already be projected into a flat game-map coordinate system.
-- No physical handset profiling, production-world data integration, province picking or chunk streaming completed.
+1. Scalable map, renderer, production geography and province interaction.
+2. Simulation kernel, time and data-driven scenario rules.
+3. Economy and production (configurable gold, GDP and resource models).
+4. Population and society.
+5. Politics and administration.
+6. Technology and historical progression.
+7. Military, logistics and warfare.
+8. Diplomacy and international relations.
+9. Strategic AI.
+10. Mobile UI/UX.
+11. Save/load, scenario tools and modding.
+12. Performance, compatibility and reliability.
+13. Audio, presentation and polish.
+14. QA, beta, release and maintenance.
 
 ## Engineering rules
 
-- Keep geometry and authoritative simulation state in the C++ engine core.
-- Keep Android file I/O, lifecycle and OpenGL context management in the app layer.
-- Prefer compact contiguous data, stable IDs, offline preprocessing and bounded runtime caches.
-- Keep era/scenario rules in data/configuration, not hardcoded into generic systems.
-- Add automated tests for new core behaviour and run native and Android CI where relevant.
-- Never claim a test, build, APK, feature or performance target passed unless actually verified.
-- Inspect current source and branch head before edits; do not silently overwrite existing work.
+- Inspect current source and main branch head before edits.
+- Keep map geometry separate from mutable ownership and simulation state.
+- Use stable IDs; never recycle or renumber IDs already used by published scenarios.
+- Use compact data layouts, offline preprocessing and bounded runtime memory.
+- Do not claim performance or device compatibility without measurements.
+- Add tests for normal and failure cases.
+- Run native and Android CI when relevant; report exact run results.
 - Use small coherent commits with clear messages.
-- Update this file immediately after every implementation commit.
+- Every implementation commit must also update `agents new.chat` and `ROADMAP.md` with exact status and next task.
+- Never mark a phase complete merely because a design document exists.
 
-## Long-term system order
+## Known constraints
 
-1. Map, rendering and asset pipeline.
-2. Economy with configurable models (gold-based or GDP-based scenarios).
-3. Population and demographics.
-4. Politics, laws and administration.
-5. Military, logistics and combat.
-6. Diplomacy and international relations.
-7. Save/load, scenario tools, integration and optimisation.
+- Current compiler requires dense zero-based IDs.
+- Polygon holes unsupported and rejected.
+- Shared-edge adjacency requires matching noded segments after precision snapping.
+- No automatic topology repair.
+- Current triangulation may fail on complex/self-intersecting geometry.
+- Coordinates must already be projected.
+- Synthetic 180-province map is a pipeline fixture only.
+- No real-world production geography, province hit testing, STGMAP02 streaming, simulation systems or physical-device profiling yet.
 
-## New-chat continuation instruction
+## Definition of done
 
-Read this file, inspect current main branch, recent commits and Actions runs, then continue the exact next task above. Treat actual code and latest CI results as authoritative if they differ from this handoff.
+For every phase: implementation in the correct layer, documented data/API, automated tests, relevant CI passing, measured performance where relevant, no known regressions, usable integration, and accurate updates to ROADMAP.md and this file.
