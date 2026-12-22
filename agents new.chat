@@ -235,3 +235,10 @@ Read `docs/era-map-identity.md`.
 - Native tests use the generated 7,000-province STGMAP02 stress package. They cover exact camera bounds, LOD0/LOD1, 3×3 padded selection, edge clipping, out-of-map views and invalid inputs.
 - This feature is only a tested native selection layer at this checkpoint; it is not yet wired to Android package reading, worker-thread loading or GL buffer uploads. Android still uses STGMAP01 for its on-device stress test.
 - Every implementation commit updates ROADMAP.md and this handoff.
+
+
+## PR #21 CI correction
+
+- Initial native CI run `51078868599` compiled all targets, then failed only the new `strategos_stgmap02_chunk_selector_tests` because its sample camera rectangle assumed 4-unit LOD0 cells.
+- Repository stress-fixture generator actually calls the compiler with `cell_width=10.0` and `cell_height=10.0`; LOD1 doubles this to 20.0. Test sample rectangles are being corrected to match.
+- No selector implementation change is implied by this failure. Do not merge until the corrected native CTest and Android workflow pass.

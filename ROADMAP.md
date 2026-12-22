@@ -547,3 +547,11 @@ A phase can only be marked complete when all applicable conditions are met:
 - Native CTest uses the generated 7,000-province STGMAP02 package and tests camera bounds, LOD0/LOD1, one-cell padding, map edges, out-of-map views and invalid queries.
 - This is a native selection primitive only. It is not yet connected to Android STGMAP02 asset loading, background file I/O, decoded chunk cache use or GL uploads. STGMAP01 remains the Android stress-map path.
 - Do not call the scalable streaming milestone complete until asynchronous loading, GL-thread upload/deletion, CPU/GPU/staging budgets, LOD switching and physical-device profiling are integrated and tested.
+
+
+### v0.11.0 test correction — STGMAP02 stress-grid cell dimensions
+
+- The first PR #21 CTest run compiled successfully but the new selector test failed because its sample camera coordinates assumed 4-unit LOD0 cells.
+- The actual `generate_stgmap02_stress_fixture.py` configures 10-unit LOD0 cells and therefore 20-unit LOD1 cells.
+- The selector test's sample rectangles are corrected to target grid (2,2) at 10-unit LOD0 and grid (2,2) at 20-unit LOD1. Runtime selector logic is unchanged.
+- Rerun native and Android CI; PR #21 remains unmerged until both pass.

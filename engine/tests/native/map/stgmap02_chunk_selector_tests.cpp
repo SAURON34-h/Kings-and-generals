@@ -57,14 +57,14 @@ bool ChunkQueries(const std::filesystem::path& root) {
     StgMap02ChunkSelector selector;
     if(!Check(selector.Build(manifest),"grid selector built")) return false;
     std::vector<std::uint32_t> out{999999};
-    const MapWorldBounds centre{8.1,8.1,8.9,8.9};
+    const MapWorldBounds centre{21.1,21.1,21.9,21.9};
     if(!Check(selector.SelectVisibleChunks(centre,0,out,false) &&
         out.size()==1 && out[0]==Find(manifest,0,2,2),"unpadded query returns intersecting cell")) return false;
     if(!Check(selector.SelectVisibleChunks(centre,0,out,true) && out.size()==9 &&
         std::find(out.begin(),out.end(),Find(manifest,0,2,2))!=out.end(),
         "one-cell margin returns 3x3 neighbourhood")) return false;
     for(auto index:out) if(!Check(manifest.chunks[index].lod==0,"LOD0 query excludes other LODs")) return false;
-    const MapWorldBounds lod1{16.1,16.1,16.9,16.9};
+    const MapWorldBounds lod1{41.1,41.1,41.9,41.9};
     if(!Check(selector.SelectVisibleChunks(lod1,1,out,true) && out.size()==9,
               "LOD1 uses its own coarser grid")) return false;
     const MapWorldBounds edge{0.1,0.1,0.5,0.5};
