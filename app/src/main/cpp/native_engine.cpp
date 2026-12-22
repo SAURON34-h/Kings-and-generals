@@ -60,6 +60,13 @@ Java_com_strategosmaximum_app_NativeBridge_nativeSetCamera(JNIEnv*, jobject, jlo
     if (renderer != nullptr) renderer->SetCamera(zoom, pan_x, pan_y);
 }
 extern "C" JNIEXPORT void JNICALL
+Java_com_strategosmaximum_app_NativeBridge_nativeSetSelectedProvince(
+    JNIEnv*, jobject, jlong handle, jint province_id) {
+    auto* renderer = reinterpret_cast<strategos::android::NativeMapRenderer*>(handle);
+    if (renderer != nullptr) renderer->SetSelectedProvince(province_id);
+}
+
+extern "C" JNIEXPORT void JNICALL
 Java_com_strategosmaximum_app_NativeBridge_nativeDraw(JNIEnv*, jobject, jlong handle) {
     auto* renderer = reinterpret_cast<strategos::android::NativeMapRenderer*>(handle);
     if (renderer != nullptr) renderer->Draw();
