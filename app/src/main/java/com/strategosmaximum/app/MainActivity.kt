@@ -19,6 +19,8 @@ import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.ConcurrentHashMap
+import java.io.ByteArrayOutputStream
+import java.io.InputStream
 
 class MainActivity : Activity() {
     private lateinit var mapSurface: GLSurfaceView
@@ -353,24 +355,28 @@ private class NativeMapSurfaceRenderer(
             try {
                 chunkLoader.execute {
                     try {
-                        synchronized(stgMap02Lock) {
+                        val relativePath = synchronized(stgMap02Lock) {
                             val handle = stgMap02IndexHandle
-                            if (handle != 0L) {
-                                val relativePath = NativeBridge.nativeGetStgMap02ChunkPath(
-                                    handle, chunkIndex
-                                )
-                                if (!relativePath.isNullOrBlank()) {
-                                    // STGCHK02 v2 is uncompressed. Keep each transient
-                                    // Java byte array bounded independently of manifest data.
-                                    assets.open("maps/stress_7000_stgmap02/" + relativePath).use {
-                                        val bytes = it.readBytes(8 * 1024 * 1024)
-                                        if (bytes.isNotEmpty()) {
-                                            NativeBridge.nativeCacheStgMap02Chunk(
-                                                handle, chunkIndex, bytes
-                                            )
-                                        }
+                            if (handle == 0L) null
+                            else NativeBridge.nativeGetStgMap02ChunkPath(handle, chunkIndex)
+                        }
+                        if (!relativePath.isNullOrBlank()) {
+                            // Do file I/O without holding the native-handle lock, so
+                            // camera updates and rendering are not blocked by asset reads.
+                            val bytes = assets.open(
+                                "maps/stress_7000_stgmap02/" + relativePath
+                            ).use { readBounded(it, 8 * 1024 * 1024) }
+                            if (bytes != null) {
+                                synchronized(stgMap02Lock) {
+                                    val handle = stgMap02IndexHandle
+                                    if (handle != 0L) {
+                                        NativeBridge.nativeCacheStgMap02Chunk(
+                                            handle, chunkIndex, bytes
+                                        )
                                     }
                                 }
+                            } else {
+                                onMapError("STGMAP02 chunk $chunkIndex exceeds the 8 MiB read limit.")
                             }
                         }
                     } catch (error: Exception) {
@@ -384,6 +390,20 @@ private class NativeMapSurfaceRenderer(
                 pendingChunkLoads.remove(chunkIndex)
             }
         }
+    }
+    private fun readBounded(input: InputStream, maxBytes: Int): ByteArray? {
+        val output = ByteArrayOutputStream(minOf(maxBytes, 64 * 1024))
+        val buffer = ByteArray(8192)
+        var total = 0
+        while (true) {
+            val count = input.read(buffer)
+            if (count < 0) break
+            if (count == 0) continue
+            if (count > maxBytes - total) return null
+            output.write(buffer, 0, count)
+            total += count
+        }
+        return output.toByteArray()
     }
     private fun refreshPanLimits(zoom: Float) {
         if (zoom == panLimitZoom) return
