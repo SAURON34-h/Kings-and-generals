@@ -2,6 +2,7 @@
 
 #include "strategos/map/province_map.hpp"
 
+#include <cstddef>
 #include <cstdint>
 #include <span>
 #include <vector>
