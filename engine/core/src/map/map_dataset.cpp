@@ -37,13 +37,6 @@ DatasetValidationResult MapDataset::LoadOwned(
         return {DatasetValidationCode::kMissingTerrain, 0, 0};
     }
 
-    const MapValidationResult map_validation =
-        ProvinceMap::Validate(provinces, adjacency);
-    if (!map_validation.ok()) {
-        return {DatasetValidationCode::kInvalidProvinceGraph,
-                map_validation.province_id, map_validation.related_id};
-    }
-
     for (std::size_t i = 0; i < terrains.size(); ++i) {
         if (i > 0 && terrains[i - 1].id >= terrains[i].id) {
             return {DatasetValidationCode::kTerrainIdNotUnique, 0,
