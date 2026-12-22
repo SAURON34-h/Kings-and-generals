@@ -54,8 +54,15 @@ class MainActivity : Activity() {
             showFatalMapError("Map asset could not be read: " + (error.message ?: "unknown error"))
             return
         }
+        val stgMap02Manifest = try {
+            assets.open("maps/stress_7000_stgmap02/map.stgmap2").use { it.readBytes() }
+        } catch (error: Exception) {
+            showFatalMapError("STGMAP02 manifest could not be read: " +
+                (error.message ?: "unknown error"))
+            return
+        }
         mapRenderer = NativeMapSurfaceRenderer(
-            mapData, cameraZoom, cameraPanX, cameraPanY
+            mapData, stgMap02Manifest, cameraZoom, cameraPanX, cameraPanY
         ) { message ->
             runOnUiThread { showMapError(message) }
         }
@@ -239,12 +246,17 @@ class MainActivity : Activity() {
 
 private class NativeMapSurfaceRenderer(
     private val mapData: ByteArray,
+    private val stgMap02ManifestData: ByteArray,
     initialZoom: Float,
     initialPanX: Float,
     initialPanY: Float,
     private val onMapError: (String) -> Unit
 ) : GLSurfaceView.Renderer {
     private var nativeHandle = 0L
+    private var stgMap02IndexHandle = 0L
+    @Volatile private var viewportAspect = 1.0F
+    @Volatile var visibleChunkIndices: IntArray = intArrayOf()
+        private set
     @Volatile private var selectedProvinceId = -1
     // Preserve camera state both across EGL recreation and Activity recreation.
     @Volatile private var desiredZoom = initialZoom
@@ -263,9 +275,15 @@ private class NativeMapSurfaceRenderer(
             nativeHandle = 0L
         }
         nativeHandle = NativeBridge.nativeCreate(mapData)
+        if (stgMap02IndexHandle != 0L) {
+            NativeBridge.nativeDestroyStgMap02Index(stgMap02IndexHandle)
+        }
+        stgMap02IndexHandle = NativeBridge.nativeCreateStgMap02Index(stgMap02ManifestData)
         panLimitZoom = -1.0F
         if (nativeHandle == 0L) {
             onMapError("Map could not be loaded. The map data may be invalid or unsupported.")
+        } else if (stgMap02IndexHandle == 0L) {
+            onMapError("STGMAP02 manifest or chunk directory could not be loaded.")
         } else {
             // A new EGL context creates a fresh native camera. Restore the last
             // requested view before the first frame is drawn.
@@ -273,13 +291,16 @@ private class NativeMapSurfaceRenderer(
             NativeBridge.nativeSetSelectedProvince(nativeHandle, selectedProvinceId)
             panLimitZoom = -1.0F
             refreshPanLimits(desiredZoom)
+            refreshVisibleChunks()
         }
     }
     override fun onSurfaceChanged(gl: GL10?, width: Int, height: Int) {
         if (nativeHandle != 0L) {
             NativeBridge.nativeResize(nativeHandle, width, height)
+            if (width > 0 && height > 0) viewportAspect = width.toFloat() / height.toFloat()
             panLimitZoom = -1.0F
             refreshPanLimits(desiredZoom)
+            refreshVisibleChunks()
         }
     }
     override fun onDrawFrame(gl: GL10?) {
@@ -292,7 +313,21 @@ private class NativeMapSurfaceRenderer(
         if (nativeHandle != 0L) {
             NativeBridge.nativeSetCamera(nativeHandle, zoom, panX, panY)
             refreshPanLimits(zoom)
+            refreshVisibleChunks()
         }
+    }
+    private fun refreshVisibleChunks() {
+        if (stgMap02IndexHandle == 0L || viewportAspect <= 0.0F) {
+            visibleChunkIndices = intArrayOf()
+            return
+        }
+        // LOD0 is the initial close-detail package. The next milestone will
+        // load these selected files asynchronously and feed decoded geometry
+        // into the bounded CPU cache and GL-thread upload queue.
+        visibleChunkIndices = NativeBridge.nativeSelectVisibleChunks(
+            stgMap02IndexHandle, viewportAspect, desiredZoom,
+            desiredPanX, desiredPanY, 0
+        )
     }
     private fun refreshPanLimits(zoom: Float) {
         if (zoom == panLimitZoom) return
@@ -315,6 +350,10 @@ private class NativeMapSurfaceRenderer(
         }
     }
     fun release() {
+        if (stgMap02IndexHandle != 0L) {
+            NativeBridge.nativeDestroyStgMap02Index(stgMap02IndexHandle)
+            stgMap02IndexHandle = 0L
+        }
         if (nativeHandle != 0L) {
             NativeBridge.nativeAbandonContext(nativeHandle)
             NativeBridge.nativeDestroy(nativeHandle)

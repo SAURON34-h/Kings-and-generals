@@ -253,3 +253,14 @@ Read `docs/era-map-identity.md`.
 - CI runs for merged main SHA `a7c71fbf0a3e200c176bdbe1986e2ec7a83b6b44`: Android run 51093531084 and native run 51093531005 were queued at checkpoint. Do not claim these passed until checked.
 - Android still loads STGMAP01; STGMAP02 remains a compiler/package/reader/selector pipeline, not the active Android streaming renderer.
 - Next milestone: Android STGMAP02 runtime integration, asynchronous bounded CPU chunk loading, GL-thread uploads/deletion, bounded GPU cache, real geometric LOD, then physical 2 GB handset profiling.
+
+
+## Android STGMAP02 runtime foundation — 22 December 2026
+
+Branch: `feature/android-stgmap02-runtime-foundation`.
+
+- Android Gradle now runs `tools/generate_stgmap02_stress_fixture.py` and packages only the compiled STGMAP02 package under `maps/stress_7000_stgmap02/`; generated GeoJSON/compiler work files are kept outside the asset source root.
+- JNI parses `map.stgmap2` with `StgMap02ManifestReader`, builds `StgMap02ChunkSelector`, and exposes a camera-visible chunk-index query using the existing `ComputeCameraVisibleBounds` implementation.
+- The Android surface renderer refreshes visible LOD0 chunk indices on viewport resize and camera updates. This is the manifest/selector integration checkpoint, not full STGMAP02 rendering: chunk files are not yet asynchronously read, decoded, cached or uploaded. STGMAP01 remains the visible fallback.
+- Next commit: asynchronous Android asset chunk reads and strict `StgMap02ChunkReader` decode into the bounded CPU cache. Then add GL-thread upload/deletion and GPU cache.
+- Preserve this boundary; do not claim STGMAP02 is the active renderer until actual chunk geometry is drawn and province hit-testing is validated.

@@ -54,4 +54,33 @@ val generatePhoneStressMap by tasks.registering(Exec::class) {
 }
 tasks.named("preBuild").configure {
     dependsOn(generatePhoneStressMap)
+    dependsOn(generatePhoneStressMap02)
+}
+
+val stgMap02AssetsRoot = layout.buildDirectory.dir("generated/stgmap02/assets")
+val stgMap02PackageDir = layout.buildDirectory.dir(
+    "generated/stgmap02/work/stress_7000_stgmap02"
+)
+android.sourceSets.getByName("main").assets.srcDir(stgMap02AssetsRoot)
+
+val generatePhoneStressMap02 by tasks.registering(Exec::class) {
+    workingDir(rootProject.projectDir)
+    val packagePath = stgMap02PackageDir.get().asFile
+    val assetsPath = stgMap02AssetsRoot.get().asFile
+    outputs.dir(assetsPath)
+    doFirst {
+        packagePath.parentFile.mkdirs()
+        assetsPath.mkdirs()
+    }
+    commandLine(
+        "python3",
+        rootProject.file("tools/generate_stgmap02_stress_fixture.py").absolutePath,
+        "--output",
+        packagePath.absolutePath
+    )
+    doLast {
+        val destination = assetsPath.resolve("maps/stress_7000_stgmap02")
+        destination.mkdirs()
+        packagePath.copyRecursively(destination, overwrite = true)
+    }
 }

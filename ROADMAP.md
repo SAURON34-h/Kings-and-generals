@@ -2,7 +2,7 @@
 
 **Status date:** 22 December 2026  
 **Repository:** [SAURON34-h/Kings-and-generals](https://github.com/SAURON34-h/Kings-and-generals)  
-**Current branch:** `main` (PRs #21 and #22 merged; 7,000-province synthetic geography, slanted-border topology fix, camera-visible STGMAP02 chunk selector and map interaction polish merged; next milestone is Android STGMAP02 streaming integration)  
+**Current branch:** `main` (Android STGMAP02 runtime foundation in progress on `feature/android-stgmap02-runtime-foundation`) (PRs #21 and #22 merged; 7,000-province synthetic geography, slanted-border topology fix, camera-visible STGMAP02 chunk selector and map interaction polish merged; next milestone is Android STGMAP02 streaming integration)  
 **Current checkpoint:** Android currently loads the generated 7,000-province STGMAP01 stress map. The slanted-border adjacency fix, synthetic 7,000-province geography fixture, native camera-visible chunk selector and interaction fixes (pinch is never a tap, 32× zoom, unrestricted positive-overflow pan, persistent 3 px selected outline, immediate redraw after tap) are merged. Android has not yet switched to STGMAP02. Next: integrate STGMAP02 manifest/topology/chunk loading into Android with bounded asynchronous CPU/GPU streaming; then genuine geometric LOD and physical-device profiling.
 
 This roadmap describes the intended path from the current foundation to a polished, release-ready Android grand-strategy game engine and a playable game built on it. It is a dependency-aware plan, not a promise of dates. A phase is not complete just because code exists: its acceptance criteria and tests must pass.
@@ -566,9 +566,16 @@ A phase can only be marked complete when all applicable conditions are met:
 - PR #24 was squash-merged to `main` as `a7c71fbf0a3e200c176bdbe1986e2ec7a83b6b44`. The final immediate-redraw fix was committed as `6d655f311d033775d31a1b2db1799f62a5b1c092` and the PR was updated for the agent review/build.
 - The native and Android CI workflows were triggered for the merged main SHA; check their conclusions before distributing a new APK. Automated CI does not replace the user's 2 GB handset test.
 
+## Current implementation checkpoint — Android STGMAP02 runtime foundation
+
+- The Android Gradle build now generates the deterministic 7,000-province STGMAP02 package into generated assets; source GeoJSON and compiler work files remain outside the packaged asset root.
+- Android loads the STGMAP02 manifest into the native manifest reader and builds the existing camera-visible chunk selector. Viewport and camera updates query the selected LOD0 chunk-directory indices.
+- The current renderer still draws the STGMAP01 fallback map. STGMAP02 chunks are not yet read, decoded, cached or uploaded; this commit establishes the Android package/manifest/selector boundary only.
+- Next: asynchronous chunk file reads from Android assets, strict chunk decode, bounded CPU cache, then GL-thread mesh upload and bounded GPU residency.
+
 ## Next map roadmap checkpoint
 
-1. Update Android runtime from STGMAP01 to STGMAP02 package loading while preserving province IDs and selected-province state.
+1. **In progress:** Android build generates the STGMAP02 stress package, native Android code parses its manifest and camera-selects visible LOD0 chunks. Current visible map remains STGMAP01 until chunk loading/rendering is complete.
 2. Connect camera-visible chunk selection to asynchronous file I/O and the bounded decoded CPU cache.
 3. Add GL-thread upload/deletion queues and a bounded GPU geometry cache; retain a fallback LOD while higher-detail chunks load.
 4. Add zoom-based LOD selection with hysteresis. Current LOD0/LOD1 are different spatial cell sizes, not geometric simplification.
