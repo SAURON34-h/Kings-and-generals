@@ -27,7 +27,7 @@ int main(int argc, char** argv) {
         std::cerr << "native mesh builder failed\n"; return EXIT_FAILURE;
     }
     if (mesh.fill_vertices.size() != 720 || mesh.fill_indices.size() != 1080 ||
-        mesh.boundary_vertices.size() != 1440) {
+        mesh.boundary_indices.size() != 1440) {
         std::cerr << "unexpected large-map mesh counts\n"; return EXIT_FAILURE;
     }
     std::cout << "Loaded and triangulated 180 provinces from compiled asset.\n";
