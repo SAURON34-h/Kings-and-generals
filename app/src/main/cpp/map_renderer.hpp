@@ -40,6 +40,7 @@ private:
     GLuint boundary_index_buffer_ = 0;
     GLuint selected_boundary_buffer_ = 0;
     GLsizei selected_boundary_vertex_count_ = 0;
+    std::int32_t selected_province_id_ = -1;
     GLsizei index_count_ = 0;
     GLsizei boundary_index_count_ = 0;
     GLint map_min_location_ = -1;
