@@ -1,6 +1,6 @@
 # STGMAP02 Binary Specification — Draft 1
 
-**Status:** Design contract for the first compiler/reader implementation. This document does not mean STGMAP02 is implemented.
+**Status:** Binary design contract. The first C++ manifest reader is implemented on `map/stgmap02-manifest-reader-v0.5.0`; topology and chunk readers are still pending.
 **Byte order:** Little-endian for all integers and IEEE-754 values.
 **Alignment:** Packed records; no implicit padding. Readers must use checked arithmetic before computing offsets or allocating.
 **Integrity:** CRC-32/ISO-HDLC (the common reflected CRC-32; polynomial 0xEDB88320, init/xorout 0xFFFFFFFF). CRC is computed over the complete file with no embedded checksum field, or over the exact payload range explicitly stated below.
