@@ -10,6 +10,8 @@ from __future__ import annotations
 import argparse, json, math, os, struct, sys, tempfile, zlib
 from dataclasses import dataclass
 from pathlib import Path
+
+from geometry_validation import reject_overlapping_interiors
 from typing import Any
 
 MANIFEST_HEADER = struct.Struct("<8sHHIIIIIddddQII")
@@ -133,6 +135,9 @@ def load_source(geojson: Path, terrain_json: Path, precision: int):
         provinces.append(Province(pid,tid,tuple(rings)))
     provinces.sort(key=lambda p:p.id)
     if [p.id for p in provinces]!=list(range(len(provinces))): raise CompileError("province IDs must be unique and dense from zero")
+    reject_overlapping_interiors(
+        ((province.id, ring) for province in provinces for ring in province.rings),
+        scale=scale, error_type=CompileError)
     terrain_ids={t[0] for t in terrains}
     for p in provinces:
         if p.terrain not in terrain_ids: raise CompileError(f"province {p.id} references missing terrain {p.terrain}")
