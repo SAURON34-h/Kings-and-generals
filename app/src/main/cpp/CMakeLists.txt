@@ -7,8 +7,12 @@ add_subdirectory(
     "${CMAKE_CURRENT_BINARY_DIR}/engine"
 )
 
+find_library(GLES3_LIBRARY GLESv3 REQUIRED)
+find_library(ANDROID_LOG_LIBRARY log REQUIRED)
+
 add_library(strategos_engine SHARED
     native_engine.cpp
+    map_renderer.cpp
 )
 
 target_compile_features(strategos_engine PRIVATE cxx_std_20)
@@ -16,8 +20,12 @@ target_compile_options(strategos_engine PRIVATE
     -Wall
     -Wextra
     -Wpedantic
+    -Wconversion
+    -Wshadow
 )
 
 target_link_libraries(strategos_engine PRIVATE
     strategos_core
+    ${GLES3_LIBRARY}
+    ${ANDROID_LOG_LIBRARY}
 )
