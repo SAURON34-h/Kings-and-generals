@@ -89,3 +89,11 @@ add_test(
 )
 set_tests_properties(strategos_large_map_asset_integration
     PROPERTIES FIXTURES_REQUIRED strategos_large_map_compiled)
+
+set(STRATEGOS_BUNDLED_MAP_ASSET
+    "${STRATEGOS_REPOSITORY_ROOT}/app/src/main/assets/maps/large_region_180.stgmap"
+)
+add_test(
+    NAME strategos_bundled_map_asset_integration
+    COMMAND strategos_large_map_asset_integration_tests "${STRATEGOS_BUNDLED_MAP_ASSET}"
+)

@@ -76,7 +76,9 @@ Research note and references are in docs/map-generation-pipeline.md.
 
 ## Recent commits and verification
 
-- Baseline before this implementation: c7713f90aa532970bc7e9a46baf282115a55fc25. The next commit adds Android binary asset loading, a 180-province synthetic fixture, and native integration coverage; record the exact commit SHA and CI result here.
+- Android asset-loading + 180-province synthetic region commit: 2036b5a9d461196645e98e815bf40f471f7e8ac1.
+- That commit removes BuildDemoMesh, loads the bundled 16,292-byte STGMAP01 asset from Kotlin AssetManager, and passes its bytes to the C++ MapBinaryReader over JNI.
+- Native CI run 51014803903 was queued when this handoff update began. The next commit adds an explicit CTest that reads the exact bundled Android asset, in addition to the Python-generated fixture. Check both workflows before calling this milestone green.
 
 - Map compiler implementation commit: 412bf848d97f4a8aa7d7576f2e6e9a6e09255594
 - Test import-path fix commit: f0d1d9922aeb276b26b96775a673d52bd0078aa3
@@ -91,7 +93,7 @@ Research note and references are in docs/map-generation-pipeline.md.
 
 ## Exact next task
 
-1. Check CI for the Android asset-loading and 180-province integration commit. Fix any build/test failures and update this handoff in the same fix commit.
+1. Check native CI run 51014803903 and the new bundled-asset integration test; fix any failures and update this handoff in the same fix commit. Confirm the Android debug workflow also builds the new JNI signature and asset packaging.
 2. Implement STGMAP02 spatial chunks and multiple LOD levels, with explicit resident-memory and GPU cache budgets.
 3. Add spatial indexing and province hit testing/selection, then political borders and remaining map layers.
 4. Replace the synthetic region with properly licensed, topology-clean real-world geography once the scalable format is ready.

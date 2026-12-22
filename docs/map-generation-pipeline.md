@@ -80,3 +80,14 @@ Do not solve map scale by simply increasing the monolithic STGMAP01 limits. A ti
 - HOI4 map files and province/terrain/adjacency structure: https://github.com/klimPaskov/Agentic-HOI4-Modding/blob/main/hoi4_wiki/map_modding.md
 - EU5 community map renderer and versioned location-bitmap snapshot description: https://github.com/RoberTnf/eu5-map
 - EU5 modding/map research overview (community paper, not official documentation): https://github.com/Takeido/EU5-Die-Moderne/blob/main/EU5%20Modern%20Day%20Mod/docs/design/Europa_Universalis_V_Modding_Paper.md
+
+
+## Larger development fixture
+
+The repository includes a 180-province synthetic region in
+`assets/maps/examples/large_region_180.geojson`. It has one irregular main
+landmass and three small island clusters, four terrain definitions, and four
+starting owners. It exists to exercise compiler scale, adjacency generation,
+binary loading, and mesh construction. It is deliberately not presented as
+real-world geography. Replace it with topology-clean, properly licensed
+geodata only after the chunked format and import pipeline are ready.
