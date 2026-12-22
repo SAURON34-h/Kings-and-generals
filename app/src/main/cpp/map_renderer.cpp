@@ -247,13 +247,24 @@ void NativeMapRenderer::Draw() noexcept {
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
     glBindVertexArray(vertex_array_);
 
+    constexpr GLsizei stride =
+        static_cast<GLsizei>(sizeof(strategos::map::MapRenderVertex));
+    glBindBuffer(GL_ARRAY_BUFFER, fill_buffer_);
+    glVertexAttribPointer(
+        0, 2, GL_FLOAT, GL_FALSE, stride,
+        reinterpret_cast<const void*>(offsetof(strategos::map::MapRenderVertex, x)));
+    glVertexAttribPointer(
+        1, 1, GL_FLOAT, GL_FALSE, stride,
+        reinterpret_cast<const void*>(offsetof(strategos::map::MapRenderVertex, elevation)));
+    glVertexAttribPointer(
+        2, 4, GL_FLOAT, GL_FALSE, stride,
+        reinterpret_cast<const void*>(offsetof(strategos::map::MapRenderVertex, red)));
+
     glUniform1f(boundary_factor_location_, 1.0F);
     glDrawElements(GL_TRIANGLES, index_count_, GL_UNSIGNED_INT, nullptr);
 
     if (boundary_vertex_count_ > 0) {
         glBindBuffer(GL_ARRAY_BUFFER, boundary_buffer_);
-        constexpr GLsizei stride =
-            static_cast<GLsizei>(sizeof(strategos::map::MapRenderVertex));
         glVertexAttribPointer(
             0, 2, GL_FLOAT, GL_FALSE, stride,
             reinterpret_cast<const void*>(offsetof(strategos::map::MapRenderVertex, x)));
@@ -274,6 +285,17 @@ void NativeMapRenderer::Draw() noexcept {
 
 void NativeMapRenderer::Shutdown() noexcept {
     ready_ = false;
+    const bool context_available = glGetString(GL_VERSION) != nullptr;
+    if (!context_available) {
+        boundary_buffer_ = 0;
+        index_buffer_ = 0;
+        fill_buffer_ = 0;
+        vertex_array_ = 0;
+        program_ = 0;
+        index_count_ = 0;
+        boundary_vertex_count_ = 0;
+        return;
+    }
     if (boundary_buffer_ != 0) {
         glDeleteBuffers(1, &boundary_buffer_);
         boundary_buffer_ = 0;
