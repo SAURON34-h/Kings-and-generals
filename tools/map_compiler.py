@@ -6,6 +6,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from geometry_validation import reject_overlapping_interiors
+
 MAGIC = b"STGMAP01"
 VERSION = 1
 MAX_ELEMENTS = 4_000_000
@@ -233,6 +235,10 @@ def load_provinces(path: Path, precision: int) -> list[Province]:
         raise MapCompileError(
             "province_id values must be unique and dense from 0 to province_count - 1; "
             "keep a permanent ID registry and append new IDs rather than renumbering old provinces")
+    reject_overlapping_interiors(
+        ((province.province_id, ring)
+         for province in provinces for ring in province.rings),
+        scale=scale, error_type=MapCompileError)
     return provinces
 
 
