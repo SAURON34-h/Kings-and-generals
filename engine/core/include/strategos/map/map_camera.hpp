@@ -4,7 +4,7 @@
 
 namespace strategos::map {
 
-inline constexpr float kMaximumCameraZoom = 8.0F;
+inline constexpr float kMaximumCameraZoom = 32.0F;
 
 struct MapAspectCorrection final {
     float x = 1.0F;
