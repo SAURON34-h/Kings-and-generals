@@ -82,11 +82,19 @@ def shared_border_pairs(provinces, precision, error_type, id_attr):
         if hi - lo <= tolerance:
             continue
         pairs.add((min(oa, ob), max(oa, ob)))
-        matched[ia].append((lo, hi, ob))
-        # Express A's interval along B's own axis as well.
-        tb_a = sorted((a[0]*vx + a[1]*vy, b[0]*vx + b[1]*vy))
-        tb_b = sorted((c[0]*vx + c[1]*vy, d[0]*vx + d[1]*vy))
-        matched[ib].append((max(tb_b[0], tb_a[0]), min(tb_b[1], tb_a[1]), oa))
+        # Non-manifold validation is intentionally exact: fuzzy matches are
+        # used to recover independently rounded borders, but must not make
+        # nearby distinct borders look like a three-owner junction.
+        exact = (abs(ux*vy - uy*vx) * min(la, lb) <= 1.0 and
+                 max(abs((c[0]-a[0])*uy - (c[1]-a[1])*ux),
+                     abs((d[0]-a[0])*uy - (d[1]-a[1])*ux),
+                     abs((a[0]-c[0])*vy - (a[1]-c[1])*vx),
+                     abs((b[0]-c[0])*vy - (b[1]-c[1])*vx)) <= 1.0)
+        if exact:
+            matched[ia].append((lo, hi, ob))
+            tb_a = sorted((a[0]*vx + a[1]*vy, b[0]*vx + b[1]*vy))
+            tb_b = sorted((c[0]*vx + c[1]*vy, d[0]*vx + d[1]*vy))
+            matched[ib].append((max(tb_b[0], tb_a[0]), min(tb_b[1], tb_a[1]), oa))
 
     # A segment may be split across multiple neighbours. Sweep partner
     # intervals along each base segment and reject only where two different
