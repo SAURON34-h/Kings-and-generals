@@ -25,6 +25,7 @@ class MainActivity : Activity() {
     private var lastTouchY = 0.0F
     private var dragStarted = false
     private lateinit var mapErrorView: TextView
+    private lateinit var mapStatusView: TextView
 
     private companion object {
         const val MAX_CAMERA_ZOOM = 8.0F
@@ -48,7 +49,7 @@ class MainActivity : Activity() {
             cameraPanY = 0.0F
         }
         val mapData = try {
-            assets.open("maps/large_region_180.stgmap").use { it.readBytes() }
+            assets.open("maps/stress_7000.stgmap").use { it.readBytes() }
         } catch (error: Exception) {
             showFatalMapError("Map asset could not be read: " + (error.message ?: "unknown error"))
             return
@@ -140,7 +141,22 @@ class MainActivity : Activity() {
                     // distance from the original ACTION_DOWN from becoming a huge pan.
                     dragStarted = false
                 }
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> dragStarted = false
+                MotionEvent.ACTION_UP -> {
+                    if (!dragStarted && !scaleDetector.isInProgress) {
+                        val tapX = event.x
+                        val tapY = event.y
+                        mapSurface.queueEvent {
+                            val provinceId = mapRenderer.hitTest(tapX, tapY)
+                            runOnUiThread {
+                                mapStatusView.text = if (provinceId >= 0)
+                                    "Selected province: $provinceId"
+                                else "No province at this location"
+                            }
+                        }
+                    }
+                    dragStarted = false
+                }
+                MotionEvent.ACTION_CANCEL -> dragStarted = false
             }
             true
         }
@@ -155,6 +171,18 @@ class MainActivity : Activity() {
             setPadding(24, 24, 24, 24)
         }
         root.addView(mapErrorView, FrameLayout.LayoutParams(-1, -1))
+        mapStatusView = TextView(this).apply {
+            text = "Tap a province to select it"
+            setTextColor(Color.WHITE)
+            textSize = 14.0F
+            setBackgroundColor(Color.argb(190, 12, 20, 28))
+            setPadding(16, 10, 16, 10)
+        }
+        root.addView(mapStatusView, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+            Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+        ).apply { bottomMargin = 20 })
         setContentView(root)
     }
 
@@ -268,6 +296,11 @@ private class NativeMapSurfaceRenderer(
             panLimitY = limits[1]
             panLimitZoom = zoom
         }
+    }
+    fun hitTest(x: Float, y: Float): Int {
+        return if (nativeHandle != 0L)
+            NativeBridge.nativeHitTest(nativeHandle, x, y)
+        else -1
     }
     fun release() {
         if (nativeHandle != 0L) {

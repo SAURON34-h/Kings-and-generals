@@ -1,5 +1,7 @@
 #include "map_renderer.hpp"
 #include "strategos/map/map_camera.hpp"
+#include <cmath>
+#include <utility>
 
 #include <algorithm>
 #include <cstddef>
@@ -113,7 +115,7 @@ void NativeMapRenderer::DestroyProgram() noexcept {
     }
 }
 
-bool NativeMapRenderer::Initialize(const strategos::map::MapRenderMesh& mesh) {
+bool NativeMapRenderer::Initialize(strategos::map::MapDataset dataset, const strategos::map::MapRenderMesh& mesh) {
     Shutdown();
     if (mesh.fill_vertices.empty() || mesh.fill_indices.empty() ||
         mesh.fill_vertices.size() > static_cast<std::size_t>(std::numeric_limits<GLsizei>::max()) ||
@@ -131,6 +133,8 @@ bool NativeMapRenderer::Initialize(const strategos::map::MapRenderMesh& mesh) {
         min_y = std::min(min_y, vertex.y);
         max_y = std::max(max_y, vertex.y);
     }
+    dataset_ = std::move(dataset);
+    if (!hit_tester_.Build(dataset_)) return false;
     map_min_x_ = min_x;
     map_min_y_ = min_y;
     map_size_x_ = std::max(max_x - min_x, 1.0e-4F);
@@ -182,6 +186,8 @@ bool NativeMapRenderer::Initialize(const strategos::map::MapRenderMesh& mesh) {
 
 void NativeMapRenderer::Resize(const std::int32_t width, const std::int32_t height) noexcept {
     if (width <= 0 || height <= 0) return;
+    viewport_width_ = width;
+    viewport_height_ = height;
     glViewport(0, 0, width, height);
     viewport_aspect_ = static_cast<float>(width) / static_cast<float>(height);
 }
@@ -235,6 +241,32 @@ void NativeMapRenderer::Draw() noexcept {
     glBindVertexArray(0);
     glBindBuffer(GL_ARRAY_BUFFER, 0);
     glDisable(GL_BLEND);
+}
+
+
+std::int32_t NativeMapRenderer::HitTestScreen(
+    const float pixel_x, const float pixel_y) const noexcept {
+    if (!ready_ || viewport_width_ <= 0 || viewport_height_ <= 0 ||
+        !std::isfinite(pixel_x) || !std::isfinite(pixel_y) ||
+        pixel_x < 0.0F || pixel_y < 0.0F ||
+        pixel_x >= static_cast<float>(viewport_width_) ||
+        pixel_y >= static_cast<float>(viewport_height_)) return -1;
+    const float clip_x = 2.0F * pixel_x / static_cast<float>(viewport_width_) - 1.0F;
+    const float clip_y = 1.0F - 2.0F * pixel_y / static_cast<float>(viewport_height_);
+    const auto correction = strategos::map::ComputeMapAspectCorrection(
+        map_size_x_ / map_size_y_, viewport_aspect_);
+    const auto limits = GetCameraPanLimits(camera_zoom_);
+    const float pan_x = strategos::map::CameraPanFractionToClip(camera_pan_x_, limits.x);
+    const float pan_y = strategos::map::CameraPanFractionToClip(camera_pan_y_, limits.y);
+    const float normalized_x = (((clip_x - pan_x) / camera_zoom_) / correction.x + 1.0F) * 0.5F;
+    const float normalized_y = (((clip_y - pan_y) / camera_zoom_) / correction.y + 1.0F) * 0.5F;
+    const strategos::map::MapPoint point{
+        map_min_x_ + normalized_x * map_size_x_,
+        map_min_y_ + normalized_y * map_size_y_
+    };
+    strategos::map::ProvinceId id = 0;
+    return hit_tester_.HitTest(dataset_, point.x, point.y, id)
+        ? static_cast<std::int32_t>(id) : -1;
 }
 
 void NativeMapRenderer::AbandonContext() noexcept {
