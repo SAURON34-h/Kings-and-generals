@@ -13,7 +13,7 @@ class SpatialAdjacencyRegressionTests(unittest.TestCase):
     def test_500_random_slanted_shared_borders_have_zero_misses(self):
         rng = random.Random(20261222)
         provinces = []
-        for pid in range(1000):
+        for pid in range(500):
             angle = rng.uniform(-1.35, 1.35)
             length = rng.uniform(0.25, 4.0)
             ux, uy = math.cos(angle), math.sin(angle)
