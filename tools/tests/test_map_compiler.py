@@ -78,10 +78,10 @@ class MapCompilerTests(unittest.TestCase):
         data = compile_map(provinces, self.terrains)
         records = [PROVINCE.unpack_from(data, HEADER.size + i * PROVINCE.size)
                    for i in range(3)]
-        self.assertEqual([record[3] for record in records], [2, 1, 1])
+        self.assertEqual([record[3] for record in records], [2, 2, 2])
         adjacency_offset = HEADER.size + 3 * PROVINCE.size
-        self.assertEqual(struct.unpack_from("<IIII", data, adjacency_offset),
-                         (1, 2, 0, 0))
+        self.assertEqual(struct.unpack_from("<IIIIII", data, adjacency_offset),
+                         (1, 2, 0, 2, 0, 1))
 
     def test_rejects_repeated_non_closing_vertex(self):
         ring = [[0, 0], [1, 0], [1, 1], [0, 1], [1, 0], [0, 0]]
