@@ -75,9 +75,7 @@ void main() {
 
 }  // namespace
 
-NativeMapRenderer::~NativeMapRenderer() {
-    Shutdown();
-}
+NativeMapRenderer::~NativeMapRenderer() = default;
 
 bool NativeMapRenderer::CreateProgram() noexcept {
     const GLuint vertex_shader = CompileShader(GL_VERTEX_SHADER, kVertexShader);
