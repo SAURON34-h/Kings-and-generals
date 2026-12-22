@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <utility>
+#include <set>
 
 namespace strategos::map {
 
@@ -59,10 +60,15 @@ DatasetValidationResult MapDataset::LoadOwned(
             const std::size_t vertex_count = ring.vertex_count;
             if (vertex_offset > vertices.size() || vertex_count > vertices.size() - vertex_offset)
                 return {DatasetValidationCode::kVertexRangeOutOfBounds, province.id, static_cast<std::uint32_t>(ring_index)};
+            std::set<std::pair<float, float>> unique_vertices;
             for (std::size_t vertex_index = vertex_offset; vertex_index < vertex_offset + vertex_count; ++vertex_index) {
                 const MapPoint& point = vertices[vertex_index];
                 if (!std::isfinite(point.x) || !std::isfinite(point.y))
                     return {DatasetValidationCode::kNonFiniteCoordinate, province.id, static_cast<std::uint32_t>(vertex_index)};
+                const auto normalized_x = point.x == 0.0F ? 0.0F : point.x;
+                const auto normalized_y = point.y == 0.0F ? 0.0F : point.y;
+                if (!unique_vertices.emplace(normalized_x, normalized_y).second)
+                    return {DatasetValidationCode::kRepeatedVertex, province.id, static_cast<std::uint32_t>(vertex_index)};
             }
         }
     }
