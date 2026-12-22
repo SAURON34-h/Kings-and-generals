@@ -70,7 +70,8 @@ class MainActivity : Activity() {
             return
         }
         mapRenderer = NativeMapSurfaceRenderer(
-            assets, mapData, stgMap02Manifest, cameraZoom, cameraPanX, cameraPanY
+            assets, mapData, stgMap02Manifest, cameraZoom, cameraPanX, cameraPanY,
+            { mapSurface.requestRender() }
         ) { message ->
             runOnUiThread { showMapError(message) }
         }
@@ -259,6 +260,7 @@ private class NativeMapSurfaceRenderer(
     initialZoom: Float,
     initialPanX: Float,
     initialPanY: Float,
+    private val requestFrame: () -> Unit,
     private val onMapError: (String) -> Unit
 ) : GLSurfaceView.Renderer {
     private var nativeHandle = 0L
@@ -320,7 +322,15 @@ private class NativeMapSurfaceRenderer(
         }
     }
     override fun onDrawFrame(gl: GL10?) {
-        if (nativeHandle != 0L) NativeBridge.nativeDraw(nativeHandle)
+        if (nativeHandle == 0L) return
+        NativeBridge.nativeDraw(nativeHandle) // STGMAP01 remains the safe fallback.
+        val hasMoreCachedChunks = synchronized(stgMap02Lock) {
+            val handle = stgMap02IndexHandle
+            handle != 0L && NativeBridge.nativeDrawStgMap02(
+                nativeHandle, handle, visibleChunkIndices
+            )
+        }
+        if (hasMoreCachedChunks) requestFrame()
     }
     fun applyCamera(zoom: Float, panX: Float, panY: Float) {
         desiredZoom = zoom
@@ -337,9 +347,8 @@ private class NativeMapSurfaceRenderer(
             visibleChunkIndices = intArrayOf()
             return
         }
-        // LOD0 is the initial close-detail package. The next milestone will
-        // load these selected files asynchronously and feed decoded geometry
-        // into the bounded CPU cache and GL-thread upload queue.
+        // LOD0 is the initial close-detail package. Decoded chunks are uploaded
+        // incrementally by nativeDrawStgMap02 on the GL-owning render thread.
         visibleChunkIndices = synchronized(stgMap02Lock) {
             if (stgMap02IndexHandle == 0L) intArrayOf()
             else NativeBridge.nativeSelectVisibleChunks(
@@ -369,10 +378,11 @@ private class NativeMapSurfaceRenderer(
                             if (bytes != null) {
                                 synchronized(stgMap02Lock) {
                                     val handle = stgMap02IndexHandle
-                                    if (handle != 0L) {
+                                    if (handle != 0L &&
                                         NativeBridge.nativeCacheStgMap02Chunk(
                                             handle, chunkIndex, bytes
-                                        )
+                                        )) {
+                                        requestFrame()
                                     }
                                 }
                             } else {

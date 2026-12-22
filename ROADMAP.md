@@ -592,3 +592,14 @@ A phase can only be marked complete when all applicable conditions are met:
 - Transient Java chunk reads are capped at 8 MiB per file. Cache insertions can fail safely when a chunk exceeds budget or all eviction candidates are leased. Old queued chunks may populate the LRU cache, but the queue is bounded.
 - The runtime handle is protected by a lock during worker decode and EGL lifecycle replacement/destruction. The visible renderer remains STGMAP01; loaded STGMAP02 geometry is not yet drawn or used for hit-testing.
 - Next: create GL-thread upload/deletion queue and bounded GPU cache; then draw chunk meshes and switch province hit-testing to the chunk-backed dataset. Do not claim full runtime migration yet.
+
+
+## Android STGMAP02 rendering and bounded GPU cache implementation — 22 December 2026
+
+- New renderer path builds per-chunk indexed meshes from decoded STGCHK02 rings, applies manifest terrain RGBA/elevation, and uploads vertex/fill-index/boundary-index buffers only from the GLSurfaceView render callback.
+- The GPU cache has a separate hard 24 MiB buffer-byte budget. On pressure it evicts the least-recently-used chunk outside the current visible chunk set; visible geometry is protected from same-frame eviction. Uploads are staged one chunk per frame to reduce frame spikes.
+- STGMAP01 is retained beneath the streamed STGMAP02 chunks as a visual fallback. STGMAP02 province hit-testing is not part of this checkpoint; taps still use the STGMAP01 dataset until topology-backed picking is implemented.
+- Asynchronous chunk completion explicitly requests a render. The render loop requests another frame only when an additional visible CPU-cached chunk is ready for upload.
+- EGL context loss abandons GPU cache names without GL deletion; normal live-context shutdown deletes all per-chunk buffers. CI and physical-device verification are pending for the commit carrying this implementation. No 2 GB handset performance claim is made.
+
+Next map work: validate this rendering path on the handset; then migrate picking to STGMAP02 topology/chunk geometry, add LOD selection/hysteresis and collect resident-byte/upload/frame telemetry.

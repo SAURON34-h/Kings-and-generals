@@ -3,11 +3,15 @@
 #include "strategos/map/map_mesh_builder.hpp"
 #include "strategos/map/map_camera.hpp"
 #include "strategos/map/province_hit_tester.hpp"
+#include "strategos/map/stgmap02_chunk_cache.hpp"
+#include "strategos/map/stgmap02_manifest_reader.hpp"
 
 #include <GLES3/gl3.h>
 
 #include <atomic>
 #include <cstdint>
+#include <span>
+#include <unordered_map>
 
 namespace strategos::android {
 
@@ -26,6 +30,12 @@ public:
     [[nodiscard]] strategos::map::CameraPanLimits GetCameraPanLimits(
         float zoom) const noexcept;
     void Draw() noexcept;
+    // Draws available STGMAP02 chunks over the STGMAP01 fallback. Returns true
+    // when another cached chunk can be uploaded on the next render frame.
+    [[nodiscard]] bool DrawStgMap02(
+        const strategos::map::StgMap02Manifest& manifest,
+        strategos::map::StgMap02ChunkCache& cpu_cache,
+        std::span<const std::uint32_t> visible_chunks) noexcept;
     [[nodiscard]] std::int32_t HitTestScreen(float pixel_x, float pixel_y) const noexcept;
     void Shutdown() noexcept;
     void AbandonContext() noexcept;
@@ -34,6 +44,20 @@ private:
     [[nodiscard]] bool CreateProgram() noexcept;
     void DestroyProgram() noexcept;
     void RebuildSelectedProvinceOutline(std::int32_t province_id) noexcept;
+    struct StgMap02GpuChunk final {
+        GLuint vertex_buffer = 0;
+        GLuint index_buffer = 0;
+        GLuint boundary_buffer = 0;
+        GLsizei index_count = 0;
+        GLsizei boundary_index_count = 0;
+        std::size_t bytes = 0;
+        std::uint64_t last_use = 0;
+    };
+    [[nodiscard]] bool UploadStgMap02Chunk(
+        std::uint32_t chunk_index,
+        const strategos::map::MapRenderMesh& mesh,
+        std::span<const std::uint32_t> visible_chunks);
+    void DeleteStgMap02GpuChunk(StgMap02GpuChunk& chunk) noexcept;
 
     GLuint program_ = 0;
     GLuint vertex_array_ = 0;
@@ -65,6 +89,10 @@ private:
     strategos::map::MapDataset dataset_;
     strategos::map::ProvinceHitTester hit_tester_;
     bool ready_ = false;
+    static constexpr std::size_t kStgMap02GpuBudgetBytes = 24U * 1024U * 1024U;
+    std::unordered_map<std::uint32_t, StgMap02GpuChunk> stgmap02_gpu_chunks_;
+    std::size_t stgmap02_gpu_resident_bytes_ = 0;
+    std::uint64_t stgmap02_gpu_clock_ = 0;
 };
 
 }  // namespace strategos::android

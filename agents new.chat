@@ -277,3 +277,14 @@ Branch: `feature/android-stgmap02-runtime-foundation`.
 - Next checkpoint is a GL-thread upload/deletion queue and bounded GPU cache. Keep agent and roadmap updates in every implementation commit.
 
 - Code review correction in follow-up: the bounded stream reader now enforces an actual 8 MiB maximum (rather than using the Kotlin readBytes initial-capacity hint), and asset I/O occurs outside the native handle lock so background reads cannot stall camera/render operations.
+
+## Android STGMAP02 GL rendering and GPU residency checkpoint — 22 December 2026
+
+- The Android runtime now converts decoded STGCHK02 fragment rings into indexed triangle meshes with ear clipping and manifest terrain colors. Geometry with invalid terrain/ring references or failed triangulation is rejected rather than partially uploaded.
+- JNI hands visible CPU-cache leases to the native renderer; OpenGL buffer creation, upload, drawing and deletion happen from the GLSurfaceView render callback (the GL-owning thread).
+- A separate 24 MiB GPU-resident geometry budget tracks vertex, fill-index and boundary-index buffer bytes. The cache evicts least-recently-used chunks outside the current visible set; current-frame visible geometry is not selected as an eviction victim.
+- GPU uploads are staged at one new chunk per render frame to avoid a large upload burst on the 2 GB RAM target. Further frames are requested only while another visible chunk is already CPU-cached; asynchronous decode completion requests a render frame.
+- STGMAP01 remains underneath as a fallback during streaming and when a chunk cannot be uploaded. The selected-province outline is redrawn above the chunk overlay. Province hit-testing still uses STGMAP01 and has not migrated to STGMAP02 topology.
+- EGL context abandonment drops GPU object bookkeeping without issuing deletes against a lost context. Normal shutdown deletes cached GPU buffers while a live context is available.
+- Verification is pending on the implementation commit: Android/native CI must pass; physical-device frame pacing, GPU-driver behaviour and process/GPU memory still require handset testing.
+- Next: use STGMAP02 topology/chunk data for province hit-testing and validate selection continuity while chunks stream; then add real geometric LOD and 2 GB-device profiling.

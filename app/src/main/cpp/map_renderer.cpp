@@ -6,6 +6,8 @@
 #include <algorithm>
 #include <cstddef>
 #include <limits>
+#include <numeric>
+#include <span>
 #include <vector>
 
 namespace strategos::android {
@@ -66,6 +68,140 @@ void main() {
         return 0;
     }
     return shader;
+}
+
+
+constexpr float kChunkEpsilon = 1.0e-6F;
+
+[[nodiscard]] float ChunkCross(
+    const strategos::map::MapPoint& a,
+    const strategos::map::MapPoint& b,
+    const strategos::map::MapPoint& c) noexcept {
+    return (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+}
+
+[[nodiscard]] float ChunkSignedArea(
+    const std::span<const strategos::map::MapPoint> points) noexcept {
+    float area = 0.0F;
+    for (std::size_t i = 0; i < points.size(); ++i) {
+        const auto& a = points[i];
+        const auto& b = points[(i + 1U) % points.size()];
+        area += a.x * b.y - b.x * a.y;
+    }
+    return area * 0.5F;
+}
+
+[[nodiscard]] bool ChunkPointInTriangle(
+    const strategos::map::MapPoint& point,
+    const strategos::map::MapPoint& a,
+    const strategos::map::MapPoint& b,
+    const strategos::map::MapPoint& c,
+    const float orientation) noexcept {
+    return ChunkCross(a, b, point) * orientation >= -kChunkEpsilon &&
+           ChunkCross(b, c, point) * orientation >= -kChunkEpsilon &&
+           ChunkCross(c, a, point) * orientation >= -kChunkEpsilon;
+}
+
+[[nodiscard]] bool TriangulateStgMap02Ring(
+    const std::span<const strategos::map::MapPoint> points,
+    const std::uint32_t base_index,
+    std::vector<std::uint32_t>& indices) {
+    if (points.size() < 3U ||
+        points.size() > std::numeric_limits<std::uint32_t>::max() - base_index) {
+        return false;
+    }
+    const float area = ChunkSignedArea(points);
+    if (std::abs(area) <= kChunkEpsilon) return false;
+    const float orientation = area > 0.0F ? 1.0F : -1.0F;
+    std::vector<std::uint32_t> polygon(points.size());
+    std::iota(polygon.begin(), polygon.end(), 0U);
+    std::size_t remaining = polygon.size();
+    while (remaining > 3U) {
+        bool ear_found = false;
+        for (std::size_t i = 0; i < remaining; ++i) {
+            const auto previous = polygon[(i + remaining - 1U) % remaining];
+            const auto current = polygon[i];
+            const auto next = polygon[(i + 1U) % remaining];
+            const auto& a = points[previous];
+            const auto& b = points[current];
+            const auto& c = points[next];
+            if (ChunkCross(a, b, c) * orientation <= kChunkEpsilon) continue;
+            bool contains_vertex = false;
+            for (std::size_t j = 0; j < remaining; ++j) {
+                const auto candidate = polygon[j];
+                if (candidate == previous || candidate == current || candidate == next) continue;
+                if (ChunkPointInTriangle(points[candidate], a, b, c, orientation)) {
+                    contains_vertex = true;
+                    break;
+                }
+            }
+            if (contains_vertex) continue;
+            indices.push_back(base_index + previous);
+            indices.push_back(base_index + current);
+            indices.push_back(base_index + next);
+            polygon.erase(polygon.begin() + static_cast<std::ptrdiff_t>(i));
+            --remaining;
+            ear_found = true;
+            break;
+        }
+        if (!ear_found) return false;
+    }
+    indices.push_back(base_index + polygon[0]);
+    indices.push_back(base_index + polygon[1]);
+    indices.push_back(base_index + polygon[2]);
+    return true;
+}
+
+[[nodiscard]] bool BuildStgMap02ChunkMesh(
+    const strategos::map::StgMap02ChunkData& chunk,
+    const strategos::map::StgMap02Manifest& manifest,
+    strategos::map::MapRenderMesh& destination) {
+    strategos::map::MapRenderMesh mesh;
+    constexpr float kByteScale = 1.0F / 255.0F;
+    for (const auto& fragment : chunk.fragments) {
+        const auto terrain = std::find_if(
+            manifest.terrains.begin(), manifest.terrains.end(),
+            [&fragment](const auto& value) { return value.id == fragment.terrain_id; });
+        if (terrain == manifest.terrains.end() || fragment.ring_count == 0U ||
+            static_cast<std::uint64_t>(fragment.first_ring) + fragment.ring_count >
+                chunk.rings.size()) {
+            return false;
+        }
+        for (std::uint32_t ring_offset = 0; ring_offset < fragment.ring_count; ++ring_offset) {
+            const auto& ring = chunk.rings[fragment.first_ring + ring_offset];
+            if (ring.vertex_count < 3U ||
+                static_cast<std::uint64_t>(ring.first_vertex) + ring.vertex_count >
+                    chunk.vertices.size() ||
+                mesh.fill_vertices.size() >
+                    std::numeric_limits<std::uint32_t>::max() - ring.vertex_count) {
+                return false;
+            }
+            std::vector<strategos::map::MapPoint> points;
+            points.reserve(ring.vertex_count);
+            const auto base_index = static_cast<std::uint32_t>(mesh.fill_vertices.size());
+            for (std::uint32_t vertex_offset = 0; vertex_offset < ring.vertex_count;
+                 ++vertex_offset) {
+                const auto& point = chunk.vertices[ring.first_vertex + vertex_offset];
+                if (!std::isfinite(point.x) || !std::isfinite(point.y)) return false;
+                points.push_back({point.x, point.y});
+                mesh.fill_vertices.push_back({
+                    point.x, point.y, static_cast<float>(terrain->elevation),
+                    static_cast<float>((terrain->rgba >> 24U) & 0xFFU) * kByteScale,
+                    static_cast<float>((terrain->rgba >> 16U) & 0xFFU) * kByteScale,
+                    static_cast<float>((terrain->rgba >> 8U) & 0xFFU) * kByteScale,
+                    static_cast<float>(terrain->rgba & 0xFFU) * kByteScale
+                });
+            }
+            if (!TriangulateStgMap02Ring(points, base_index, mesh.fill_indices)) return false;
+            for (std::uint32_t i = 0; i < ring.vertex_count; ++i) {
+                mesh.boundary_indices.push_back(base_index + i);
+                mesh.boundary_indices.push_back(base_index + (i + 1U) % ring.vertex_count);
+            }
+        }
+    }
+    if (mesh.fill_vertices.empty() || mesh.fill_indices.empty()) return false;
+    destination = std::move(mesh);
+    return true;
 }
 
 }  // namespace
@@ -326,6 +462,210 @@ void NativeMapRenderer::Draw() noexcept {
 }
 
 
+
+void NativeMapRenderer::DeleteStgMap02GpuChunk(StgMap02GpuChunk& chunk) noexcept {
+    if (chunk.vertex_buffer != 0) glDeleteBuffers(1, &chunk.vertex_buffer);
+    if (chunk.index_buffer != 0) glDeleteBuffers(1, &chunk.index_buffer);
+    if (chunk.boundary_buffer != 0) glDeleteBuffers(1, &chunk.boundary_buffer);
+    chunk = {};
+}
+
+bool NativeMapRenderer::UploadStgMap02Chunk(
+    const std::uint32_t chunk_index,
+    const strategos::map::MapRenderMesh& mesh,
+    const std::span<const std::uint32_t> visible_chunks) {
+    if (stgmap02_gpu_chunks_.find(chunk_index) != stgmap02_gpu_chunks_.end()) return true;
+    if (mesh.fill_vertices.empty() || mesh.fill_indices.empty() ||
+        mesh.fill_indices.size() > static_cast<std::size_t>(std::numeric_limits<GLsizei>::max()) ||
+        mesh.boundary_indices.size() > static_cast<std::size_t>(std::numeric_limits<GLsizei>::max())) {
+        return false;
+    }
+    const std::size_t vertex_bytes = mesh.fill_vertices.size() * sizeof(strategos::map::MapRenderVertex);
+    const std::size_t index_bytes = mesh.fill_indices.size() * sizeof(std::uint32_t);
+    const std::size_t boundary_bytes = mesh.boundary_indices.size() * sizeof(std::uint32_t);
+    if (vertex_bytes > kStgMap02GpuBudgetBytes ||
+        index_bytes > kStgMap02GpuBudgetBytes - vertex_bytes ||
+        boundary_bytes > kStgMap02GpuBudgetBytes - vertex_bytes - index_bytes) {
+        return false;
+    }
+    const std::size_t required_bytes = vertex_bytes + index_bytes + boundary_bytes;
+    if (required_bytes == 0U || required_bytes > kStgMap02GpuBudgetBytes ||
+        vertex_bytes > static_cast<std::size_t>(std::numeric_limits<GLsizeiptr>::max()) ||
+        index_bytes > static_cast<std::size_t>(std::numeric_limits<GLsizeiptr>::max()) ||
+        boundary_bytes > static_cast<std::size_t>(std::numeric_limits<GLsizeiptr>::max())) {
+        return false;
+    }
+
+    while (stgmap02_gpu_resident_bytes_ > kStgMap02GpuBudgetBytes - required_bytes) {
+        auto victim = stgmap02_gpu_chunks_.end();
+        for (auto candidate = stgmap02_gpu_chunks_.begin();
+             candidate != stgmap02_gpu_chunks_.end(); ++candidate) {
+            if (std::find(visible_chunks.begin(), visible_chunks.end(), candidate->first) !=
+                visible_chunks.end()) {
+                continue;
+            }
+            if (victim == stgmap02_gpu_chunks_.end() ||
+                candidate->second.last_use < victim->second.last_use) {
+                victim = candidate;
+            }
+        }
+        // Do not evict geometry selected for the current frame. Keep the
+        // STGMAP01 fallback visible if the working set exceeds the GPU budget.
+        if (victim == stgmap02_gpu_chunks_.end()) return false;
+        stgmap02_gpu_resident_bytes_ -= victim->second.bytes;
+        DeleteStgMap02GpuChunk(victim->second);
+        stgmap02_gpu_chunks_.erase(victim);
+    }
+
+    StgMap02GpuChunk uploaded;
+    while (glGetError() != GL_NO_ERROR) {}
+    glGenBuffers(1, &uploaded.vertex_buffer);
+    glGenBuffers(1, &uploaded.index_buffer);
+    glGenBuffers(1, &uploaded.boundary_buffer);
+    if (uploaded.vertex_buffer == 0 || uploaded.index_buffer == 0 ||
+        uploaded.boundary_buffer == 0) {
+        DeleteStgMap02GpuChunk(uploaded);
+        return false;
+    }
+    glBindBuffer(GL_ARRAY_BUFFER, uploaded.vertex_buffer);
+    glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(vertex_bytes),
+                 mesh.fill_vertices.data(), GL_STATIC_DRAW);
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, uploaded.index_buffer);
+    glBufferData(GL_ELEMENT_ARRAY_BUFFER, static_cast<GLsizeiptr>(index_bytes),
+                 mesh.fill_indices.data(), GL_STATIC_DRAW);
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, uploaded.boundary_buffer);
+    glBufferData(GL_ELEMENT_ARRAY_BUFFER, static_cast<GLsizeiptr>(boundary_bytes),
+                 mesh.boundary_indices.empty() ? nullptr : mesh.boundary_indices.data(),
+                 GL_STATIC_DRAW);
+    glBindBuffer(GL_ARRAY_BUFFER, 0);
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
+    if (glGetError() != GL_NO_ERROR) {
+        DeleteStgMap02GpuChunk(uploaded);
+        return false;
+    }
+    uploaded.index_count = static_cast<GLsizei>(mesh.fill_indices.size());
+    uploaded.boundary_index_count = static_cast<GLsizei>(mesh.boundary_indices.size());
+    uploaded.bytes = required_bytes;
+    uploaded.last_use = ++stgmap02_gpu_clock_;
+    stgmap02_gpu_chunks_.emplace(chunk_index, uploaded);
+    stgmap02_gpu_resident_bytes_ += required_bytes;
+    return true;
+}
+
+bool NativeMapRenderer::DrawStgMap02(
+    const strategos::map::StgMap02Manifest& manifest,
+    strategos::map::StgMap02ChunkCache& cpu_cache,
+    const std::span<const std::uint32_t> visible_chunks) noexcept {
+    if (!ready_ || visible_chunks.empty() || viewport_aspect_ <= 0.0F) return false;
+    try {
+        const float world_min_x = static_cast<float>(manifest.world_min_x);
+        const float world_min_y = static_cast<float>(manifest.world_min_y);
+        const float world_size_x = static_cast<float>(manifest.world_max_x - manifest.world_min_x);
+        const float world_size_y = static_cast<float>(manifest.world_max_y - manifest.world_min_y);
+        if (!std::isfinite(world_min_x) || !std::isfinite(world_min_y) ||
+            !std::isfinite(world_size_x) || !std::isfinite(world_size_y) ||
+            world_size_x <= 0.0F || world_size_y <= 0.0F) {
+            return false;
+        }
+
+        bool uploaded_this_frame = false;
+        for (const auto chunk_index : visible_chunks) {
+            if (chunk_index >= manifest.chunks.size() ||
+                stgmap02_gpu_chunks_.find(chunk_index) != stgmap02_gpu_chunks_.end()) {
+                continue;
+            }
+            const auto lease = cpu_cache.Get(chunk_index);
+            if (!lease) continue;
+            strategos::map::MapRenderMesh mesh;
+            if (!BuildStgMap02ChunkMesh(*lease, manifest, mesh)) continue;
+            if (UploadStgMap02Chunk(chunk_index, mesh, visible_chunks)) {
+                uploaded_this_frame = true;
+                break;  // Spread GPU uploads across frames on low-memory devices.
+            }
+        }
+
+        glUseProgram(program_);
+        glUniform2f(map_min_location_, world_min_x, world_min_y);
+        glUniform2f(map_size_location_, world_size_x, world_size_y);
+        const auto correction = strategos::map::ComputeMapAspectCorrection(
+            world_size_x / world_size_y, viewport_aspect_);
+        glUniform2f(map_correction_location_, correction.x, correction.y);
+        glUniform1f(camera_zoom_location_, camera_zoom_);
+        const auto stg_pan_limits = strategos::map::ComputeCameraPanLimits(
+            world_size_x / world_size_y, viewport_aspect_, camera_zoom_);
+        glUniform2f(camera_pan_location_,
+            strategos::map::CameraPanFractionToClip(camera_pan_x_, stg_pan_limits.x),
+            strategos::map::CameraPanFractionToClip(camera_pan_y_, stg_pan_limits.y));
+
+        glEnable(GL_BLEND);
+        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+        glBindVertexArray(vertex_array_);
+        constexpr GLsizei stride =
+            static_cast<GLsizei>(sizeof(strategos::map::MapRenderVertex));
+        for (const auto chunk_index : visible_chunks) {
+            auto found = stgmap02_gpu_chunks_.find(chunk_index);
+            if (found == stgmap02_gpu_chunks_.end()) continue;
+            auto& gpu = found->second;
+            gpu.last_use = ++stgmap02_gpu_clock_;
+            glBindBuffer(GL_ARRAY_BUFFER, gpu.vertex_buffer);
+            glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, stride,
+                reinterpret_cast<const void*>(offsetof(strategos::map::MapRenderVertex, x)));
+            glVertexAttribPointer(1, 1, GL_FLOAT, GL_FALSE, stride,
+                reinterpret_cast<const void*>(offsetof(strategos::map::MapRenderVertex, elevation)));
+            glVertexAttribPointer(2, 4, GL_FLOAT, GL_FALSE, stride,
+                reinterpret_cast<const void*>(offsetof(strategos::map::MapRenderVertex, red)));
+            glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, gpu.index_buffer);
+            glUniform1f(boundary_factor_location_, 1.0F);
+            glDrawElements(GL_TRIANGLES, gpu.index_count, GL_UNSIGNED_INT, nullptr);
+            if (gpu.boundary_index_count > 0) {
+                glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, gpu.boundary_buffer);
+                glUniform1f(boundary_factor_location_, 0.38F);
+                glDrawElements(GL_LINES, gpu.boundary_index_count, GL_UNSIGNED_INT, nullptr);
+            }
+        }
+
+        // Re-draw the existing selection outline after chunk fills so it stays
+        // visible while the STGMAP02 overlay streams in.
+        glUniform2f(map_min_location_, map_min_x_, map_min_y_);
+        glUniform2f(map_size_location_, map_size_x_, map_size_y_);
+        const auto base_correction = strategos::map::ComputeMapAspectCorrection(
+            map_size_x_ / map_size_y_, viewport_aspect_);
+        glUniform2f(map_correction_location_, base_correction.x, base_correction.y);
+        const auto base_pan_limits = GetCameraPanLimits(camera_zoom_);
+        glUniform2f(camera_pan_location_,
+            strategos::map::CameraPanFractionToClip(camera_pan_x_, base_pan_limits.x),
+            strategos::map::CameraPanFractionToClip(camera_pan_y_, base_pan_limits.y));
+        if (selected_boundary_vertex_count_ > 0) {
+            glBindBuffer(GL_ARRAY_BUFFER, selected_boundary_buffer_);
+            glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, stride,
+                reinterpret_cast<const void*>(offsetof(strategos::map::MapRenderVertex, x)));
+            glVertexAttribPointer(1, 1, GL_FLOAT, GL_FALSE, stride,
+                reinterpret_cast<const void*>(offsetof(strategos::map::MapRenderVertex, elevation)));
+            glVertexAttribPointer(2, 4, GL_FLOAT, GL_FALSE, stride,
+                reinterpret_cast<const void*>(offsetof(strategos::map::MapRenderVertex, red)));
+            glUniform1f(boundary_factor_location_, 1.0F);
+            glDrawArrays(GL_TRIANGLES, 0, selected_boundary_vertex_count_);
+        }
+        glBindVertexArray(0);
+        glBindBuffer(GL_ARRAY_BUFFER, 0);
+        glDisable(GL_BLEND);
+
+        if (uploaded_this_frame) {
+            for (const auto chunk_index : visible_chunks) {
+                if (chunk_index >= manifest.chunks.size() ||
+                    stgmap02_gpu_chunks_.find(chunk_index) != stgmap02_gpu_chunks_.end()) continue;
+                if (cpu_cache.Get(chunk_index)) return true;
+            }
+        }
+        return false;
+    } catch (...) {
+        glBindVertexArray(0);
+        glBindBuffer(GL_ARRAY_BUFFER, 0);
+        glDisable(GL_BLEND);
+        return false;
+    }
+}
+
 std::int32_t NativeMapRenderer::HitTestScreen(
     const float pixel_x, const float pixel_y) const noexcept {
     if (!ready_ || viewport_width_ <= 0 || viewport_height_ <= 0 ||
@@ -362,12 +702,16 @@ void NativeMapRenderer::AbandonContext() noexcept {
     selected_boundary_vertex_count_ = 0;
     index_count_ = 0;
     boundary_index_count_ = 0;
+    stgmap02_gpu_chunks_.clear();
+    stgmap02_gpu_resident_bytes_ = 0;
 }
 
 void NativeMapRenderer::Shutdown() noexcept {
     ready_ = false;
     const bool context_available = glGetString(GL_VERSION) != nullptr;
     if (!context_available) {
+        stgmap02_gpu_chunks_.clear();
+        stgmap02_gpu_resident_bytes_ = 0;
         boundary_index_buffer_ = 0;
         selected_boundary_buffer_ = 0;
         selected_boundary_vertex_count_ = 0;
@@ -379,6 +723,11 @@ void NativeMapRenderer::Shutdown() noexcept {
         boundary_index_count_ = 0;
         return;
     }
+    for (auto& entry : stgmap02_gpu_chunks_) {
+        DeleteStgMap02GpuChunk(entry.second);
+    }
+    stgmap02_gpu_chunks_.clear();
+    stgmap02_gpu_resident_bytes_ = 0;
     if (boundary_index_buffer_ != 0) {
         glDeleteBuffers(1, &boundary_index_buffer_);
         boundary_index_buffer_ = 0;

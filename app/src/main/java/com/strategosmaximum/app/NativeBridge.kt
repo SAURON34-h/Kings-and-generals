@@ -20,5 +20,6 @@ internal object NativeBridge {
     external fun nativeHitTest(handle: Long, pixelX: Float, pixelY: Float): Int
     external fun nativeSetSelectedProvince(handle: Long, provinceId: Int)
     external fun nativeDraw(handle: Long)
+    external fun nativeDrawStgMap02(rendererHandle: Long, indexHandle: Long, visibleChunkIndices: IntArray): Boolean
     external fun nativeDestroy(handle: Long)
 }

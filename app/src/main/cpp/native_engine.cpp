@@ -85,6 +85,32 @@ Java_com_strategosmaximum_app_NativeBridge_nativeDraw(JNIEnv*, jobject, jlong ha
     auto* renderer = reinterpret_cast<strategos::android::NativeMapRenderer*>(handle);
     if (renderer != nullptr) renderer->Draw();
 }
+
+extern "C" JNIEXPORT jboolean JNICALL
+Java_com_strategosmaximum_app_NativeBridge_nativeDrawStgMap02(
+    JNIEnv* env, jobject, jlong renderer_handle, jlong index_handle,
+    jintArray visible_chunk_indices) {
+    auto* renderer = reinterpret_cast<strategos::android::NativeMapRenderer*>(renderer_handle);
+    auto* runtime = reinterpret_cast<StgMap02RuntimeIndex*>(index_handle);
+    if (renderer == nullptr || runtime == nullptr || visible_chunk_indices == nullptr) {
+        return JNI_FALSE;
+    }
+    const jsize count = env->GetArrayLength(visible_chunk_indices);
+    if (count <= 0) return JNI_FALSE;
+    std::vector<jint> raw_indices(static_cast<std::size_t>(count));
+    env->GetIntArrayRegion(visible_chunk_indices, 0, count, raw_indices.data());
+    if (env->ExceptionCheck()) return JNI_FALSE;
+    std::vector<std::uint32_t> indices;
+    indices.reserve(raw_indices.size());
+    for (const jint value : raw_indices) {
+        if (value >= 0 && static_cast<std::size_t>(value) < runtime->manifest.chunks.size()) {
+            indices.push_back(static_cast<std::uint32_t>(value));
+        }
+    }
+    return renderer->DrawStgMap02(runtime->manifest, runtime->cache, indices)
+        ? JNI_TRUE : JNI_FALSE;
+}
+
 extern "C" JNIEXPORT void JNICALL
 Java_com_strategosmaximum_app_NativeBridge_nativeDestroy(JNIEnv*, jobject, jlong handle) {
     auto* renderer = reinterpret_cast<strategos::android::NativeMapRenderer*>(handle);
