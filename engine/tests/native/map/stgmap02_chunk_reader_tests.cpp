@@ -170,11 +170,46 @@ bool FailedReadPreservesDestination() {
     return Check(!result.ok(), "invalid input rejected") &&
            Check(chunk.grid_x == 42, "failed read preserves destination");
 }
+
+bool DeterministicMutationCorpus() {
+    const auto original = Fixture();
+    for (std::size_t offset = 0; offset < original.size(); ++offset) {
+        for (unsigned bit = 0; bit < 8U; ++bit) {
+            auto mutated = original;
+            mutated[offset] ^= static_cast<std::byte>(1U << bit);
+            const auto manifest = ManifestFor(mutated);
+            StgMap02ChunkData destination;
+            destination.grid_x = 4242;
+            const auto result = StgMap02ChunkReader::Read(
+                mutated, manifest, 0, destination);
+            if (!result.ok() && destination.grid_x != 4242) {
+                std::cerr << "FAILED: failed mutation read changed destination at byte "
+                          << offset << '\n';
+                return false;
+            }
+        }
+    }
+    const auto manifest = ManifestFor(original);
+    for (std::size_t length = 0; length < original.size(); ++length) {
+        StgMap02ChunkData destination;
+        destination.grid_x = 31337;
+        const auto prefix = std::span<const std::byte>(original.data(), length);
+        const auto result = StgMap02ChunkReader::Read(prefix, manifest, 0, destination);
+        if (result.ok() || destination.grid_x != 31337) {
+            std::cerr << "FAILED: truncated mutation changed destination at length "
+                      << length << '\n';
+            return false;
+        }
+    }
+    return true;
+}
+
 }  // namespace
 
 int main() {
     if (!ValidChunk() || !HoleRingRoundTrip() || !RejectsHoleAsFirstRing() || !RejectsChecksumAndManifestMismatch() ||
-        !RejectsMalformedRecords() || !FailedReadPreservesDestination())
+        !RejectsMalformedRecords() || !FailedReadPreservesDestination() ||
+        !DeterministicMutationCorpus())
         return EXIT_FAILURE;
     std::cout << "STGCHK02 chunk reader tests passed.\n";
     return EXIT_SUCCESS;

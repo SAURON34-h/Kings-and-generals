@@ -148,6 +148,41 @@ struct IndexedMapPoint { strategos::map::MapPoint point; std::uint32_t index; };
  const float x=ChunkCross(a,b,c),y=ChunkCross(a,b,d),z=ChunkCross(c,d,a),w=ChunkCross(c,d,b);
  return ((x>kChunkEpsilon&&y< -kChunkEpsilon)||(x< -kChunkEpsilon&&y>kChunkEpsilon))&&((z>kChunkEpsilon&&w< -kChunkEpsilon)||(z< -kChunkEpsilon&&w>kChunkEpsilon));
 }
+void NormalizeRing(std::vector<IndexedMapPoint>& ring) {
+ if(ring.size()>1&&SamePoint(ring.front().point,ring.back().point))ring.pop_back();
+ bool changed=true;
+ while(changed&&ring.size()>=3) {
+  changed=false;
+  for(std::size_t i=0;i<ring.size();++i) {
+   const auto p=(i+ring.size()-1)%ring.size(),q=(i+1)%ring.size();
+   const auto&a=ring[p].point;const auto&b=ring[i].point;const auto&c=ring[q].point;
+   if(SamePoint(a,b)||SamePoint(b,c)) {
+    ring.erase(ring.begin()+static_cast<std::ptrdiff_t>(i));changed=true;break;
+   }
+   const float abx=b.x-a.x,aby=b.y-a.y,bcx=c.x-b.x,bcy=c.y-b.y;
+   const float scale=std::max(1.0F,std::hypot(abx,aby)+std::hypot(bcx,bcy));
+   const float tolerance=kChunkEpsilon*scale;
+   const float cross=abx*bcy-aby*bcx;
+   const float dot=abx*bcx+aby*bcy;
+   if(std::abs(cross)<=tolerance&&dot>=-tolerance) {
+    ring.erase(ring.begin()+static_cast<std::ptrdiff_t>(i));changed=true;break;
+   }
+  }
+ }
+}
+[[nodiscard]] bool DiagonalInside(const std::vector<IndexedMapPoint>& poly,
+                                  std::size_t previous,std::size_t next) {
+ const auto&a=poly[previous].point;const auto&b=poly[next].point;
+ for(std::size_t i=0;i<poly.size();++i) {
+  const auto j=(i+1)%poly.size();
+  if(i==previous||j==previous||i==next||j==next)continue;
+  const auto&c=poly[i].point;const auto&d=poly[j].point;
+  if(SamePoint(c,a)||SamePoint(d,a)||SamePoint(c,b)||SamePoint(d,b))continue;
+  if(SegmentsCross(a,b,c,d))return false;
+ }
+ const strategos::map::MapPoint midpoint{(a.x+b.x)*0.5F,(a.y+b.y)*0.5F};
+ return PointInRing(midpoint,poly);
+}
 [[nodiscard]] bool BridgeHole(std::vector<IndexedMapPoint>&poly,const std::vector<IndexedMapPoint>&hole,
  const std::vector<IndexedMapPoint>&outer,const std::vector<std::vector<IndexedMapPoint>>&all_holes) {
  if(hole.size()<3||poly.size()<3)return false;
@@ -172,10 +207,16 @@ struct IndexedMapPoint { strategos::map::MapPoint point; std::uint32_t index; };
  return ChunkCross(a,b,p)>kChunkEpsilon&&ChunkCross(b,c,p)>kChunkEpsilon&&ChunkCross(c,a,p)>kChunkEpsilon;
 }
 [[nodiscard]] bool TriangulateStgMap02Polygon(std::vector<IndexedMapPoint> outer,std::vector<std::vector<IndexedMapPoint>> holes,std::vector<std::uint32_t>&out) {
- if(outer.size()<3)return false;if(RingArea(outer)<0)std::reverse(outer.begin(),outer.end());for(auto&h:holes)if(RingArea(h)>0)std::reverse(h.begin(),h.end());
+ NormalizeRing(outer);
+ for(auto&h:holes)NormalizeRing(h);
+ if(outer.size()<3)return false;
+ for(const auto&h:holes)if(h.size()<3)return false;
+ if(RingArea(outer)<0)std::reverse(outer.begin(),outer.end());
+ for(auto&h:holes)if(RingArea(h)>0)std::reverse(h.begin(),h.end());
  auto poly=outer;for(const auto&h:holes)if(!BridgeHole(poly,h,outer,holes))return false;
  std::size_t n=poly.size();unsigned stalled=0;
  while(n>3){bool ear=false;for(std::size_t i=0;i<n;++i){const auto p=(i+n-1)%n,q=(i+1)%n;const auto&a=poly[p].point;const auto&b=poly[i].point;const auto&c=poly[q].point;if(ChunkCross(a,b,c)<=kChunkEpsilon)continue;
+  if(!DiagonalInside(poly,p,q))continue;
   bool contains=false;for(std::size_t j=0;j<n;++j){if(j==p||j==i||j==q)continue;const auto&v=poly[j].point;if(SamePoint(v,a)||SamePoint(v,b)||SamePoint(v,c))continue;if(StrictTrianglePoint(v,a,b,c)){contains=true;break;}}if(contains)continue;
   out.insert(out.end(),{poly[p].index,poly[i].index,poly[q].index});poly.erase(poly.begin()+static_cast<std::ptrdiff_t>(i));--n;ear=true;stalled=0;break;}
   if(!ear){bool removed=false;for(std::size_t i=0;i<n;++i){const auto p=(i+n-1)%n,q=(i+1)%n;if(std::abs(ChunkCross(poly[p].point,poly[i].point,poly[q].point))<=kChunkEpsilon){poly.erase(poly.begin()+static_cast<std::ptrdiff_t>(i));--n;removed=true;break;}}if(!removed||++stalled>2)return false;}

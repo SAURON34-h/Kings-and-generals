@@ -174,6 +174,26 @@ def convex(points):
         if abs(cross)>1e-10: signs.add(cross>0)
     return len(signs)<=1
 
+def _float32(value):
+    stored=struct.unpack("<f",struct.pack("<f",float(value)))[0]
+    return 0.0 if stored==0.0 else stored
+
+
+def _canonical_intersection(first, second, axis, bound):
+    # Sort endpoints before arithmetic. Adjacent provinces carry the same
+    # shared edge in opposite directions; sorting makes the calculation
+    # bit-identical before quantizing to the STGCHK02 float32 coordinate grid.
+    a,b=sorted((first,second),key=lambda p:(p[axis],p[1-axis]))
+    delta=b[axis]-a[axis]
+    if abs(delta)<=1e-20: return None
+    t=(bound-a[axis])/delta
+    other=a[1-axis]+t*(b[1-axis]-a[1-axis])
+    result=[0.0,0.0]
+    result[axis]=_float32(bound)
+    result[1-axis]=_float32(other)
+    return tuple(result)
+
+
 def clip_edge(points, axis, bound, keep_greater):
     if not points: return []
     out=[]
@@ -182,18 +202,16 @@ def clip_edge(points, axis, bound, keep_greater):
     for cur in points:
         cin=inside(cur)
         if cin != pin:
-            d=cur[axis]-prev[axis]
-            if abs(d)>1e-20:
-                t=(bound-prev[axis])/d
-                q=(prev[0]+t*(cur[0]-prev[0]),prev[1]+t*(cur[1]-prev[1]))
-                q=(bound,q[1]) if axis==0 else (q[0],bound)
-                out.append(q)
-        if cin: out.append(cur)
+            intersection=_canonical_intersection(prev,cur,axis,bound)
+            if intersection is not None: out.append(intersection)
+        if cin: out.append((_float32(cur[0]),_float32(cur[1])))
         prev,pin=cur,cin
-    # remove adjacent duplicates introduced at corners
+    # Canonicalize to the exact float32 coordinates serialized in STGCHK02,
+    # then remove duplicate vertices introduced at rectangle corners.
     clean=[]
-    for p in out:
-        if not clean or abs(p[0]-clean[-1][0])>1e-9 or abs(p[1]-clean[-1][1])>1e-9: clean.append(p)
+    for x,y in out:
+        point=(_float32(x),_float32(y))
+        if not clean or point!=clean[-1]: clean.append(point)
     if len(clean)>1 and clean[0]==clean[-1]: clean.pop()
     return clean
 

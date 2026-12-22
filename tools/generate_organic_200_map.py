@@ -76,6 +76,9 @@ def clip(poly,a,b,c):
         prev,dp,pin=cur,dc,cin
     return out
 
+# Snap the shared Voronoi vertices to compiler input precision before curving.
+# This prevents a later compiler snap from moving opposite copies of one border
+# onto different coordinates.
 def cells(boundary,sites):
     result=[]
     for i,(x,y) in enumerate(sites):
@@ -85,7 +88,7 @@ def cells(boundary,sites):
                 poly=clip(poly,2*(u-x),2*(v-y),u*u+v*v-x*x-y*y)
         clean=[]
         for x0,y0 in poly:
-            p=(round(x0,7),round(y0,7))
+            p=(round(x0,6),round(y0,6))
             if not clean or clean[-1]!=p:clean.append(p)
         if len(clean)>1 and clean[0]==clean[-1]:clean.pop()
         if len(clean)<3:raise RuntimeError("degenerate Voronoi cell")
@@ -96,8 +99,8 @@ def cells(boundary,sites):
     return result
 
 def _edge_key(a,b):
-    aa=(round(a[0],7),round(a[1],7))
-    bb=(round(b[0],7),round(b[1],7))
+    aa=(round(a[0],6),round(a[1],6))
+    bb=(round(b[0],6),round(b[1],6))
     return (aa,bb) if aa<=bb else (bb,aa)
 
 def curve_ring(poly):
@@ -109,7 +112,7 @@ def curve_ring(poly):
         length=math.hypot(dx,dy)
         if length<1e-8:
             continue
-        digest=hashlib.blake2b(f"{ka[0]:.7f},{ka[1]:.7f}|{kb[0]:.7f},{kb[1]:.7f}".encode(),digest_size=16).digest()
+        digest=hashlib.blake2b(f"{ka[0]:.6f},{ka[1]:.6f}|{kb[0]:.6f},{kb[1]:.6f}".encode(),digest_size=16).digest()
         phase=int.from_bytes(digest[:4],"little")/2**32*2*math.pi
         amplitude=min(.24,length*.085)
         nx=-dy/length
@@ -119,10 +122,10 @@ def curve_ring(poly):
             t=step/(EDGE_SUBDIVISIONS+1)
             noise=math.sin(phase+step*2.3999632297)*.62+math.sin(phase*.7+step*1.324717957)*.38
             offset=amplitude*math.sin(math.pi*t)*noise
-            canonical_points.append((round(ka[0]+dx*t+nx*offset,7),
-                                     round(ka[1]+dy*t+ny*offset,7)))
-        forward=(round(a[0],7),round(a[1],7))==ka
-        out.append((round(a[0],7),round(a[1],7)))
+            canonical_points.append((round(ka[0]+dx*t+nx*offset,6),
+                                     round(ka[1]+dy*t+ny*offset,6)))
+        forward=(round(a[0],6),round(a[1],6))==ka
+        out.append((round(a[0],6),round(a[1],6)))
         out.extend(canonical_points if forward else reversed(canonical_points))
     return out
 

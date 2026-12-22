@@ -83,13 +83,13 @@ These are design constraints, not optional future polish:
 - [x] Generate global adjacency/topology separately from geometry for supported shared-edge inputs.
 - [x] Emit a manifest index and independent chunk files with CRC-32 checksums, lengths and bounds.
 - [x] Add compiler tests for the active 200-province organic fixture and legacy STGMAP01 compatibility fixture.
-- [~] Clip simple concave province rings across chunk boundaries. Current rectangle clipping does not robustly split every disconnected concave intersection; production-grade arbitrary concave/multipolygon clipping remains open.
+- [~] Clip concave province rings across chunk boundaries. Shared-edge intersections are now computed in canonical endpoint order and quantized to the same float32 grid as STGCHK02, reducing one-ULP cracks; disconnected concave intersections and full arbitrary multipolygon clipping remain open.
 - [x] Define STGLINE01 era-map lineage JSON contract and offline validator for split/merge/cardinality/allocation; runtime scenario-state migration remains open.
 - [ ] Implement geometric simplification and a genuine overview LOD.
 - [x] Preserve stable province IDs in every emitted chunk fragment through the manifest province directory.
 - [ ] Simplify coarse LOD geometry while protecting narrow provinces and important borders.
 - [x] Produce deterministic package ordering, byte lengths, bounds and CRC-32 checksums.
-- [~] Validate duplicate IDs, missing references, invalid/self-intersecting geometry, degenerate rings and terrain references. Dedicated seam-mismatch and all degenerate-fragment checks remain incomplete.
+- [~] Validate duplicate IDs, missing references, invalid/self-intersecting geometry, degenerate rings and terrain references. Organic shared borders now have direction-consistency checks and compiler clipping has a reversed-edge precision regression; exhaustive geometric coverage/seam validation remains open.
 - [x] Add deterministic rebuild tests: identical source and options produce identical package bytes.
 - [x] Keep STGMAP01 reader/compiler compatibility for legacy fixtures; STGMAP01 is not an Android runtime dependency.
 
@@ -103,8 +103,8 @@ These are design constraints, not optional future polish:
 - [x] Add global topology reader with typed edges and CRC/manifest province-count cross-check.
 - [x] Preserve one province identity across its chunk fragments through the stable province ID stored in each fragment.
 - [~] Add corruption/missing-file handling and tests. Reader rejects corrupt chunks independently; runtime retries cache misses, but failed/missing chunk recovery and user-visible diagnostics need further coverage.
-- [ ] Add exhaustive cross-chunk seam and cross-LOD identity regression tests.
-- [ ] Add fuzz/property tests for binary reader bounds and malformed metadata.
+- [~] Add cross-chunk seam and cross-LOD identity regression tests. The organic fixture checks exact reversed shared segments, and package integration verifies every province ID is represented in both LOD directories; exhaustive reconstructed-boundary equivalence remains open.
+- [~] Add fuzz/property tests for binary reader bounds and malformed metadata. A deterministic byte-mutation and truncation corpus now checks transactional failure behavior; continuous libFuzzer/property fuzzing remains open.
 
 ### A3. Runtime streaming, LOD and memory
 
@@ -741,3 +741,12 @@ Only items backed by implementation and repeatable tests are marked [x]. The rem
 - A5: intentionally deferred production/real-world geography, licensing, projection, GIS pipeline and real-world map validation.
 
 A completed checkbox means the described acceptance criterion is implemented and tested; it does not mean the entire subsection or Phase A is complete.
+
+## Map seam precision and validation checkpoint
+
+- User handset testing confirmed the large black rectangular gaps are gone, but reported smaller irregular black slivers at some adjoining province borders.
+- The active fix standardizes organic-map coordinates to six decimal places before curving (the compiler input precision), computes chunk-edge intersections in canonical endpoint order and quantizes those intersections to float32 before writing chunk data. Reversed copies of a shared border therefore produce identical stored cut points.
+- The Android mesh builder now removes near-duplicate/collinear fragment vertices before ear clipping and rejects candidate ears whose diagonal crosses the remaining polygon boundary or leaves the polygon.
+- Regression coverage checks reversed clipping invariance, exact opposite direction for shared organic segments, province-ID presence in both LODs, and deterministic chunk-reader byte-mutation/truncation behavior.
+- These changes require CI and a new handset visual check. They are not yet proof that all tiny seams are eliminated.
+- Genuine geometric LOD/simplification, disconnected concave/multipolygon clipping, comprehensive topology coverage tests, continuous fuzzing, streaming telemetry/fallback, map-layer UI, real-world geography and target-device memory/performance validation remain outstanding as detailed above.

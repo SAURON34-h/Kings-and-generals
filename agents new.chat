@@ -1,11 +1,11 @@
 # Strategos Maximum — New Chat Handoff
 
-**Read this file before changing code.** Inspect current main HEAD and CI first.
+**Read this file before changing code.** Inspect active PR #25 branch HEAD and CI first; compare with main separately and do not treat PR work as merged.
 
 ## Project identity and constraints
 
 - Repository: https://github.com/SAURON34-h/Kings-and-generals
-- Branch: `main`
+- Active implementation branch: `feature/android-stgmap02-runtime-foundation` (PR #25 open against `main`)
 - Engine: **Strategos Maximum**
 - Native Android: Kotlin shell, C++20 core, JNI, OpenGL ES 3.0.
 - Design target: deep, modular grand strategy; 2 GB RAM is the minimum design target, not yet a verified performance claim.
@@ -25,40 +25,42 @@ Read `docs/era-map-identity.md`.
 - Save files must identify the exact era-map ID and revision.
 - Load only the active era map; do not preload every era. Retain bounded transition metadata and bounded active-map CPU/GPU caches.
 
-## Current implementation
+## Current implementation — active PR #25 state
 
-### Android and renderer
-- Kotlin Android shell with JNI into C++20.
-- OpenGL ES 3.0 renderer; terrain-coloured polygon fills, subtle shading/elevation cues, province outlines, pan/pinch and render-on-demand.
-- Current presentation is layered 2D geometry with 2.5D styling, not full 3D terrain.
-- Android currently loads bundled STGMAP01 asset `app/src/main/assets/maps/large_region_180.stgmap`.
-- No physical handset profiling or measured 2 GB RAM performance evidence exists.
+### Android renderer and runtime
+- Kotlin Android shell with JNI into a C++20 core and OpenGL ES 3.0 renderer.
+- Android uses STGMAP02 as the only runtime map source for rendering, picking and selected-province outlines. STGMAP01 remains only as offline/legacy reader/compiler compatibility; do not restore it as a runtime underlay.
+- Current generated handset fixture: exactly 200 organic provinces across two separated landmasses (150 + 50), with curved shared borders and one lake hole. The former 180- and 7,000-province grid fixtures and their old generated assets are not active.
+- Chunks load on one Android worker with a bounded queue and an 8 MiB per-read limit; decoded CPU chunks use a 32 MiB lease-aware LRU, GPU geometry uses a 24 MiB LRU, and uploads are incremental on the GL thread.
+- Visible-chunk taps retry while decoding. Selected province ID is saved/restored across Activity recreation; the user confirmed province rendering became visible after the three OpenGL vertex attributes were enabled.
+- User confirmed the large black rectangles are gone and most organic geometry renders. Small irregular dark slivers at some adjoining borders have been reported; canonical clipping precision and fragment triangulation hardening are the current unverified fix candidate. Do not claim all seams fixed until the user re-tests.
+- No measured 2 GB handset memory/frame-time result exists. CI is not a substitute for device profiling.
 
-### STGMAP01
-- Binary format and C++ reader implemented.
-- Offline GeoJSON compiler supports Polygon/MultiPolygon, disconnected islands, dense IDs, terrain refs and adjacency from identical shared edge segments after snapping.
-- Holes, non-manifold edges and un-noded partial shared edges are not repaired automatically.
-- Synthetic fixture: 180 provinces, 632 adjacency entries, 4 terrain types, 4 owners. It is a pipeline fixture, not production geography.
-- Current STGMAP01 loads the full dataset and mesh; no streaming/LOD.
+### STGMAP02 compiler and geometry
+- tools/generate_organic_200_map.py produces the active 200-province two-landmass fixture. Shared borders are curved deterministically and oppositely oriented between neighbours.
+- STGMAP02 manifest, topology, per-chunk CRC, strict C++ readers, async Android chunk loading, CPU/GPU caches, visible chunk selection, mesh rendering, hole-ring support, hit-testing and selection are implemented.
+- LOD0 and LOD1 currently use different spatial cell sizes only; they are NOT geometrically simplified or lower-detail LODs.
+- Chunk clipping can represent simple concave cuts, but intersections that separate into multiple disconnected pieces are not fully supported. Do not mark arbitrary concave/multipolygon clipping complete.
+- The renderer builds each province fragment transactionally. Invalid fragments are isolated; a bad province fragment must not discard an entire chunk.
+- The current precision/triangulation fix is still subject to Android build and handset confirmation.
 
-### STGMAP02 compiler
-- Added `tools/stgmap02_compiler.py`, `tools/tests/test_stgmap02_compiler.py`, and `docs/stgmap02-compiler.md`.
-- Emits manifest `map.stgmap2`, global topology `topology.stgt`, and LOD 0/1 spatial chunks.
-- Deterministic output, CRC-32, stable map-local province IDs and cross-cell fragments.
-- Current LOD 0/1 differ by spatial cell size only; they are not geometrically simplified.
-- Convex rings can be clipped; concave rings crossing cell boundaries are rejected. Holes are rejected.
-- Compiler currently creates one package per invocation; era identity is external in STGCAT01.
-- Merged PR #5 / v0.5.0 (`9986e946b3acc3a9bc503543ef820b2a52c8a7c3`) adds `StgMap02ManifestReader` in `engine/core/include/strategos/map/stgmap02_manifest_reader.hpp` and `engine/core/src/map/stgmap02_manifest_reader.cpp`. It parses and validates the 80-byte manifest, province directory, terrain table and chunk directory. It does not parse chunk payloads, verify chunk CRCs, read STGCAT01 or connect to Android.
-- Native tests are in `engine/tests/native/map/stgmap02_manifest_reader_tests.cpp`. PR #5 passed native CI run `51022299505` and Android debug build run `51022299637`; no physical-device verification is claimed.
-- Added STGLINE01 lineage JSON contract at `docs/stgline01-lineage-spec.md` and offline validator at `tools/era_map_lineage.py`; tests cover split, merge, ID bounds, cardinality, allocation sums and malformed relations. Runtime state migration is not implemented.
-- Added STGCAT01 catalog contract at `docs/stgcat01-catalog-spec.md` and offline validator at `tools/era_map_catalog.py`; validates unique map revisions, province counts, coordinate-system IDs, SHA-256 syntax, safe paths and lineage endpoints. It does not yet verify package hashes or load catalog data at runtime.
-- Initial native CI for lineage commit `57d9d39e713e07ea8cbb651db292a138793daea1` failed at Python test discovery because the new test modules omitted `sys.path` setup. Fixed in `746bc6872254e1bd20bf64168d873501722254d4`. Native CI run `51020822896` passed: all 6 CTest tests and 30 Python tests. Android debug run `51020822711` was still in progress at the checkpoint.
-- Android does not consume STGMAP02 yet. STGMAP01 remains runtime format.
+### Phase A remaining non-real-world map work
+- Genuine overview LOD and topology-preserving simplification.
+- Full arbitrary concave/multipolygon clipping and complete reconstructed cross-chunk seam validation.
+- Independent STGMAP02 binary-spec conformance vectors and continuous reader fuzz/property tests.
+- LOD selection with hysteresis, lower-detail fallback, explicit staging/back-pressure and runtime cache/load/upload telemetry.
+- Systematic lifecycle, rapid-pan, zoom and low-memory tests plus actual target-phone profiling.
+- Province-information read model, political ownership overlay, configurable terrain/elevation visibility, rivers/water layers, labels, markers, map modes and accessibility.
+- Real-world geography/licensing/projection/GIS tasks remain deferred until the synthetic map pipeline is stable.
 
-### STGMAP02 format
-- `docs/stgmap02-binary-spec.md` defines the draft manifest, topology and chunk byte layouts.
-- Current draft header lacks era-map identity, revision, coordinate-system identifier and content hash. Do not overload reserved bytes; design a versioned metadata/catalog solution before reader finalisation.
-- Chunk paths must be package-relative and validated against traversal. Readers need checked arithmetic and CRC validation.
+### Architecture constraints
+- Keep simulation data independent from Android UI, GL and platform services.
+- Treat map geometry/topology as immutable static data; keep mutable scenario state separate, joined by stable (era_map_id, province_id).
+- Connect systems through narrow interfaces, typed events/commands and read models. Do not couple economy/population/politics/military directly to renderer structures.
+- Keep era differences in validated data and replaceable policies; currency, accounting basis, calendar, resource catalogs and unit rosters must be configurable.
+- Use compact arrays/IDs, bounded queues/caches and explicit memory budgets for 2 GB devices.
+- Version schemas and migrations; preserve deterministic simulation and reproducible asset builds.
+- Every substantive commit must update this handoff and ROADMAP.md in that same commit.
 
 ## v0.6.0 topology reader — merged
 
@@ -444,3 +446,10 @@ Branch: `feature/android-stgmap02-runtime-foundation`.
 - Bound memory and work queues; prefer compact data structures and streaming for 2 GB Android targets.
 - Version schemas/formats and make migrations explicit; preserve deterministic simulation and reproducible asset builds.
 - Phase A audit: only verified implementation is checked. Genuine LOD, arbitrary polygon clipping, full seam/fuzz coverage, diagnostics, map layers/UI and device profiling remain open; real-world geography tasks are deferred by user direction.
+
+## Current work candidate — seam precision and Phase A validation
+
+- User confirmed removal of large black map rectangles, then reported small irregular black slivers at some adjoining province borders. The active candidate standardizes organic generator/compiler precision, computes clipped shared-edge intersections from canonically sorted endpoints and quantizes them to float32; the renderer normalizes near-duplicate/collinear ring points and checks ear diagonals.
+- Tests cover reversed clipping equality, exact reversed shared organic segments, both-LOD province-ID coverage and deterministic chunk-reader mutation/truncation behavior.
+- CI and handset confirmation are required before calling the small sliver issue fixed.
+- Do not mark Phase A complete. Real geometric LOD, arbitrary disconnected concave clipping, exhaustive seam proof, ongoing fuzzing, streaming telemetry/fallback, map-layer UI and physical-device profiling remain open. Real-world geography remains explicitly deferred.

@@ -10,7 +10,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from stgmap02_compiler import (
     MANIFEST_HEADER, CHUNK_DIR_REC, CHUNK_HEADER, EDGE_REC, TOPO_HEADER,
-    CompileError, _validate_ring, adjacency, build_package, compile_package, load_source,
+    CompileError, _validate_ring, adjacency, build_package, clip_edge, compile_package, load_source,
 )
 
 def sq(x0,y0,x1,y1):
@@ -169,5 +169,52 @@ class STGMAP02CompilerTests(unittest.TestCase):
         self.assertTrue((out/"map.stgmap2").is_file())
         self.assertTrue((out/"topology.stgt").is_file())
         self.assertEqual(summary["provinces"],1)
+
+
+    def test_clip_intersections_are_bit_identical_when_shared_edge_is_reversed(self):
+        ring=[(0.1234567,0.3333333),(3.9876543,1.7777777),
+              (3.5,4.1111111),(0.2,3.8)]
+        forward=clip_edge(ring,0,1.2345678,True)
+        reverse=clip_edge(list(reversed(ring)),0,1.2345678,True)
+        self.assertEqual(set(forward),set(reverse))
+        bound=struct.unpack("<f",struct.pack("<f",1.2345678))[0]
+        forward_cut={p for p in forward if p[0]==bound}
+        reverse_cut={p for p in reverse if p[0]==bound}
+        self.assertEqual(forward_cut,reverse_cut)
+        self.assertGreaterEqual(len(forward_cut),1)
+
+    def test_package_preserves_all_province_ids_in_each_lod(self):
+        ps,ts=self.source([feature(0,sq(0,0,5,3)),feature(1,sq(5,0,10,3))])
+        files,_=build_package(ps,ts,2,2)
+        seen={0:set(),1:set()}
+        for path,data in files.items():
+            if not path.endswith(".stgc"): continue
+            header=CHUNK_HEADER.unpack_from(data)
+            lod=header[2]
+            self.assertIn(lod,seen)
+            offset=CHUNK_HEADER.size
+            for _ in range(header[10]):
+                record=struct.unpack_from("<IHHIHHI",data,offset)
+                seen[lod].add(record[0])
+                offset+=20
+        self.assertEqual(seen[0],{0,1})
+        self.assertEqual(seen[1],{0,1})
+
+    def test_organic_fixture_shared_segments_are_exactly_reversed(self):
+        from generate_organic_200_map import build_features
+        from collections import defaultdict
+        segments=defaultdict(list)
+        for item in build_features():
+            ring=item["geometry"]["coordinates"][0][:-1]
+            for a,b in zip(ring,ring[1:]+ring[:1]):
+                first=(round(a[0],6),round(a[1],6))
+                second=(round(b[0],6),round(b[1],6))
+                key=tuple(sorted((first,second)))
+                direction=1 if (first,second)==key else -1
+                segments[key].append(direction)
+        shared=[directions for directions in segments.values() if len(directions)==2]
+        self.assertGreater(len(shared),1500)
+        self.assertTrue(all(sorted(directions)==[-1,1] for directions in shared))
+        self.assertTrue(all(len(directions)<=2 for directions in segments.values()))
 
 if __name__=="__main__": unittest.main()
