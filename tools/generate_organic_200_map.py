@@ -10,7 +10,7 @@ from map_compiler import compile_files
 from stgmap02_compiler import compile_package
 
 # One dominant continent and one smaller island/continent. Counts sum to 200.
-LANDMASSES=((23.0,25.0,22.0,20.5,150),(53.0,27.0,10.5,9.5,50))
+LANDMASSES=((22.0,25.0,19.5,20.5,150),(57.0,27.0,8.5,9.5,50))
 SEED=20261223
 POWER=2.5
 COAST_SAMPLES=256

@@ -690,3 +690,6 @@ Next map work: validate this rendering path on the handset; then migrate picking
 
 
 - Geometry generator correction: shared-edge subdivision is now calculated entirely in canonical endpoint order, then reversed for the neighbouring polygon. This guarantees bit-identical shared border points regardless of ring winding.
+
+
+- Geometry test correction: separated the small landmass farther east after the compiler detected overlap between the two continent footprints. The two landmass coast envelopes are now disjoint by design.
