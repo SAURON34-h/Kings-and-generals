@@ -18,7 +18,8 @@ class SpatialAdjacencyRegressionTests(unittest.TestCase):
             length = rng.uniform(0.25, 4.0)
             ux, uy = math.cos(angle), math.sin(angle)
             nx, ny = -uy, ux
-            ox, oy = rng.uniform(-80, 80), rng.uniform(-80, 80)
+            ox = (pid % 25) * 20.0 + rng.uniform(-1.0, 1.0)
+            oy = (pid // 25) * 20.0 + rng.uniform(-1.0, 1.0)
             # A common slanted border, with independent sub-tolerance endpoint
             # perturbation on the second province as occurs after coordinate
             # snapping and float32 storage.
