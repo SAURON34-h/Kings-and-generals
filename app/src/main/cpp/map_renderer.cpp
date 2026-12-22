@@ -1,4 +1,5 @@
 #include "map_renderer.hpp"
+#include "strategos/map/map_camera.hpp"
 
 #include <algorithm>
 #include <cstddef>
@@ -32,7 +33,7 @@ void main() {
     float correctionX = min(1.0, uViewportAspect / uMapAspect);
     float correctionY = min(1.0, uMapAspect / uViewportAspect);
     clipPosition *= vec2(correctionX, correctionY);
-    clipPosition.y = -clipPosition.y;
+    // GeoJSON latitude increases northward; OpenGL clip-space Y increases upward.
     clipPosition = clipPosition * uCameraZoom + uCameraPan;
     clipPosition.y += aElevation * uElevationScale;
 
@@ -238,9 +239,9 @@ void NativeMapRenderer::SetCamera(
     const float zoom,
     const float pan_x,
     const float pan_y) noexcept {
-    camera_zoom_ = std::clamp(zoom, 1.0F, 8.0F);
-    camera_pan_x_ = std::clamp(pan_x, -2.0F, 2.0F);
-    camera_pan_y_ = std::clamp(pan_y, -2.0F, 2.0F);
+    camera_zoom_ = std::clamp(zoom, 1.0F, strategos::map::kMaximumCameraZoom);
+    camera_pan_x_ = std::clamp(pan_x, -1.0F, 1.0F);
+    camera_pan_y_ = std::clamp(pan_y, -1.0F, 1.0F);
 }
 
 void NativeMapRenderer::Draw() noexcept {
@@ -256,7 +257,11 @@ void NativeMapRenderer::Draw() noexcept {
     glUniform1f(map_aspect_location_, map_size_x_ / map_size_y_);
     glUniform1f(elevation_scale_location_, 0.006F);
     glUniform1f(camera_zoom_location_, camera_zoom_);
-    glUniform2f(camera_pan_location_, camera_pan_x_, camera_pan_y_);
+    const auto pan_limits = strategos::map::ComputeCameraPanLimits(
+        map_size_x_ / map_size_y_, viewport_aspect_, camera_zoom_);
+    glUniform2f(camera_pan_location_,
+        strategos::map::CameraPanFractionToClip(camera_pan_x_, pan_limits.x),
+        strategos::map::CameraPanFractionToClip(camera_pan_y_, pan_limits.y));
 
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
