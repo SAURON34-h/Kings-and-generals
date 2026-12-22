@@ -10,19 +10,22 @@ The Android module currently targets:
 - Target Android API: 35
 - ABIs: armeabi-v7a and arm64-v8a
 - Native language: C++20
+- Rendering: OpenGL ES 3.0
+
+The renderer requires an Android device with OpenGL ES 3.0 support.
 
 ## Native core tests
 
-The map core can be tested on a desktop host with CMake 3.22.1 or newer:
+The C++ core tests can be built without Android Studio or the Android NDK:
 
 ```sh
-cmake -S engine -B build/native -DSTRATEGOS_BUILD_TESTS=ON
-cmake --build build/native --config Release
+cmake -S engine -B build/native -DSTRATEGOS_BUILD_TESTS=ON -DCMAKE_BUILD_TYPE=Release
+cmake --build build/native --parallel 2
 ctest --test-dir build/native --output-on-failure
 ```
 
-The native tests do not require Android SDK or NDK.
+The GitHub Actions workflow runs the native tests on foundation, map and renderer branches and on pull requests targeting main.
 
 ## Build status
 
-The source files in this release have not yet been built in Android Studio or tested on physical Android hardware. Run the host tests and Android build before treating the release as verified.
+Native core tests run on GitHub Actions. The Android APK has not yet been built or tested on a physical device. Performance has not yet been measured on representative Android hardware.
