@@ -2,8 +2,8 @@
 
 **Status date:** 22 December 2026  
 **Repository:** [SAURON34-h/Kings-and-generals](https://github.com/SAURON34-h/Kings-and-generals)  
-**Current branch:** `feature/android-stgmap02-runtime-foundation` (PR #25 open against `main`).
-**Current checkpoint:** Android renders the 200-province, two-landmass organic STGMAP02 fixture; STGMAP02 is the sole runtime map source for drawing, picking and selection. The map is now architected as three independently stored layers composed at runtime: Province, Topology/Geography, and Political. Development order is Province first, Geography second, Political third. The latest active branch commit `986bedc565c9f33685dd30ea196b2e4d59b4141b` passed native CI run `51145408001` and Android debug run `51145408002`; the Android workflow produced the debug APK artifact. Small province-border slivers still require physical-handset confirmation. Phase A remaining work is reorganized below by layer and shared integration; real-world geography is deferred.
+**Current branch:** `main` (PR #25 merged).
+**Current checkpoint:** PR #25 was merged to `main` as `fdab40f0d320efc1a272ab8151c38332ceafd34d`. Android uses STGMAP02 as the sole runtime map source for rendering, picking and selection, with a 200-province organic two-landmass synthetic fixture. The user confirmed the visible black province-border artifacts and pinch-zoom focus bug are fixed. The three independently stored map layers remain Province first, Geography second, Political third. Real-world geography is deferred; physical 2 GB handset profiling and broader geometry validation remain open.
 
 This roadmap describes the intended path from the current foundation to a polished, release-ready Android grand-strategy game engine and a playable game built on it. It is a dependency-aware plan, not a promise of dates. A phase is not complete just because code exists: its acceptance criteria and tests must pass.
 
@@ -99,7 +99,7 @@ All three layers are rendered together at runtime, but their source data, compil
 - [x] Implement asynchronous chunk loading, bounded CPU/GPU caches and GL-thread uploads.
 - [~] Expose CPU cache entry, resident/budget/peak-byte, hit, miss and eviction statistics. Full queue, load, mesh, upload and GPU telemetry remains open.
 - [~] Add deterministic mutation/truncation tests; continuous property-based/libFuzzer coverage remains open.
-- [x] Keep STGMAP01 reader/compiler compatibility for legacy fixtures; STGMAP01 is not an Android runtime dependency.
+- [x] Keep STGMAP01 reader/compiler compatibility for host-side legacy fixtures only; the reader and legacy mesh builder are excluded from Android builds, and no STGMAP01 JNI loading path remains.
 - [x] Establish a 200-province organic synthetic fixture across two landmasses for current visual and integration testing.
 - [!] Validate the latest border precision/triangulation changes on the physical handset; CI is not a substitute for visual inspection.
 - [ ] Add independent layer descriptors, schema/version compatibility rules and cross-layer reference validation.
@@ -813,3 +813,12 @@ A completed checkbox means the described acceptance criterion is implemented and
 
 - [x] Preserve the map-space point beneath the pinch centroid while zooming, using native camera pan limits and clamping only when the map boundary is reached.
 - [ ] Confirm edge-focused zoom and rapid pinch behaviour on the physical Android 9 / 2 GB target device.
+
+
+## STGMAP01 runtime cleanup — 22 December 2026
+
+- Removed the obsolete STGMAP01 JNI creation, drawing and hit-test entry points from the Android bridge. Kotlin no longer declares those unused native methods.
+- Android CMake no longer compiles the STGMAP01 binary reader or legacy whole-map mesh builder. The active Android core builds the STGMAP02 path.
+- Retained the STGMAP01 reader/compiler and their host-side regression tests as an explicit compatibility path. They are not packaged or used by Android runtime code.
+- Updated the README and STGMAP02 pipeline documentation to reflect the current architecture; older STGMAP01 pipeline documents are explicitly labelled legacy.
+- This cleanup does not remove generic province data structures or shared render-mesh types used by current native code.

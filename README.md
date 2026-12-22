@@ -54,14 +54,12 @@ GitHub Actions runs the native core test suite on foundation, map and renderer b
 
 ## Current implementation
 
-- **v0.1.0 foundation:** native Android shell, JNI integration and province adjacency graph.
-- **v0.2.0 map data:** terrain definitions, province polygon rings, binary map loading, ownership updates and ownership border extraction.
-- **v0.3.0 renderer foundation:** concave polygon triangulation, native OpenGL ES 3.0 rendering, terrain colour/elevation shading and province outlines.
-- **STGMAP02 manifest and topology readers:** v0.5.0 manifest reader and v0.6.0 STGTOP02 topology reader are merged to `main`; chunk payload reader and runtime streaming remain pending.
-- **v0.7.0 map correctness:** zoom/aspect-aware panning, north-up geographic orientation, pre-allocation STGMAP01 payload validation and visible load errors are merged.
-- **v0.8.0 low-memory map pipeline (merged):** move-owned map loading, capacity-based memory accounting, indexed province boundary buffers and a reproducible native graph benchmark.
-- **v0.8.1 map display correction (merged):** fixed inverted map/viewport aspect correction, aligned camera pan limits with the renderer, corrected touch-drag scaling and added portrait/wide aspect regression tests. Native and Android CI passed.
+- Native Android application: Kotlin shell, C++20 core, JNI and OpenGL ES 3.0 renderer.
+- **STGMAP02 is the only Android runtime map format.** The app loads its manifest and streams chunk geometry through bounded CPU/GPU caches.
+- The active development fixture is a deterministic 200-province organic map across two landmasses. It is synthetic test geography, not a production world map.
+- Province picking, selection outlines, asynchronous chunk reads and pinch-zoom focus anchoring use the STGMAP02 runtime.
+- LOD0 and LOD1 currently represent different spatial chunk sizes, not genuine geometric simplification.
+- The three-layer architecture is planned as independently stored Province, Topology/Geography and Political layers. Province must pass its exit gate before Geography begins.
+- **STGMAP01 compatibility:** its reader, compiler and regression fixtures remain available to host-side native builds only. The STGMAP01 reader and legacy mesh builder are excluded from Android builds; there is no STGMAP01 JNI loading path.
 
-The renderer displays the bundled STGMAP01 demonstration map with north-up latitude mapping, aspect-preserving viewport fitting, zoom-scaled pan limits and visible map-load errors. Polygon holes remain unsupported and are rejected by both supported compilers; hole subtraction, scenario file selection, map authoring tools, province hit testing, political border styling and full production map assets remain future work.
-
-Native core tests and the Android debug build run in CI. The graph benchmark is a repeatable desktop CI workload, not evidence of 7,000-province performance on a 2 GB Android handset; physical-device profiling remains required.
+Native CI and Android debug CI verify builds and automated tests. They do not replace profiling on the target Android 9 / 2 GB handset. No measured device memory or frame-time guarantee is claimed.

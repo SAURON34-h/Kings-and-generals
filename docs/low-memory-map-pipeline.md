@@ -1,3 +1,5 @@
+> **Legacy compatibility note:** The MapBinaryReader/STGMAP01 loading path described below is not used by Android. Its reader and mesh-builder sources are retained for host-side compatibility tests and excluded from Android builds. Android uses the bounded STGMAP02 chunk pipeline documented in [stgmap02-compiler.md](stgmap02-compiler.md).
+
 # Low-memory map pipeline
 
 ## Ownership transfer

@@ -3,7 +3,6 @@ package com.strategosmaximum.app
 internal object NativeBridge {
     init { System.loadLibrary("strategos_engine") }
     external fun engineVersion(): String
-    external fun nativeCreate(mapData: ByteArray): Long
     external fun nativeCreateStgMap02Index(manifestData: ByteArray): Long
     external fun nativeCreateStgMap02Renderer(indexHandle: Long): Long
     external fun nativeSelectVisibleChunks(
@@ -25,7 +24,6 @@ internal object NativeBridge {
         visibleChunkIndices: IntArray
     ): Int
     external fun nativeSetSelectedProvince(handle: Long, provinceId: Int)
-    external fun nativeDraw(handle: Long)
     external fun nativeDrawStgMap02(rendererHandle: Long, indexHandle: Long, visibleChunkIndices: IntArray): Boolean
     external fun nativeDestroy(handle: Long)
 }
