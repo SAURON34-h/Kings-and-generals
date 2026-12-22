@@ -262,7 +262,7 @@ def load_provinces(path: Path, precision: int) -> list[Province]:
     reject_overlapping_interiors(
         ((province.province_id, ring)
          for province in provinces for ring in province.rings),
-        scale=precision_scale, error_type=MapCompileError)
+        scale=scale, error_type=MapCompileError)
     return provinces
 
 
