@@ -149,6 +149,11 @@ private class NativeMapSurfaceRenderer(
     private val onMapError: (String) -> Unit
 ) : GLSurfaceView.Renderer {
     private var nativeHandle = 0L
+    // Preserve the requested camera independently of the EGL context. Android may
+    // recreate the surface while this Renderer instance and Activity remain alive.
+    @Volatile private var desiredZoom = 1.0F
+    @Volatile private var desiredPanX = 0.0F
+    @Volatile private var desiredPanY = 0.0F
     private var panLimitZoom = -1.0F
     @Volatile var panLimitX: Float = 0.0F
         private set
@@ -164,19 +169,28 @@ private class NativeMapSurfaceRenderer(
         panLimitZoom = -1.0F
         if (nativeHandle == 0L) {
             onMapError("Map could not be loaded. The map data may be invalid or unsupported.")
+        } else {
+            // A new EGL context creates a fresh native camera. Restore the last
+            // requested view before the first frame is drawn.
+            NativeBridge.nativeSetCamera(nativeHandle, desiredZoom, desiredPanX, desiredPanY)
+            panLimitZoom = -1.0F
+            refreshPanLimits(desiredZoom)
         }
     }
     override fun onSurfaceChanged(gl: GL10?, width: Int, height: Int) {
         if (nativeHandle != 0L) {
             NativeBridge.nativeResize(nativeHandle, width, height)
             panLimitZoom = -1.0F
-            refreshPanLimits(1.0F)
+            refreshPanLimits(desiredZoom)
         }
     }
     override fun onDrawFrame(gl: GL10?) {
         if (nativeHandle != 0L) NativeBridge.nativeDraw(nativeHandle)
     }
     fun applyCamera(zoom: Float, panX: Float, panY: Float) {
+        desiredZoom = zoom
+        desiredPanX = panX
+        desiredPanY = panY
         if (nativeHandle != 0L) {
             NativeBridge.nativeSetCamera(nativeHandle, zoom, panX, panY)
             refreshPanLimits(zoom)
