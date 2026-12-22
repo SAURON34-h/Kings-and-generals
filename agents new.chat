@@ -1,11 +1,11 @@
 # Strategos Maximum — New Chat Handoff
 
-**Read this file before changing code.** Inspect active PR #25 branch HEAD and CI first; compare with main separately and do not treat PR work as merged.
+**Read this file before changing code.** Current baseline is `main`; PR #25 has been merged. Inspect the latest main HEAD and CI before editing.
 
 ## Project identity and constraints
 
 - Repository: https://github.com/SAURON34-h/Kings-and-generals
-- Active implementation branch: `feature/android-stgmap02-runtime-foundation` (PR #25 open against `main`)
+- Active branch: `main`. PR #25 merged as `fdab40f0d320efc1a272ab8151c38332ceafd34d`.
 - Engine: **Strategos Maximum**
 - Native Android: Kotlin shell, C++20 core, JNI, OpenGL ES 3.0.
 - Design target: deep, modular grand strategy; 2 GB RAM is the minimum design target, not yet a verified performance claim.
@@ -26,7 +26,7 @@ Read `docs/era-map-identity.md`.
 - Save files must identify the exact era-map ID and revision.
 - Load only the active era map; do not preload every era. Retain bounded transition metadata and bounded active-map CPU/GPU caches.
 
-## Current implementation — active PR #25 state
+## Current implementation — main after PR #25 merge
 
 ### Android renderer and runtime
 - Kotlin Android shell with JNI into a C++20 core and OpenGL ES 3.0 renderer.
@@ -35,8 +35,8 @@ Read `docs/era-map-identity.md`.
 - Chunks load on one Android worker with a bounded queue and an 8 MiB per-read limit; decoded CPU chunks use a 32 MiB lease-aware LRU, GPU geometry uses a 24 MiB LRU, and uploads are incremental on the GL thread.
 - CPU chunk-cache diagnostics are exposed through a JNI/Kotlin snapshot: entries, resident/budget/peak bytes, hits, misses and evictions. This does not yet include queue/load/mesh/GL timing, GPU-cache telemetry or process RSS.
 - Visible-chunk taps retry while decoding. Selected province ID is saved/restored across Activity recreation; the user confirmed province rendering became visible after the three OpenGL vertex attributes were enabled.
-- User confirmed the large black rectangles are gone and most organic geometry renders. Small irregular dark slivers at some adjoining borders have been reported; canonical clipping precision and fragment triangulation hardening are the current unverified fix candidate. Do not claim all seams fixed until the user re-tests.
-- No measured 2 GB handset memory/frame-time result exists. CI is not a substitute for device profiling.
+- User confirmed the visible black province-border artifacts are fully fixed. Broader complex-fixture/coastline seam validation remains open.
+- The pinch-zoom focus bug was fixed in commit `ad5161912f2239c293db306328f88abeb953d847`; the user confirmed it is gone. No measured 2 GB handset memory/frame-time result exists. CI is not a substitute for device profiling.
 
 ### STGMAP02 compiler and geometry
 - tools/generate_organic_200_map.py produces the active 200-province two-landmass fixture. Shared borders are curved deterministically and oppositely oriented between neighbours.
@@ -511,3 +511,12 @@ Branch: `feature/android-stgmap02-runtime-foundation`.
 - The renderer computes the world point beneath the focus using native old/new camera pan limits, then derives the pan required to keep that point stationary. At map boundaries, pan is clamped to the valid map extent.
 - The calculation runs on the GL thread and uses the same native pan-limit function as rendering/chunk selection; the resulting camera state is synchronized back to Activity state for subsequent drags and saved-state restoration.
 - Validate edge-focused zoom and rapid pinch sequences on the Android 9 / 2 GB handset; CI verifies build and automated regressions but cannot replace touch testing.
+
+
+## STGMAP01 cleanup checkpoint — 22 December 2026
+
+- Removed the obsolete STGMAP01 JNI creation, drawing and hit-test methods. The Kotlin bridge exposes only active STGMAP02 runtime entry points.
+- Android CMake excludes `map_binary_reader.cpp` and `map_mesh_builder.cpp`; these remain available in host-side native builds for legacy compatibility tests.
+- Keep the old compiler/reader and old-format tests only as a deliberate host-side compatibility path. Do not reintroduce STGMAP01 into Android runtime loading.
+- README and current STGMAP02 pipeline docs were corrected. The older STGMAP01 pipeline and low-memory docs are marked as legacy references.
+- Cleanup branch: `chore/stgmap01-runtime-cleanup`; run native and Android CI before merging.

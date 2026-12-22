@@ -1,16 +1,23 @@
 add_library(strategos_core STATIC
     src/map/province_map.cpp
     src/map/map_dataset.cpp
-    src/map/map_binary_reader.cpp
     src/map/stgmap02_manifest_reader.cpp
     src/map/stgmap02_chunk_reader.cpp
     src/map/stgmap02_chunk_cache.cpp
     src/map/stgtop02_topology_reader.cpp
     src/map/ownership_borders.cpp
-    src/map/map_mesh_builder.cpp
     src/map/province_hit_tester.cpp
     src/map/stgmap02_chunk_selector.cpp
 )
+
+# STGMAP01 is retained only for host-side legacy fixture compatibility and tests.
+# The Android runtime builds only the active STGMAP02 path.
+if(NOT ANDROID)
+    target_sources(strategos_core PRIVATE
+        src/map/map_binary_reader.cpp
+        src/map/map_mesh_builder.cpp
+    )
+endif()
 
 target_include_directories(strategos_core
     PUBLIC

@@ -1,3 +1,5 @@
+> **Legacy documentation:** This page records the original STGMAP01 authoring/compiler pipeline. It is not the active Android runtime pipeline. Android now uses STGMAP02; see [STGMAP02 compiler and runtime pipeline](stgmap02-compiler.md). The old STGMAP01 reader/compiler remain host-side compatibility tools only.
+
 # Strategos Maximum Map Generation Pipeline
 
 ## Research findings
