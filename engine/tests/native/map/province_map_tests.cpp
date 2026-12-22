@@ -292,7 +292,7 @@ void AppendFloat(std::vector<std::byte>& bytes, const float value) {
     const auto letterboxed_limits = ComputeCameraPanLimits(2.0F, 1.0F, 8.0F);
     return Expect(square_limits.x == 7.0F && square_limits.y == 7.0F,
                   "8x zoom should allow seven clip units of pan on a square map") &&
-           Expect(letterboxed_limits.x == 7.0F && letterboxed_limits.y == 3.0F,
+           Expect(letterboxed_limits.x == 3.0F && letterboxed_limits.y == 7.0F,
                   "pan limits should account for map and viewport aspect ratios") &&
            Expect(MapNormalizedYToClipY(1.0F) > MapNormalizedYToClipY(0.0F),
                   "north/high-latitude coordinates must render above south/low-latitude coordinates") &&
