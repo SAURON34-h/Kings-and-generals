@@ -78,7 +78,8 @@ Research note and references are in docs/map-generation-pipeline.md.
 
 - Android asset-loading + 180-province synthetic region commit: 2036b5a9d461196645e98e815bf40f471f7e8ac1.
 - That commit removes BuildDemoMesh, loads the bundled 16,292-byte STGMAP01 asset from Kotlin AssetManager, and passes its bytes to the C++ MapBinaryReader over JNI.
-- Native CI run 51014803903 was queued when this handoff update began. The next commit adds an explicit CTest that reads the exact bundled Android asset, in addition to the Python-generated fixture. Check both workflows before calling this milestone green.
+- Native CI run 51014803903 was still in progress when the exact bundled-asset CTest was added. Commit 6f39c123a748149f35f8623ab7e4972a389a1c19 adds a test that reads the actual Android asset, in addition to the Python-generated fixture.
+- Android CI previously ran only for renderer branches, pull requests, or manual dispatch. This commit enables push builds on main so JNI and asset-packaging changes are checked automatically.
 
 - Map compiler implementation commit: 412bf848d97f4a8aa7d7576f2e6e9a6e09255594
 - Test import-path fix commit: f0d1d9922aeb276b26b96775a673d52bd0078aa3
@@ -93,7 +94,7 @@ Research note and references are in docs/map-generation-pipeline.md.
 
 ## Exact next task
 
-1. Check native CI run 51014803903 and the new bundled-asset integration test; fix any failures and update this handoff in the same fix commit. Confirm the Android debug workflow also builds the new JNI signature and asset packaging.
+1. Check native CI runs 51014803903 and 51014886338, including the bundled-asset integration test. Check the new Android build triggered by this commit. Fix any failures and update this handoff in the same fix commit.
 2. Implement STGMAP02 spatial chunks and multiple LOD levels, with explicit resident-memory and GPU cache budgets.
 3. Add spatial indexing and province hit testing/selection, then political borders and remaining map layers.
 4. Replace the synthetic region with properly licensed, topology-clean real-world geography once the scalable format is ready.
