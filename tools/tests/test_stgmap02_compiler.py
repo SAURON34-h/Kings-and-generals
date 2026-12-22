@@ -1,4 +1,5 @@
 import json
+import math
 import struct
 import tempfile
 import unittest
@@ -9,7 +10,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from stgmap02_compiler import (
     MANIFEST_HEADER, CHUNK_DIR_REC, CHUNK_HEADER, EDGE_REC, TOPO_HEADER,
-    CompileError, adjacency, build_package, compile_package, load_source,
+    CompileError, _validate_ring, adjacency, build_package, compile_package, load_source,
 )
 
 def sq(x0,y0,x1,y1):
@@ -48,6 +49,28 @@ class STGMAP02CompilerTests(unittest.TestCase):
     def test_rejects_self_intersection(self):
         ring=[[0,0],[2,2],[0,2],[2,0],[0,0]]
         with self.assertRaisesRegex(CompileError,"self-intersects"):
+            self.source([feature(0,ring)])
+
+    def test_4000_vertex_ring_validation(self):
+        ring = [
+            (math.cos(2 * math.pi * i / 4000),
+             math.sin(2 * math.pi * i / 4000))
+            for i in range(4000)
+        ]
+        _validate_ring(ring, 999, 1_000_000)
+
+    def test_slanted_shared_border_tolerates_rounding(self):
+        ps,ts=self.source([
+            feature(0,[[0,0],[10,10],[0,10],[0,0]]),
+            feature(1,[[10,9.999999],[10,0],[0,0],[10,9.999999]]),
+        ])
+        edges=adjacency(ps,6)
+        self.assertEqual({(edge[0],edge[1]) for edge in edges},{(0,1),(1,0)})
+
+    def test_rejects_vertices_collapsed_by_float32_storage(self):
+        ring=[[100,100],[100.000001,100],[101,100],
+              [101,101],[100,101],[100,100]]
+        with self.assertRaisesRegex(CompileError,"float32 conversion"):
             self.source([feature(0,ring)])
 
     def test_rejects_positive_area_province_overlap(self):

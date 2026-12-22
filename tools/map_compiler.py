@@ -139,16 +139,29 @@ def _validate_simple_ring(snapped: list[tuple[int, int]], feature_number: int) -
         raise MapCompileError(
             f"feature {feature_number}: ring contains a repeated vertex")
     count = len(snapped)
-    for first in range(count):
-        a, b = snapped[first], snapped[(first + 1) % count]
-        for second in range(first + 1, count):
-            # Consecutive edges share their expected endpoint; first/last do too.
-            if second == first + 1 or (first == 0 and second == count - 1):
+    # Sweep segment bounding boxes in X before exact intersection tests. This
+    # avoids the previous all-pairs scan on detailed but spatially sparse rings.
+    edges = []
+    for index, first in enumerate(snapped):
+        second = snapped[(index + 1) % count]
+        edges.append((min(first[0], second[0]), max(first[0], second[0]),
+                      min(first[1], second[1]), max(first[1], second[1]),
+                      index, first, second))
+    edges.sort(key=lambda edge: (edge[0], edge[2], edge[4]))
+    active = []
+    for min_x, max_x, min_y, max_y, index, first, second in edges:
+        active = [edge for edge in active if edge[1] >= min_x]
+        for other in active:
+            other_min_y, other_max_y, other_index = other[2], other[3], other[4]
+            if other_max_y < min_y or max_y < other_min_y:
                 continue
-            c, d = snapped[second], snapped[(second + 1) % count]
-            if _segments_intersect(a, b, c, d):
+            if (abs(index - other_index) == 1 or
+                    {index, other_index} == {0, count - 1}):
+                continue
+            if _segments_intersect(first, second, other[5], other[6]):
                 raise MapCompileError(
                     f"feature {feature_number}: polygon ring self-intersects")
+        active.append((min_x, max_x, min_y, max_y, index, first, second))
 
 
 def _parse_ring(raw: Any, feature_number: int, precision_scale: int):
@@ -169,6 +182,17 @@ def _parse_ring(raw: Any, feature_number: int, precision_scale: int):
     if len(set(snapped_points)) < 3:
         raise MapCompileError(f"feature {feature_number}: ring collapses at selected precision")
     _validate_simple_ring(snapped_points, feature_number)
+    # The binary format stores IEEE-754 float32 coordinates. Reject distinct
+    # source points that collapse to the same runtime vertex after conversion.
+    float32_points = tuple(
+        (struct.unpack("<f", struct.pack("<f", x))[0],
+         struct.unpack("<f", struct.pack("<f", y))[0])
+        for x, y in points
+    )
+    if len(set(float32_points)) != len(float32_points):
+        raise MapCompileError(
+            f"feature {feature_number}: repeated vertex after float32 conversion")
+    points = list(float32_points)
     area_twice = sum(
         points[i][0] * points[(i + 1) % len(points)][1] -
         points[(i + 1) % len(points)][0] * points[i][1]
@@ -243,31 +267,36 @@ def load_provinces(path: Path, precision: int) -> list[Province]:
 
 
 def derive_adjacency(provinces: list[Province], precision: int) -> list[list[int]]:
-    """Find neighbours for any positive-length collinear shared-border overlap.
+    """Find neighbours from collinear border overlaps with a tiny snap tolerance.
 
-    Each snapped segment is grouped by its canonical integer supporting line.
-    A sweep over its one-dimensional intervals finds partial as well as exact
-    overlaps in O(E log E), without an all-pairs polygon-edge comparison.
-    Point contacts do not create adjacency.
+    Integer-snapped endpoints can land a few units apart after independent
+    rounding of slanted shared borders. Quantized unit directions and normal
+    offsets group those nearly coincident supporting lines; the interval sweep
+    still requires a positive shared length greater than the tolerance.
     """
-    from math import gcd
+    from math import hypot
 
     scale = 10 ** precision
-    line_events: dict[tuple[int, int, int], dict[int, tuple[list[int], list[int]]]] = {}
+    direction_scale = 5_000_000
+    line_tolerance = 32.0  # snapped coordinate units (16e-6 at precision 6)
+    line_events: dict[tuple[int, int, int], dict[float, tuple[list[int], list[int]]]] = {}
     for province in provinces:
         for ring in province.rings:
             snapped = [(round(x * scale), round(y * scale)) for x, y in ring]
             for index, first in enumerate(snapped):
                 second = snapped[(index + 1) % len(snapped)]
                 dx, dy = second[0] - first[0], second[1] - first[1]
-                if dx == 0 and dy == 0:
+                length = hypot(dx, dy)
+                if length == 0.0:
                     continue
-                divisor = gcd(abs(dx), abs(dy))
-                ux, uy = dx // divisor, dy // divisor
-                if ux < 0 or (ux == 0 and uy < 0):
+                ux, uy = dx / length, dy / length
+                if ux < 0.0 or (abs(ux) < 1.0e-15 and uy < 0.0):
                     ux, uy = -ux, -uy
-                line_key = (ux, uy, ux * first[1] - uy * first[0])
-                t0, t1 = ux * first[0] + uy * first[1], ux * second[0] + uy * second[1]
+                qx, qy = round(ux * direction_scale), round(uy * direction_scale)
+                offset = (-qy * first[0] + qx * first[1]) / direction_scale
+                line_key = (qx, qy, round(offset / line_tolerance))
+                t0 = (qx * first[0] + qy * first[1]) / direction_scale
+                t1 = (qx * second[0] + qy * second[1]) / direction_scale
                 low, high = sorted((t0, t1))
                 events = line_events.setdefault(line_key, {})
                 if low not in events:
@@ -291,7 +320,7 @@ def derive_adjacency(provinces: list[Province], precision: int) -> list[list[int
                     active.pop(owner, None)
             for owner in starts:
                 active[owner] = active.get(owner, 0) + 1
-            if positions[position_index + 1] <= position or len(active) < 2:
+            if positions[position_index + 1] - position <= line_tolerance or len(active) < 2:
                 continue
             owners = sorted(active)
             if len(owners) > 2:
@@ -309,7 +338,6 @@ def derive_adjacency(provinces: list[Province], precision: int) -> list[list[int
                 f"province {province_id} exceeds the STGMAP01 neighbour-count limit")
         result.append(ordered)
     return result
-
 
 def compile_map(provinces: list[Province], terrains: list[dict[str, int]],
                 precision: int = 6) -> bytes:

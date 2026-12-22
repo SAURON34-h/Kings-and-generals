@@ -1,4 +1,5 @@
 import json
+import math
 import struct
 import tempfile
 import unittest
@@ -7,7 +8,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from map_compiler import HEADER, PROVINCE, MapCompileError, Province, compile_map, load_provinces
+from map_compiler import HEADER, PROVINCE, MapCompileError, Province, _validate_simple_ring, compile_map, load_provinces
 
 
 def feature(province_id, coordinates, terrain=1, owner=0, geometry_type="Polygon"):
@@ -87,6 +88,31 @@ class MapCompilerTests(unittest.TestCase):
         ring = [[0, 0], [1, 0], [1, 1], [0, 1], [1, 0], [0, 0]]
         source = self.write_geojson([feature(0, ring)])
         with self.assertRaisesRegex(MapCompileError, "repeated vertex"):
+            load_provinces(source, 6)
+
+    def test_4000_vertex_ring_validation(self):
+        ring = [
+            (round(1_000_000 * math.cos(2 * math.pi * i / 4000)),
+             round(1_000_000 * math.sin(2 * math.pi * i / 4000)))
+            for i in range(4000)
+        ]
+        _validate_simple_ring(ring, 999)
+
+    def test_slanted_shared_border_tolerates_rounding(self):
+        provinces = [
+            Province(0, 0, 1, 0, (((0, 0), (10, 10), (0, 10)),)),
+            Province(1, 0, 1, 0, (((10, 9.999999), (10, 0), (0, 0)),)),
+        ]
+        data = compile_map(provinces, self.terrains)
+        first = PROVINCE.unpack_from(data, HEADER.size)
+        second = PROVINCE.unpack_from(data, HEADER.size + PROVINCE.size)
+        self.assertEqual((first[3], second[3]), (1, 1))
+
+    def test_rejects_vertices_collapsed_by_float32_storage(self):
+        ring = [[100, 100], [100.000001, 100], [101, 100],
+                [101, 101], [100, 101], [100, 100]]
+        source = self.write_geojson([feature(0, ring)])
+        with self.assertRaisesRegex(MapCompileError, "float32 conversion"):
             load_provinces(source, 6)
 
     def test_rejects_self_intersecting_ring(self):

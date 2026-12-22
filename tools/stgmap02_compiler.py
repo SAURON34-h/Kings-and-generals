@@ -60,12 +60,23 @@ def _validate_ring(points, province_id, scale):
     if len(set(snapped))!=len(snapped):
         raise CompileError(f"province {province_id}: ring contains a repeated vertex")
     n=len(snapped)
-    for i in range(n):
-        a,b=snapped[i],snapped[(i+1)%n]
-        for j in range(i+1,n):
-            if j==i+1 or (i==0 and j==n-1): continue
-            if _intersects(a,b,snapped[j],snapped[(j+1)%n]):
+    # X-sweep broad phase: only test edge pairs with overlapping bounding boxes.
+    edges=[]
+    for i,a in enumerate(snapped):
+        b=snapped[(i+1)%n]
+        edges.append((min(a[0],b[0]),max(a[0],b[0]),
+                      min(a[1],b[1]),max(a[1],b[1]),i,a,b))
+    edges.sort(key=lambda edge:(edge[0],edge[2],edge[4]))
+    active=[]
+    for min_x,max_x,min_y,max_y,i,a,b in edges:
+        active=[edge for edge in active if edge[1]>=min_x]
+        for other in active:
+            if other[3]<min_y or max_y<other[2]: continue
+            j=other[4]
+            if abs(i-j)==1 or {i,j}=={0,n-1}: continue
+            if _intersects(a,b,other[5],other[6]):
                 raise CompileError(f"province {province_id}: polygon ring self-intersects")
+        active.append((min_x,max_x,min_y,max_y,i,a,b))
 
 def load_source(geojson: Path, terrain_json: Path, precision: int):
     try:
@@ -122,6 +133,12 @@ def load_source(geojson: Path, terrain_json: Path, precision: int):
                 pts.append((round(float(x)*scale)/scale,round(float(y)*scale)/scale))
             if len(pts)>1 and pts[0]==pts[-1]: pts.pop()
             if len(pts)<3 or len(set(pts))<3: raise CompileError(f"province {pid}: degenerate ring")
+            # STGCHK02 stores float32 vertices; catch distinct source points
+            # that collapse to one coordinate in the native loader.
+            pts=[(struct.unpack("<f",struct.pack("<f",x))[0],
+                  struct.unpack("<f",struct.pack("<f",y))[0]) for x,y in pts]
+            if len(set(pts)) != len(pts):
+                raise CompileError(f"province {pid}: repeated vertex after float32 conversion")
             _validate_ring(pts,pid,scale)
             area=sum(pts[i][0]*pts[(i+1)%len(pts)][1]-pts[(i+1)%len(pts)][0]*pts[i][1] for i in range(len(pts)))
             if abs(area)<1e-12: raise CompileError(f"province {pid}: zero-area ring")
@@ -182,9 +199,11 @@ def ring_bounds(r):
     return min(x for x,y in r),min(y for x,y in r),max(x for x,y in r),max(y for x,y in r)
 
 def adjacency(provinces, precision):
-    """Return directed edges for positive-length collinear border overlaps."""
-    from math import gcd
+    """Return neighbours for nearly collinear positive-length shared borders."""
+    from math import hypot
     scale=10**precision
+    direction_scale=5_000_000
+    line_tolerance=32.0
     line_events={}
     for p in provinces:
         for ring in p.rings:
@@ -192,12 +211,15 @@ def adjacency(provinces, precision):
             for i,a in enumerate(q):
                 b=q[(i+1)%len(q)]
                 dx,dy=b[0]-a[0],b[1]-a[1]
-                if dx==0 and dy==0: continue
-                divisor=gcd(abs(dx),abs(dy))
-                ux,uy=dx//divisor,dy//divisor
-                if ux<0 or (ux==0 and uy<0): ux,uy=-ux,-uy
-                key=(ux,uy,ux*a[1]-uy*a[0])
-                t0,t1=ux*a[0]+uy*a[1],ux*b[0]+uy*b[1]
+                length=hypot(dx,dy)
+                if length==0.0: continue
+                ux,uy=dx/length,dy/length
+                if ux<0.0 or (abs(ux)<1.0e-15 and uy<0.0): ux,uy=-ux,-uy
+                qx,qy=round(ux*direction_scale),round(uy*direction_scale)
+                offset=(-qy*a[0]+qx*a[1])/direction_scale
+                key=(qx,qy,round(offset/line_tolerance))
+                t0=(qx*a[0]+qy*a[1])/direction_scale
+                t1=(qx*b[0]+qy*b[1])/direction_scale
                 lo,hi=sorted((t0,t1))
                 events=line_events.setdefault(key,{})
                 events.setdefault(lo,([],[]))[0].append(p.id)
@@ -213,7 +235,7 @@ def adjacency(provinces, precision):
                 if count>0: active[owner]=count
                 else: active.pop(owner,None)
             for owner in starts: active[owner]=active.get(owner,0)+1
-            if positions[i+1]<=pos or len(active)<2: continue
+            if positions[i+1]-pos<=line_tolerance or len(active)<2: continue
             owners=sorted(active)
             if len(owners)>2: raise CompileError("non-manifold overlapping border segment")
             pairs.add((owners[0],owners[1]))
