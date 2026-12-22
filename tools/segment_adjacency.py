@@ -60,8 +60,8 @@ def shared_border_pairs(provinces, precision, error_type, id_attr):
                 if segments[second][0] != owner_a:
                     candidates.add((first, second))
 
-    overlaps = []
     pairs = set()
+    matched = [[] for _ in segments]
     for ia, ib in candidates:
         oa, a, b, ux, uy, la = segments[ia]
         ob, c, d, vx, vy, lb = segments[ib]
@@ -82,17 +82,33 @@ def shared_border_pairs(provinces, precision, error_type, id_attr):
         if hi - lo <= tolerance:
             continue
         pairs.add((min(oa, ob), max(oa, ob)))
-        overlaps.append((lo, hi, oa, ob))
+        matched[ia].append((lo, hi, ob))
+        # Express A's interval along B's own axis as well.
+        tb_a = sorted((a[0]*vx + a[1]*vy, b[0]*vx + b[1]*vy))
+        matched[ib].append((max(tb[0], tb_a[0]), min(tb[1], tb_a[1]), oa))
 
-    # Detect three distinct owners sharing the same positive-length interval.
-    # Events are evaluated in each matching pair's projection; a third owner
-    # must overlap that same interval to be considered non-manifold.
-    for lo, hi, oa, ob in overlaps:
-        owners = {oa, ob}
-        for x0, x1, oc, od in overlaps:
-            if x0 < hi - tolerance and x1 > lo + tolerance:
-                owners.add(oc)
-                owners.add(od)
-        if len(owners) > 2:
-            raise error_type("non-manifold shared border segment")
+    # A segment may be split across multiple neighbours. Sweep partner
+    # intervals along each base segment and reject only where two different
+    # partner owners overlap the same positive-length portion.
+    for intervals in matched:
+        if len(intervals) < 2:
+            continue
+        events = []
+        for lo, hi, owner in intervals:
+            if hi - lo > tolerance:
+                events.append((lo, 1, owner))
+                events.append((hi, -1, owner))
+        events.sort(key=lambda event: (event[0], event[1]))
+        active = {}
+        for position, kind, owner in events:
+            if kind < 0:
+                count = active.get(owner, 0) - 1
+                if count > 0:
+                    active[owner] = count
+                else:
+                    active.pop(owner, None)
+            else:
+                active[owner] = active.get(owner, 0) + 1
+            if len(active) > 1:
+                raise error_type("non-manifold shared border segment")
     return pairs
