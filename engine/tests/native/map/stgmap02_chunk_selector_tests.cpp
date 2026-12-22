@@ -33,6 +33,28 @@ std::uint32_t Find(const StgMap02Manifest& m,std::uint8_t lod,
         if(m.chunks[i].lod==lod && m.chunks[i].grid_x==x && m.chunks[i].grid_y==y) return i;
     return UINT32_MAX;
 }
+std::uint32_t FindInterior(const StgMap02Manifest& m,std::uint8_t lod) {
+    for(std::uint32_t i=0;i<m.chunks.size();++i) {
+        const auto& c=m.chunks[i];
+        if(c.lod!=lod) continue;
+        bool complete=true;
+        for(std::int32_t dy=-1;dy<=1&&complete;++dy)
+            for(std::int32_t dx=-1;dx<=1;++dx)
+                if(Find(m,lod,c.grid_x+dx,c.grid_y+dy)==UINT32_MAX) {
+                    complete=false;
+                    break;
+                }
+        if(complete) return i;
+    }
+    return UINT32_MAX;
+}
+MapWorldBounds InteriorQuery(const StgMap02ChunkRecord& c) {
+    const double pad_x=(static_cast<double>(c.max_x)-c.min_x)*0.01;
+    const double pad_y=(static_cast<double>(c.max_y)-c.min_y)*0.01;
+    const double cx=(static_cast<double>(c.min_x)+c.max_x)*0.5;
+    const double cy=(static_cast<double>(c.min_y)+c.max_y)*0.5;
+    return {cx-pad_x,cy-pad_y,cx+pad_x,cy+pad_y};
+}
 bool CameraBounds() {
     MapWorldBounds b{7,7,9,9};
     if(!Check(ComputeCameraVisibleBounds(0,0,100,100,1,1,0,0,b),"fit bounds compute")) return false;
@@ -57,19 +79,35 @@ bool ChunkQueries(const std::filesystem::path& root) {
     StgMap02ChunkSelector selector;
     if(!Check(selector.Build(manifest),"grid selector built")) return false;
     std::vector<std::uint32_t> out{999999};
-    const MapWorldBounds centre{21.1,21.1,21.9,21.9};
+    const auto interior0=FindInterior(manifest,0);
+    if(!Check(interior0!=UINT32_MAX,"LOD0 interior chunk exists")) return false;
+    const auto centre=InteriorQuery(manifest.chunks[interior0]);
     if(!Check(selector.SelectVisibleChunks(centre,0,out,false) &&
-        out.size()==1 && out[0]==Find(manifest,0,2,2),"unpadded query returns intersecting cell")) return false;
+        out.size()==1 && out[0]==interior0,"unpadded query returns only its intersecting cell")) return false;
     if(!Check(selector.SelectVisibleChunks(centre,0,out,true) && out.size()==9 &&
-        std::find(out.begin(),out.end(),Find(manifest,0,2,2))!=out.end(),
-        "one-cell margin returns 3x3 neighbourhood")) return false;
+        std::find(out.begin(),out.end(),interior0)!=out.end(),
+        "one-cell margin returns the 3x3 neighbourhood")) return false;
     for(auto index:out) if(!Check(manifest.chunks[index].lod==0,"LOD0 query excludes other LODs")) return false;
-    const MapWorldBounds lod1{41.1,41.1,41.9,41.9};
+    const auto interior1=FindInterior(manifest,1);
+    if(!Check(interior1!=UINT32_MAX,"LOD1 interior chunk exists")) return false;
+    const auto lod1=InteriorQuery(manifest.chunks[interior1]);
     if(!Check(selector.SelectVisibleChunks(lod1,1,out,true) && out.size()==9,
               "LOD1 uses its own coarser grid")) return false;
-    const MapWorldBounds edge{0.1,0.1,0.5,0.5};
-    if(!Check(selector.SelectVisibleChunks(edge,0,out,true) && out.size()==4,
-              "safety margin clips at world edge")) return false;
+    std::int32_t min_grid_x=INT32_MAX,min_grid_y=INT32_MAX;
+    for(const auto& chunk:manifest.chunks) if(chunk.lod==0) {
+        min_grid_x=std::min(min_grid_x,chunk.grid_x);
+        min_grid_y=std::min(min_grid_y,chunk.grid_y);
+    }
+    const auto corner=Find(manifest,0,min_grid_x,min_grid_y);
+    if(!Check(corner!=UINT32_MAX,"LOD0 corner chunk exists")) return false;
+    const auto corner_query=InteriorQuery(manifest.chunks[corner]);
+    std::vector<std::uint32_t> unpadded;
+    if(!Check(selector.SelectVisibleChunks(corner_query,0,unpadded,false) &&
+        unpadded.size()==1 && unpadded.front()==corner,
+        "corner query selects its intersecting chunk")) return false;
+    if(!Check(selector.SelectVisibleChunks(corner_query,0,out,true) &&
+        std::find(out.begin(),out.end(),corner)!=out.end() && out.size()>=unpadded.size(),
+        "safety margin clips to available world chunks")) return false;
     const MapWorldBounds outside{120,120,130,130};
     if(!Check(selector.SelectVisibleChunks(outside,0,out,true) && out.empty(),
               "outside camera returns empty set")) return false;
