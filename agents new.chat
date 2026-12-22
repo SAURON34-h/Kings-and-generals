@@ -78,18 +78,18 @@ Research note and references are in docs/map-generation-pipeline.md.
 - CI run 51012872000 on the first compiler commit: C++ configure/build/native tests passed; Python compiler tests initially failed because test discovery did not include tools/ on the import path.
 - The import-path correction is committed in f0d1d9922aeb276b26b96775a673d52bd0078aa3. GitHub Actions run 51012982786 completed successfully for that commit, including native and Python compiler tests.
 - Native C++ integration test commit: e639164624e97ca6c8b751cba37a94aecaa28bf0. It adds a CTest fixture-generation step and a test that loads the generated example binary through MapBinaryReader, checks ownership/adjacency/MultiPolygon data, and builds the render mesh.
-- CI run 51013340187 for that integration commit failed at C++ compilation because the iterator-range vector declaration triggered the vexing parse. Fix commit: d3d5761cb20cdac71f8bb8799505cd1e403d38db. Check the latest Actions run for this fix before considering the integration test green.
+- CI run 51013340187 for the first integration commit failed at C++ compilation because the iterator-range vector declaration triggered the vexing parse. Fix commit: d3d5761cb20cdac71f8bb8799505cd1e403d38db.
+- CI run 51013423045 for the fix commit completed SUCCESS: native C++ configure/build passed; all 3 CTest tests passed (core tests, generated map fixture, C++ MapBinaryReader + mesh-builder integration); all 6 Python compiler unit tests passed.
+- Handoff-only follow-up commit e42246c3eb7a24189a1fc9dd25288c12fe48b029 also completed SUCCESS in CI run 51013454743.
 - Android debug workflow passed on the renderer baseline and recent earlier commits; this map authoring change does not alter Android code. Check latest Actions rather than assuming current success.
 - No physical-device testing or 2 GB RAM profiling has been performed.
 
 ## Exact next task
 
-1. Check current main head and the Actions run triggered by d3d5761cb20cdac71f8bb8799505cd1e403d38db.
-2. If CI fails, inspect the actual logs, fix the defect and update this file after the fix commit.
-3. Replace the Android three-province demo with an asset-loading path using Android asset/file I/O outside the platform-independent core.
-4. Design and implement STGMAP02 spatial chunking and multiple LOD levels before importing a full global map; define explicit resident-memory and GPU cache budgets.
-5. Add spatial indexing and province hit testing/selection, then political borders and remaining map layers.
-6. Update this file immediately after each substantive implementation commit with commit IDs, exact stopping point and actual verification.
+1. Replace the Android three-province demo with an asset-loading path using Android asset/file I/O outside the platform-independent core.
+2. Design and implement STGMAP02 spatial chunking and multiple LOD levels before importing a full global map; define explicit resident-memory and GPU cache budgets.
+3. Add spatial indexing and province hit testing/selection, then political borders and remaining map layers.
+4. Update this file immediately after each substantive implementation commit with commit IDs, exact stopping point and actual verification.
 
 ## Known design constraints and limitations
 
