@@ -391,3 +391,13 @@ Branch: `feature/android-stgmap02-runtime-foundation`.
 - User screenshot showed no province fills/boundaries but touch picking returned province 83.
 - Root cause identified in app/src/main/cpp/map_renderer.cpp: InitializeStgMap02 created a VAO but did not enable vertex attributes 0/1/2. Per-chunk draw later set pointers but never enabled those arrays, leaving all province geometry invisible.
 - Enabled position, elevation and colour arrays in the STGMAP02 VAO initializer. Rebuild and device visual test are pending; do not mark the visual fix verified until the lake and province boundaries are seen on the handset.
+
+
+## Current map stress test — 22 December 2026
+
+- New fixture: exactly 200 provinces across two unequal landmasses (150 on the large landmass, 50 on the smaller one).
+- Replaced straight Voronoi segments with five deterministic subdivisions per shared edge and bounded normal offsets. The same undirected edge key generates identical points for both adjacent provinces, reversed, preserving shared topology.
+- Coastline uses multi-frequency radial perturbation for more natural capes/bays. This is an AoH2-inspired density/shape target, not copied AoH2 data.
+- Automated tests cover count, 150/50 distribution, high vertex density, shared-edge curve identity and retained lake hole.
+- Also preserve selected province ID in Activity saved state to survive portrait/landscape recreation.
+- Await CI before issuing the new stress-test APK. User must inspect geometry and confirm selection survives rotation on device.

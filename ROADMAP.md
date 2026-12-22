@@ -677,3 +677,13 @@ Next map work: validate this rendering path on the handset; then migrate picking
 - Fixed STGMAP02 VAO initialization: enable vertex attributes 0 (position), 1 (elevation), and 2 (terrain colour) before drawing per-chunk VBOs.
 - Root cause: STGMAP02 created a VAO but left all three attributes disabled. The renderer later bound VBO pointers without enabling the arrays, so OpenGL used generic constant attribute values and province triangles collapsed/invisible. Hit-testing was independent, explaining why taps still selected provinces on a blank screen.
 - Android and native CI must pass before issuing the replacement APK. Visual verification on device remains required.
+
+
+## 22 December 2026 — AoH2-style geometry stress fixture
+
+- Replaced the four rounded test islands with two unequal landmasses and kept the total at exactly 200 provinces (150 + 50).
+- Province edges are subdivided and deterministically perturbed. Shared undirected borders use the same generated curve in reverse order, preventing cracks or overlaps between neighbours.
+- Coastlines use a multi-frequency radial outline for more bays, capes and irregular contours. Province sizes vary through the seed placement.
+- Automated fixture checks now assert two landmasses, the 150/50 split, high vertex density and consistent shared-edge curves.
+- This is an AoH2-inspired geometry-density test, not a copy of proprietary AoH2 map data or artwork.
+- Portrait/landscape selection persistence added through Activity saved state. Device verification remains pending.

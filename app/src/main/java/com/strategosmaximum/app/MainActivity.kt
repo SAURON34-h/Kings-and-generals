@@ -29,6 +29,7 @@ class MainActivity : Activity() {
     private var cameraZoom = 1.0F
     private var cameraPanX = 0.0F
     private var cameraPanY = 0.0F
+    private var selectedProvinceId = -1
     private var lastTouchX = 0.0F
     private var lastTouchY = 0.0F
     private var dragStarted = false
@@ -42,6 +43,7 @@ class MainActivity : Activity() {
         const val STATE_CAMERA_ZOOM = "strategos.camera.zoom"
         const val STATE_CAMERA_PAN_X = "strategos.camera.pan_x"
         const val STATE_CAMERA_PAN_Y = "strategos.camera.pan_y"
+        const val STATE_SELECTED_PROVINCE = "strategos.map.selected_province"
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -52,6 +54,7 @@ class MainActivity : Activity() {
             ?.coerceIn(-1.0F, 1.0F) ?: 0.0F
         cameraPanY = savedInstanceState?.getFloat(STATE_CAMERA_PAN_Y, 0.0F)
             ?.coerceIn(-1.0F, 1.0F) ?: 0.0F
+        selectedProvinceId = savedInstanceState?.getInt(STATE_SELECTED_PROVINCE, -1) ?: -1
         if (cameraZoom <= 1.0F + FIT_ZOOM_EPSILON) {
             cameraPanX = 0.0F
             cameraPanY = 0.0F
@@ -65,7 +68,7 @@ class MainActivity : Activity() {
         }
         mapRenderer = NativeMapSurfaceRenderer(
             assets, stgMap02Manifest, cameraZoom, cameraPanX, cameraPanY,
-            { mapSurface.requestRender() }
+            selectedProvinceId, { mapSurface.requestRender() }
         ) { message ->
             runOnUiThread { showMapError(message) }
         }
@@ -158,6 +161,7 @@ class MainActivity : Activity() {
                         mapSurface.queueEvent {
                             mapRenderer.hitTestWhenReady(tapX, tapY) { provinceId ->
                                 mapSurface.queueEvent {
+                                    selectedProvinceId = provinceId
                                     mapRenderer.setSelectedProvince(provinceId)
                                     mapSurface.requestRender()
                                     runOnUiThread {
@@ -231,6 +235,7 @@ class MainActivity : Activity() {
         outState.putFloat(STATE_CAMERA_ZOOM, cameraZoom)
         outState.putFloat(STATE_CAMERA_PAN_X, cameraPanX)
         outState.putFloat(STATE_CAMERA_PAN_Y, cameraPanY)
+        outState.putInt(STATE_SELECTED_PROVINCE, selectedProvinceId)
         super.onSaveInstanceState(outState)
     }
 
@@ -254,6 +259,7 @@ private class NativeMapSurfaceRenderer(
     initialZoom: Float,
     initialPanX: Float,
     initialPanY: Float,
+    initialSelectedProvince: Int,
     private val requestFrame: () -> Unit,
     private val onMapError: (String) -> Unit
 ) : GLSurfaceView.Renderer {
@@ -267,7 +273,7 @@ private class NativeMapSurfaceRenderer(
     @Volatile private var viewportAspect = 1.0F
     @Volatile var visibleChunkIndices: IntArray = intArrayOf()
         private set
-    @Volatile private var selectedProvinceId = -1
+    @Volatile private var selectedProvinceId = initialSelectedProvince
     // Preserve camera state both across EGL recreation and Activity recreation.
     @Volatile private var desiredZoom = initialZoom
     @Volatile private var desiredPanX = initialPanX
