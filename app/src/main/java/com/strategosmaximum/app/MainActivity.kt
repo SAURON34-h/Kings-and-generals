@@ -42,7 +42,7 @@ class MainActivity : Activity() {
 
     override fun onDestroy() {
         if (::mapSurface.isInitialized) {
-            mapRenderer.release(mapSurface)
+            mapRenderer.release()
         }
         super.onDestroy()
     }
@@ -71,12 +71,10 @@ private class NativeMapSurfaceRenderer : GLSurfaceView.Renderer {
         }
     }
 
-    fun release(surface: GLSurfaceView) {
-        surface.queueEvent {
-            if (nativeHandle != 0L) {
-                NativeBridge.nativeDestroy(nativeHandle)
-                nativeHandle = 0L
-            }
+    fun release() {
+        if (nativeHandle != 0L) {
+            NativeBridge.nativeDestroy(nativeHandle)
+            nativeHandle = 0L
         }
     }
 }
