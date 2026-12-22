@@ -13,92 +13,68 @@ DatasetValidationResult MapDataset::Load(
     const std::span<const ProvinceShape> shapes,
     const std::span<const PolygonRing> rings,
     const std::span<const MapPoint> vertices) {
-    if (shapes.size() != provinces.size()) {
+    return LoadOwned(
+        std::vector<ProvinceRecord>(provinces.begin(), provinces.end()),
+        std::vector<ProvinceId>(adjacency.begin(), adjacency.end()),
+        std::vector<TerrainDefinition>(terrains.begin(), terrains.end()),
+        std::vector<ProvinceShape>(shapes.begin(), shapes.end()),
+        std::vector<PolygonRing>(rings.begin(), rings.end()),
+        std::vector<MapPoint>(vertices.begin(), vertices.end()));
+}
+
+DatasetValidationResult MapDataset::LoadOwned(
+    std::vector<ProvinceRecord> provinces,
+    std::vector<ProvinceId> adjacency,
+    std::vector<TerrainDefinition> terrains,
+    std::vector<ProvinceShape> shapes,
+    std::vector<PolygonRing> rings,
+    std::vector<MapPoint> vertices) {
+    if (shapes.size() != provinces.size())
         return {DatasetValidationCode::kShapeCountMismatch, 0, 0};
-    }
-
-    if (terrains.empty()) {
+    if (terrains.empty())
         return {DatasetValidationCode::kMissingTerrain, 0, 0};
-    }
-
     for (std::size_t i = 0; i < terrains.size(); ++i) {
-        if (i > 0 && terrains[i - 1].id >= terrains[i].id) {
-            return {DatasetValidationCode::kTerrainIdNotUnique, 0,
-                    static_cast<std::uint32_t>(i)};
-        }
+        if (i > 0 && terrains[i - 1].id >= terrains[i].id)
+            return {DatasetValidationCode::kTerrainIdNotUnique, 0, static_cast<std::uint32_t>(i)};
     }
-
     for (std::size_t i = 0; i < provinces.size(); ++i) {
         const ProvinceRecord& province = provinces[i];
-        const auto terrain_iterator = std::lower_bound(
+        const auto terrain = std::lower_bound(
             terrains.begin(), terrains.end(), province.terrain_id,
-            [](const TerrainDefinition& terrain, const TerrainId id) {
-                return terrain.id < id;
-            });
-        if (terrain_iterator == terrains.end() ||
-            terrain_iterator->id != province.terrain_id) {
-            return {DatasetValidationCode::kMissingTerrain, province.id,
-                    static_cast<std::uint32_t>(i)};
-        }
-
+            [](const TerrainDefinition& item, const TerrainId id) { return item.id < id; });
+        if (terrain == terrains.end() || terrain->id != province.terrain_id)
+            return {DatasetValidationCode::kMissingTerrain, province.id, static_cast<std::uint32_t>(i)};
         const ProvinceShape& shape = shapes[i];
-        if (shape.province_id != province.id) {
-            return {DatasetValidationCode::kShapeIdMismatch, province.id,
-                    static_cast<std::uint32_t>(i)};
-        }
-
+        if (shape.province_id != province.id)
+            return {DatasetValidationCode::kShapeIdMismatch, province.id, static_cast<std::uint32_t>(i)};
         const std::size_t ring_offset = shape.ring_offset;
         const std::size_t ring_count = shape.ring_count;
-        if (ring_offset > rings.size() ||
-            ring_count > rings.size() - ring_offset) {
-            return {DatasetValidationCode::kRingRangeOutOfBounds, province.id,
-                    static_cast<std::uint32_t>(i)};
-        }
-
-        for (std::size_t ring_index = ring_offset;
-             ring_index < ring_offset + ring_count; ++ring_index) {
+        if (ring_offset > rings.size() || ring_count > rings.size() - ring_offset)
+            return {DatasetValidationCode::kRingRangeOutOfBounds, province.id, static_cast<std::uint32_t>(i)};
+        for (std::size_t ring_index = ring_offset; ring_index < ring_offset + ring_count; ++ring_index) {
             const PolygonRing& ring = rings[ring_index];
-            if (ring.vertex_count < 3) {
-                return {DatasetValidationCode::kRingTooSmall, province.id,
-                        static_cast<std::uint32_t>(ring_index)};
-            }
-
+            if (ring.vertex_count < 3)
+                return {DatasetValidationCode::kRingTooSmall, province.id, static_cast<std::uint32_t>(ring_index)};
             const std::size_t vertex_offset = ring.vertex_offset;
             const std::size_t vertex_count = ring.vertex_count;
-            if (vertex_offset > vertices.size() ||
-                vertex_count > vertices.size() - vertex_offset) {
-                return {DatasetValidationCode::kVertexRangeOutOfBounds,
-                        province.id, static_cast<std::uint32_t>(ring_index)};
-            }
-
-            for (std::size_t vertex_index = vertex_offset;
-                 vertex_index < vertex_offset + vertex_count; ++vertex_index) {
+            if (vertex_offset > vertices.size() || vertex_count > vertices.size() - vertex_offset)
+                return {DatasetValidationCode::kVertexRangeOutOfBounds, province.id, static_cast<std::uint32_t>(ring_index)};
+            for (std::size_t vertex_index = vertex_offset; vertex_index < vertex_offset + vertex_count; ++vertex_index) {
                 const MapPoint& point = vertices[vertex_index];
-                if (!std::isfinite(point.x) || !std::isfinite(point.y)) {
-                    return {DatasetValidationCode::kNonFiniteCoordinate,
-                            province.id, static_cast<std::uint32_t>(vertex_index)};
-                }
+                if (!std::isfinite(point.x) || !std::isfinite(point.y))
+                    return {DatasetValidationCode::kNonFiniteCoordinate, province.id, static_cast<std::uint32_t>(vertex_index)};
             }
         }
     }
-
     ProvinceMap new_map;
-    const MapValidationResult map_result = new_map.Load(provinces, adjacency);
-    if (!map_result.ok()) {
-        return {DatasetValidationCode::kShapeCountMismatch,
-                map_result.province_id, map_result.related_id};
-    }
-
-    std::vector<TerrainDefinition> new_terrains(terrains.begin(), terrains.end());
-    std::vector<ProvinceShape> new_shapes(shapes.begin(), shapes.end());
-    std::vector<PolygonRing> new_rings(rings.begin(), rings.end());
-    std::vector<MapPoint> new_vertices(vertices.begin(), vertices.end());
-
+    const auto map_result = new_map.LoadOwned(std::move(provinces), std::move(adjacency));
+    if (!map_result.ok())
+        return {DatasetValidationCode::kInvalidProvinceGraph, map_result.province_id, map_result.related_id};
     province_map_ = std::move(new_map);
-    terrains_.swap(new_terrains);
-    shapes_.swap(new_shapes);
-    rings_.swap(new_rings);
-    vertices_.swap(new_vertices);
+    terrains_.swap(terrains);
+    shapes_.swap(shapes);
+    rings_.swap(rings);
+    vertices_.swap(vertices);
     return {};
 }
 
@@ -108,6 +84,12 @@ void MapDataset::Clear() noexcept {
     shapes_.clear();
     rings_.clear();
     vertices_.clear();
+}
+
+std::size_t MapDataset::MemoryBytes() const noexcept {
+    return province_map_.MemoryBytes() + terrains_.capacity() * sizeof(TerrainDefinition) +
+           shapes_.capacity() * sizeof(ProvinceShape) + rings_.capacity() * sizeof(PolygonRing) +
+           vertices_.capacity() * sizeof(MapPoint);
 }
 
 const ProvinceMap& MapDataset::province_map() const noexcept {
