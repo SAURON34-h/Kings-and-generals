@@ -487,3 +487,10 @@ A phase can only be marked complete when all applicable conditions are met:
 **Next:** implement STGCHK02 chunk parsing/CRC, actual compiler-generated package integration and a 7,000-province stress fixture.
 
 **Do not mark STGMAP02 complete** until chunk streaming, cache limits, LOD switching and physical-device profiling are also complete.
+
+
+## v0.8.2 candidate — Android surface lifecycle camera recovery
+
+- Fixes camera state loss when Android recreates the EGL surface while the Activity and renderer remain alive.
+- The renderer retains the desired zoom and normalized pan independently of the native GL context, reapplies them after native renderer recreation, and refreshes pan limits using the restored zoom after resize.
+- Automated Android CI and native CI must pass before merge. Physical-device background/foreground verification remains required; no handset result is claimed.
