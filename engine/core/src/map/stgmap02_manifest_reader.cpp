@@ -188,7 +188,7 @@ StgMap02ManifestResult StgMap02ManifestReader::Read(
     parsed.chunks.reserve(chunk_count);
     std::set<std::string> paths;
     std::set<std::tuple<std::uint8_t, std::int32_t, std::int32_t>> keys;
-    std::tuple<std::uint8_t, std::int32_t, std::int32_t> previous_key{};
+    std::tuple<std::uint8_t, std::int32_t, std::int32_t> previous_key{};\n    std::size_t expected_path_rel = 0;
     for (std::uint32_t i = 0; i < chunk_count; ++i) {
         std::uint8_t lod = 0, chunk_flags = 0;
         std::uint16_t reserved16 = 0, path_bytes = 0, reserved2 = 0;
@@ -216,7 +216,7 @@ StgMap02ManifestResult StgMap02ManifestReader::Read(
             return {StgMap02ManifestCode::kInvalidChunkDirectory, i};
         }
         previous_key = key;
-        const std::size_t path_begin = path_offset + path_rel;
+        if (path_rel != expected_path_rel ||\n            path_bytes > std::numeric_limits<std::size_t>::max() - expected_path_rel)\n            return {StgMap02ManifestCode::kInvalidPath, i};\n        expected_path_rel += path_bytes;\n        const std::size_t path_begin = path_offset + path_rel;
         if (path_begin < path_offset || path_begin > bytes.size() ||
             path_bytes > bytes.size() - path_begin)
             return {StgMap02ManifestCode::kInvalidPath, i};
@@ -224,14 +224,14 @@ StgMap02ManifestResult StgMap02ManifestReader::Read(
         path.reserve(path_bytes);
         for (std::size_t j = 0; j < path_bytes; ++j)
             path.push_back(static_cast<char>(std::to_integer<unsigned char>(bytes[path_begin + j])));
-        if (!SafeRelativePath(path) || !paths.insert(path).second)
+        if (!ValidUtf8(path) || !SafeRelativePath(path) || !paths.insert(path).second)
             return {StgMap02ManifestCode::kInvalidPath, i};
 
         parsed.chunks.push_back({lod, grid_x, grid_y, cx0, cy0, cx1, cy1,
                                  std::move(path), encoded, decoded, crc});
     }
 
-    destination = std::move(parsed);
+    if (expected_path_rel != bytes.size() - path_offset)\n        return {StgMap02ManifestCode::kInvalidSectionLayout, chunk_count};\n\n    destination = std::move(parsed);
     return {};
 }
 
