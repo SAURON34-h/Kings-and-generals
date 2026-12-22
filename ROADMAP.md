@@ -3,7 +3,7 @@
 **Status date:** 22 December 2026  
 **Repository:** [SAURON34-h/Kings-and-generals](https://github.com/SAURON34-h/Kings-and-generals)  
 **Current branch:** `main`  
-**Current checkpoint:** Native Android shell and first map renderer are running in CI; STGMAP01 asset pipeline is working; STGMAP02 is designed but not yet implemented.
+**Current checkpoint:** Native Android shell and first map renderer are running in CI; STGMAP01 asset pipeline is working; STGMAP02 architecture and byte-level draft specification are documented, but no STGMAP02 implementation exists yet.
 
 This roadmap describes the intended path from the current foundation to a polished, release-ready Android grand-strategy game engine and a playable game built on it. It is a dependency-aware plan, not a promise of dates. A phase is not complete just because code exists: its acceptance criteria and tests must pass.
 
@@ -63,7 +63,7 @@ This roadmap describes the intended path from the current foundation to a polish
 
 - [x] Define manifest, topology and independent chunk package architecture.
 - [x] Define stable province-ID rules and separation of static geometry from mutable scenario state.
-- [ ] Finalise a byte-level STGMAP02 binary specification with endianness, field widths, offsets, alignment and versioning.
+- [x] Draft the byte-level STGMAP02 binary specification in `docs/stgmap02-binary-spec.md` (little-endian layouts, fixed record sizes, offsets, path rules, CRC-32 and versioning); implementation review and test vectors remain pending.
 - [ ] Define a deterministic spatial grid and world-coordinate convention.
 - [ ] Implement offline spatial assignment and polygon clipping at chunk boundaries.
 - [ ] Emit independent chunk files and a manifest index.
@@ -473,12 +473,12 @@ A phase can only be marked complete when all applicable conditions are met:
 ## 17. Current checkpoint and next session handoff
 
 **Current phase:** Phase A — Map data foundation and scalable world map.  
-**Current subphase:** A1 design completed; A1 implementation not yet started.  
-**Latest commit:** `7871540f27f3b11205341c7eabbdbbd6cca2a757` (STGMAP02 design and handoff).  
+**Current subphase:** A1 architecture and binary draft specification documented; compiler implementation not yet started.  
+**Latest work:** `82d4361a140e0e45b3dc29d5a3f16a6513f98bd7` (binary specification), followed by handoff update `dd9c974ad30e5be32faf843011c85e8f3c50241d`.  
 **Latest verified CI for that commit:**
 - Native run 51015929584: success.
 - Android debug run 51015929622: success.
 
-**Next concrete task:** implement STGMAP02 compiler output for the 180-province synthetic fixture, including manifest, global topology, spatial chunks and at least two LODs. Add deterministic tests for province identity, cross-chunk fragments, seams, invalid inputs and reproducible output. Then add the C++ reader.
+**Next concrete task:** review the draft format against implementation needs, add executable binary test vectors, then implement the STGMAP02 compiler for the 180-province fixture. Use robust polygon clipping (or explicitly reject unsupported concave cases), preserve IDs across chunks/LODs, and add deterministic seam/reference/CRC tests before implementing the C++ reader.
 
 **Do not mark STGMAP02 complete** until chunk streaming, cache limits, LOD switching and physical-device profiling are also complete.
