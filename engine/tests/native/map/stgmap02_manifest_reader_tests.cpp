@@ -70,7 +70,32 @@ bool RejectsTruncationAndTraversal() {
                  StgMap02ManifestCode::kInvalidPath, "path traversal should be rejected");
 }
 
-bool FailedReadPreservesDestination() {
+
+bool RejectsMalformedPathTable() {
+    StgMap02Manifest manifest;
+    auto trailing = Fixture();
+    trailing.push_back(std::byte{0});
+    if (!Check(StgMap02ManifestReader::Read(trailing, manifest).code ==
+               StgMap02ManifestCode::kInvalidSectionLayout,
+               "trailing manifest bytes should be rejected")) return false;
+
+    std::string invalid_utf8 = "chunks/";
+    invalid_utf8.push_back(static_cast<char>(0xC0));
+    invalid_utf8.push_back(static_cast<char>(0xAF));
+    invalid_utf8 += ".stgc";
+    auto invalid = Fixture(invalid_utf8);
+    if (!Check(StgMap02ManifestReader::Read(invalid, manifest).code ==
+               StgMap02ManifestCode::kInvalidPath,
+               "invalid UTF-8 path should be rejected")) return false;
+
+    auto bad_offset = Fixture();
+    // The path offset field is at byte 128 in the one-chunk fixture.
+    bad_offset[128] = std::byte{1};
+    return Check(StgMap02ManifestReader::Read(bad_offset, manifest).code ==
+                 StgMap02ManifestCode::kInvalidPath,
+                 "non-canonical path-table offset should be rejected");
+}
+\nbool FailedReadPreservesDestination() {
     StgMap02Manifest manifest;
     manifest.province_count = 99;
     const std::vector<std::byte> bad{std::byte{0}};
