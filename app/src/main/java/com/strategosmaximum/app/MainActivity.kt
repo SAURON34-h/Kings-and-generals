@@ -149,6 +149,7 @@ private class NativeMapSurfaceRenderer(
     private val onMapError: (String) -> Unit
 ) : GLSurfaceView.Renderer {
     private var nativeHandle = 0L
+    private var panLimitZoom = -1.0F
     @Volatile var panLimitX: Float = 0.0F
         private set
     @Volatile var panLimitY: Float = 0.0F
@@ -160,6 +161,7 @@ private class NativeMapSurfaceRenderer(
             nativeHandle = 0L
         }
         nativeHandle = NativeBridge.nativeCreate(mapData)
+        panLimitZoom = -1.0F
         if (nativeHandle == 0L) {
             onMapError("Map could not be loaded. The map data may be invalid or unsupported.")
         }
@@ -167,6 +169,7 @@ private class NativeMapSurfaceRenderer(
     override fun onSurfaceChanged(gl: GL10?, width: Int, height: Int) {
         if (nativeHandle != 0L) {
             NativeBridge.nativeResize(nativeHandle, width, height)
+            panLimitZoom = -1.0F
             refreshPanLimits(1.0F)
         }
     }
@@ -180,10 +183,12 @@ private class NativeMapSurfaceRenderer(
         }
     }
     private fun refreshPanLimits(zoom: Float) {
+        if (zoom == panLimitZoom) return
         val limits = NativeBridge.nativeGetCameraPanLimits(nativeHandle, zoom)
         if (limits.size >= 2) {
             panLimitX = limits[0]
             panLimitY = limits[1]
+            panLimitZoom = zoom
         }
     }
     fun release() {
