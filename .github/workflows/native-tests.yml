@@ -7,6 +7,7 @@ on:
       - "foundation/**"
       - "map/**"
       - "renderer/**"
+      - "optimisation/**"
   pull_request:
     branches:
       - main
@@ -30,3 +31,6 @@ jobs:
 
       - name: Run tests
         run: ctest --test-dir build/native --output-on-failure
+
+      - name: Run province graph benchmark
+        run: ./build/native/tests/native/strategos_map_benchmark
