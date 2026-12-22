@@ -6,6 +6,7 @@
 
 #include <GLES3/gl3.h>
 
+#include <atomic>
 #include <cstdint>
 
 namespace strategos::android {
@@ -32,6 +33,7 @@ public:
 private:
     [[nodiscard]] bool CreateProgram() noexcept;
     void DestroyProgram() noexcept;
+    void RebuildSelectedProvinceOutline(std::int32_t province_id) noexcept;
 
     GLuint program_ = 0;
     GLuint vertex_array_ = 0;
@@ -40,6 +42,8 @@ private:
     GLuint boundary_index_buffer_ = 0;
     GLuint selected_boundary_buffer_ = 0;
     GLsizei selected_boundary_vertex_count_ = 0;
+    std::atomic<std::int32_t> selected_province_id_{-1};
+    std::atomic<bool> selected_outline_dirty_{true};
     GLsizei index_count_ = 0;
     GLsizei boundary_index_count_ = 0;
     GLint map_min_location_ = -1;
