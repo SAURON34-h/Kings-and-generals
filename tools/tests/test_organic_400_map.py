@@ -7,7 +7,7 @@ from stgmap02_compiler import CHUNK_HEADER,FRAGMENT_REC,RING_REC,VERTEX_REC,buil
 class OrganicMapTests(unittest.TestCase):
  def test_count_and_dense_ids(self):
   f=build_features();self.assertEqual(len(f),400);self.assertEqual([x["properties"]["province_id"] for x in f],list(range(400)))
- def test_two_landmasses_with_unequal_sizes(self):
+ def test_four_landmasses_with_unequal_sizes(self):
   f=build_features();counts={name:sum(x["properties"]["region"]==name for x in f) for name in {x["properties"]["region"] for x in f}}
   self.assertEqual(counts,{"landmass_1":180,"landmass_2":100,"landmass_3":70,"landmass_4":50})
  def test_highly_irregular_curved_boundaries(self):
@@ -21,7 +21,7 @@ class OrganicMapTests(unittest.TestCase):
   b=[(5.,0.),(0.,0.),(-1.,-2.),(5.,5.)]
   ca=curve_ring(a);cb=curve_ring(b)
   self.assertEqual(ca[1:6],list(reversed(cb[1:6])))
- def test_four_landmasses_removed(self):
+ def test_exactly_four_landmasses(self):
   self.assertEqual({x["properties"]["region"] for x in build_features()},{"landmass_1","landmass_2","landmass_3","landmass_4"})
  def test_one_interior_hole(self):
   self.assertEqual(sum(len(x["geometry"]["coordinates"])>1 for x in build_features()),1)
