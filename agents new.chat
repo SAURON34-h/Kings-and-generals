@@ -1,11 +1,11 @@
 # Strategos Maximum — New Chat Handoff
 
-**Read this file before changing code.** Current main baseline is `e8f4381425ffe96c2b0805af5c0d8006e42e02e7` (23 December 2026). PRs #34–#51 are merged. They add STGLYR01 writing/publication and POSIX host lifecycle, bounded fair per-layer IO scheduling, the STGMAP02 v1 migration boundary, organic fragment/area regression coverage, golden vectors/mutation coverage for the current binary formats, Android AAssetManager streaming/preflight, deterministic APK catalog generation and a startup gate that verifies the required Province manifest before creating the renderer.
+**Read this file before changing code.** Current main baseline is `f09e423a4199c0c393f05e2877fed0f2b5f40045` (23 December 2026). PRs #34–#52 are merged. They add STGLYR01 writing/publication and POSIX host lifecycle, bounded fair per-layer IO scheduling, the STGMAP02 v1 migration boundary, organic fragment/area regression coverage, golden vectors/mutation coverage for the current binary formats, Android AAssetManager streaming/preflight, deterministic APK catalog generation and a startup gate that verifies the required Province manifest before creating the renderer.
 
 ## Project identity and constraints
 
 - Repository: https://github.com/SAURON34-h/Kings-and-generals
-- Main baseline: `e8f4381425ffe96c2b0805af5c0d8006e42e02e7`.
+- Main baseline: `f09e423a4199c0c393f05e2877fed0f2b5f40045`.
 - PR #38 merge commit: `201483d243f1738339d6d53de5dd846065e4bedf`; PR #39 scheduler merge commit: `f1eaf265e2ce55a7564f1dbee140c4655d638198`.
 - Engine: **Strategos Maximum**
 - Native Android: Kotlin shell, C++20 core, JNI, OpenGL ES 3.0.
@@ -869,3 +869,10 @@ Branch: `foundation/a0-gate-map-startup-on-preflight`
 - PR #51 startup is now gated on successful background STGLYR01 preflight of the required Province manifest: native CI https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51417539629; Android Kotlin tests/debug APK build-upload https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51417539578.
 - Current app status after startup gate: the catalog is parsed and its Province manifest digest is verified before GL renderer creation. The existing STGMAP02 runtime then parses/loads the manifest and chunks. This is not yet a separate Province payload decoder or independent layer activation path.
 - Remaining A0 work: independent Province payload decoder/activation; Topology/Elevation/Terrain/Political formats and producers; explicit IO-to-GL scheduling; continuous fuzzing; physical 2 GB device profiling. Do not mark A0 complete yet.
+
+
+## A0 checkpoint after PR #52 — 23 December 2026
+
+- A0 priority 5 (Android asset integration) is now complete: AAssetManager read-only source, bounded catalog generation/loading, native digest preflight and a startup gate are merged in PRs #45, #46, #50 and #51.
+- This does not complete A0 overall. Priorities 6 and 8 remain partial (scheduler still needs all layer producers and explicit GL-stage coordination; continuous fuzzing remains open), and priority 10 requires physical 2 GB handset profiling.
+- The existing renderer still decodes STGMAP02 Province manifests/chunks. Independent layer-specific Province payload decoding/activation and the Topology/Elevation/Terrain/Political runtime layers remain future implementation work.
