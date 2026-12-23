@@ -82,8 +82,14 @@ Java_com_strategosmaximum_app_NativeBridge_nativePreflightStgLayerPackage(
     }};
     const auto catalog_bytes = std::span<const std::byte>(
         reinterpret_cast<const std::byte*>(raw_catalog), static_cast<std::size_t>(catalog_size));
-    const auto catalog_result = strategos::map::StgLayerCatalogReader::Read(
-        catalog_bytes, supported_formats, catalog);
+    strategos::map::StgLayerCatalogResult catalog_result;
+    try {
+        catalog_result = strategos::map::StgLayerCatalogReader::Read(
+            catalog_bytes, supported_formats, catalog);
+    } catch (...) {
+        env->ReleaseByteArrayElements(catalog_data, raw_catalog, JNI_ABORT);
+        return make_result(values);
+    }
     env->ReleaseByteArrayElements(catalog_data, raw_catalog, JNI_ABORT);
     values[0] = static_cast<jint>(catalog_result.code);
     values[3] = static_cast<jint>(catalog_result.element_index);

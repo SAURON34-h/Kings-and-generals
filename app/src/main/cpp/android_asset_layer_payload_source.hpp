@@ -27,6 +27,7 @@ private:
     public:
         void Attach(AAsset* asset) noexcept;
         void Detach() noexcept;
+        [[nodiscard]] bool attached() const noexcept { return asset_ != nullptr; }
         [[nodiscard]] map::LayerPayloadReadStatus Read(
             std::span<std::byte> destination, std::size_t& bytes_read) noexcept override;
     private:

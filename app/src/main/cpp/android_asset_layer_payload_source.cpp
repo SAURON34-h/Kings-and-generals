@@ -52,7 +52,7 @@ AndroidAssetLayerPayloadSource::~AndroidAssetLayerPayloadSource() {
 
 map::LayerPayloadStream* AndroidAssetLayerPayloadSource::Open(
     const std::string_view safe_relative_path) noexcept {
-    if (manager_ == nullptr || stream_.asset_ != nullptr ||
+    if (manager_ == nullptr || stream_.attached() ||
         !map::IsSafeLayerRelativePath(safe_relative_path) ||
         !map::IsSafeLayerRelativePath(asset_root_)) {
         return nullptr;
