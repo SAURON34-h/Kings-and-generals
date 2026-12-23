@@ -12,7 +12,7 @@ LayerWorkScheduler is the shared bounded queue for asynchronous map-layer IO wor
 - Dispatch uses round-robin selection across Province, Topology, Elevation, Terrain and Political queues.
 - A request's quota and de-duplication key are released by complete, regardless of success or failure.
 - The Android dispatcher executes one request at a time on its bounded worker. Exceptions are isolated to that request and the dispatcher continues.
-- When Province requests hit their quota, later visible chunks are reconsidered after each completion, so a full queue does not permanently drop visible work.
+- When Province requests hit their quota, later visible chunks are reconsidered after each completion, so a full queue does not permanently drop visible work. Failed chunks are suppressed for the current visible-set pass and retried when a fresh viewport scheduling pass occurs, avoiding an immediate infinite retry loop.
 
 ## Current integration
 
