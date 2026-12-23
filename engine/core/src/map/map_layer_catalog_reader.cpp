@@ -54,8 +54,11 @@ StgLayerCatalogResult StgLayerCatalogReader::Read(std::span<const std::byte> byt
  if(!r.U16(version)||!r.U16(header_bytes)||!r.U32(flags)||!r.U32(count)||!r.U32(province_count)||!r.U32(era_revision)||!r.U32(map_off)||!r.U16(map_len)||!r.U16(res_a)||!r.U32(era_off)||!r.U16(era_len)||!r.U16(res_b)||!r.U32(crs_off)||!r.U16(crs_len)||!r.U16(res_c)||!r.U32(records_off)||!r.U32(strings_off)||!r.U32(strings_size)||!r.U32(total_size))return {StgLayerCatalogCode::kTruncatedData,MapLayerValidationError::None,0};
  if(version!=kFormatVersion)return {StgLayerCatalogCode::kUnsupportedVersion,MapLayerValidationError::None,0};
  if(header_bytes!=kStgLayerCatalogHeaderBytes||flags!=0U||res_a!=0U||res_b!=0U||res_c!=0U||count==0U||count>kMapLayerCount||province_count==0U||province_count>kMaximumProvinces||era_revision==0U||total_size!=bytes.size())return {StgLayerCatalogCode::kInvalidHeader,MapLayerValidationError::None,0};
- const std::size_t records_end=static_cast<std::size_t>(records_off)+static_cast<std::size_t>(count)*kStgLayerCatalogRecordBytes;
- if(records_off!=kStgLayerCatalogHeaderBytes||records_end>bytes.size()||strings_off!=records_end||strings_off>bytes.size()||strings_size!=bytes.size()-strings_off)return {StgLayerCatalogCode::kInvalidSectionLayout,MapLayerValidationError::None,0};
+ if(records_off!=kStgLayerCatalogHeaderBytes)return {StgLayerCatalogCode::kInvalidSectionLayout,MapLayerValidationError::None,0};
+ const std::size_t records_bytes=static_cast<std::size_t>(count)*kStgLayerCatalogRecordBytes;
+ if(records_bytes>bytes.size()-records_off)return {StgLayerCatalogCode::kInvalidSectionLayout,MapLayerValidationError::None,0};
+ const std::size_t records_end=static_cast<std::size_t>(records_off)+records_bytes;
+ if(strings_off!=records_end||strings_off>bytes.size()||strings_size!=bytes.size()-strings_off)return {StgLayerCatalogCode::kInvalidSectionLayout,MapLayerValidationError::None,0};
  StgLayerCatalog parsed;parsed.era_map_revision=era_revision;parsed.province_count=province_count;
  if(!ReadString(bytes,strings_off,map_off,map_len,strings_size,parsed.map_set_id)||!ReadString(bytes,strings_off,era_off,era_len,strings_size,parsed.era_map_id)||!ReadString(bytes,strings_off,crs_off,crs_len,strings_size,parsed.coordinate_reference_id)||!ValidIdentity(parsed.map_set_id)||!ValidIdentity(parsed.era_map_id)||!ValidIdentity(parsed.coordinate_reference_id))return {StgLayerCatalogCode::kInvalidIdentity,MapLayerValidationError::None,0};
  parsed.layers.reserve(count);std::set<std::string> paths;std::uint8_t previous_kind=0;

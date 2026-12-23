@@ -59,7 +59,7 @@ The reader receives the supported data-format major/minor table from layer reade
 
 - Maximum catalog size: 64 KiB; maximum layers: five; maximum province count: 4,000,000.
 - Identity strings: 128 bytes; layer paths: 1,024 bytes.
-- Check all section offsets, lengths and record extents before access.
+- Check all section offsets, lengths and record extents before access, using subtraction-based bounds checks before any addition that could overflow on 32-bit Android.
 - Parse into a temporary object; failed reads preserve the caller's destination.
 - No filesystem access, decompression, GPU work or allocation based on unchecked counts.
 

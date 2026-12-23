@@ -611,6 +611,6 @@ Branch: `feature/android-stgmap02-runtime-foundation`.
 
 - Active branch: `feature/a0-layer-catalog-reader`, based on merged main commit `3a69b99bea55b664455efd6d53eec17ebe264a4c`.
 - STGLYR01 is a separate 68-byte-header/64-byte-record metadata catalog capped at 64 KiB. Do not change STGMAP02 v1 or reuse its reserved bytes.
-- Reader validates map-set/era-map/revision/CRS identity, each layer's supported data-format major/minor, sorted unique layer records, required Province, safe relative paths, nonzero SHA-256 metadata and present acyclic dependencies.
+- Reader validates map-set/era-map/revision/CRS identity, each layer's supported data-format major/minor, sorted unique layer records, required Province, safe relative paths, nonzero SHA-256 metadata and present acyclic dependencies. Section extents are checked without overflow on 32-bit Android.
 - Parse into a temporary object; preserve the caller's destination on failure. Never open a layer path from the metadata reader.
 - Payload SHA-256 verification, writer/compiler, atomic publication, package activation, runtime IO/cache integration and rendering remain future work.
