@@ -668,9 +668,18 @@ Branch: `feature/android-stgmap02-runtime-foundation`.
 - The preflight does not decode layer payloads or activate renderers. Next: implement deterministic catalog writer/compiler and atomic publication, then format-specific layer readers and lifecycle activation.
 
 
-## STGLYR01 deterministic writer — current work
+## STGLYR01 deterministic writer — merged in PR #34
 
 - Active branch: `feature/a0-stglayer-catalog-writer`, based on main after PR #33.
 - `StgLayerCatalogWriter::Write` validates identity/revision, required Province, descriptor identity, per-layer data-format compatibility, safe unique paths, nonzero SHA-256 metadata and present acyclic dependencies.
 - Writer normalizes layer order by stable kind and emits deterministic STGLYR01 v1 bytes. Sparse layer sets are supported; failed writes preserve the caller's output buffer. Native tests cover deterministic reverse-order serialization, sparse round-trips, invalid paths, unsupported per-layer formats, zero digests, dependency cycles and required Province.
 - Writer is offline serialization only. It does not write to disk, publish a package or provide atomic replacement.
+
+
+## STGLYR01 transactional package publisher — current work
+
+- Active branch: `feature/a0-atomic-layer-package-publisher`, based on PR #34 merge commit `816cc8bddc64cdae7a745e5be71693c92d0039a0`.
+- `PublishLayerPackage` streams layer payloads through a fixed 8 KiB buffer, computes SHA-256 during copy, and serializes/writes the catalog last.
+- It validates metadata before opening a sink transaction, processes dependencies before dependants, prunes optional layers whose optional prerequisites fail, and aborts if a required layer or required dependency fails.
+- It enforces per-layer limits, rejects catalog-path collisions, closes every opened stream, and relies on `LayerPackageTransactionSink::CommitAtomically` to replace a package as one unit. Fake-sink tests exercise rollback, old-package preservation and optional-dependant pruning.
+- Do not claim a real filesystem atomic implementation exists. The platform sink adapter, atomic directory/package replacement, crash recovery and Android asset integration remain open.
