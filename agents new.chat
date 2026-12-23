@@ -697,7 +697,7 @@ Branch: `feature/android-stgmap02-runtime-foundation`.
 ## POSIX host package sink — current work
 
 - Active branch: `feature/a0-posix-atomic-package-sink`, based on main after PR #35 and documentation commit `0fe7aa4a1647180aacdf4dc92ebe5c30327e4091`.
-- Host-only `PosixAtomicLayerPackageSink` stages package files in a private directory, fsyncs each completed file, renames the directory into an immutable generation, and atomically replaces `active.stglayer` with the generation ID.
+- Host-only `PosixAtomicLayerPackageSink` stages package files in a private directory, fsyncs each completed file, renames the directory into an immutable generation, and atomically replaces `active.stglayer` with a process/time/counter-qualified generation ID.
 - Old generations remain on disk so readers holding an older generation ID remain valid. Failed transactions must leave the previous pointer unchanged.
 - The source is compiled only for UNIX non-Android builds. Android runtime assets are read-only and should consume prebuilt packages; do not compile this POSIX sink into Android.
 - Remaining: pointer reader/resolver, stale staging/orphan cleanup, durability/crash recovery validation, and Android asset packaging integration.

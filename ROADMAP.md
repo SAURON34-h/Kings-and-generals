@@ -1002,7 +1002,7 @@ A completed checkbox means the described acceptance criterion is implemented and
 ## POSIX host package sink — current work
 
 - Branch: `feature/a0-posix-atomic-package-sink`, based on PR #35 merge documentation commit `0fe7aa4a1647180aacdf4dc92ebe5c30327e4091`.
-- Writes to a private staging directory, fsyncs completed files, renames the complete directory into an immutable generation directory, then atomically replaces `active.stglayer` with the generation ID.
+- Writes to a private staging directory, fsyncs completed files, renames the complete directory into an immutable generation directory, then atomically replaces `active.stglayer` with a process/time/counter-qualified generation ID.
 - The active pointer and immutable package generations share one filesystem root. Previous generations are retained so readers already using an older pointer remain valid.
 - Failed publication leaves the old active pointer unchanged. This is a host POSIX implementation; it is excluded from Android builds.
 - Still open: stale staging/orphan cleanup after process crashes, reader-side pointer resolution and validation, platform durability testing, and Android packaging/asset integration.
