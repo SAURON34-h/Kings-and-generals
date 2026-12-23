@@ -16,8 +16,8 @@ STGMAP02 v1 stores terrain IDs in province chunk fragment records. Its manifest 
 | Province/chunk geometry and clipping | Province | Preserve geometry and chunk coverage; no terrain attributes remain in the new Province payload. |
 | Province adjacency graph / movement-edge links | Province layer's province-topology data | Preserve existing adjacency and special-link semantics. Do not reinterpret these as rivers or physical-feature networks. |
 | Fragment terrain ID | Terrain | Convert each legacy terrain assignment into an explicit Terrain-layer class reference over the same covered geometry. Preserve fragment-level coverage; do not collapse to one class per province unless the source proves the province is uniform. |
-| Terrain table ID and RGBA | Terrain | Move class identity and material/appearance data into the independent Terrain schema. |
-| Terrain table movement_cost | Scenario movement rules | Convert through an explicit era-policy mapping. The old numeric value may be preserved as a legacy default, but it is not an immutable Province or geometry property. |
+| Terrain table ID and RGBA | Terrain | Move class identity, material/appearance data and base movement modifiers into the independent Terrain schema. Scenario rules determine how those base modifiers become effective movement costs. |
+| Terrain table movement_cost | Terrain class properties, interpreted by scenario movement rules | Preserve it as a base class movement modifier in the Terrain data. Effective movement cost is resolved by era/scenario policy (and later modifiers); it is never a Province or geometry property. |
 | Terrain table elevation preset | No direct Elevation equivalent | Treat only as a legacy display/gameplay hint. It is not a physical height sample and must never be promoted into the Elevation layer as real elevation. |
 | Terrain table flags | Explicit semantic owner | Each flag must be classified as Terrain material metadata or scenario-rule data. Unknown/ambiguous bits block conversion rather than being copied blindly. |
 | Ownership, population and other mutable scenario state | Scenario systems | Keep outside all immutable physical map layers. |
@@ -65,7 +65,7 @@ The offline converter must:
 - Province IDs, map identity, geometry bounds, polygon holes and adjacency/special-link sets match the v1 source.
 - Province payload schema contains no terrain ID/table, movement-cost field or elevation-preset field.
 - Every legacy fragment terrain assignment has exactly one explicit Terrain mapping covering the same source geometry.
-- Every legacy movement-cost value has an explicit scenario-rule mapping; unknown values/flags fail conversion.
+- Every legacy movement-cost value has an explicit Terrain-class mapping and documented scenario-rule interpretation; unknown values/flags fail conversion.
 - No Elevation layer is emitted from terrain-table elevation presets alone.
 - Corrupt or unsupported v1 data cannot produce a published package.
 - STGLYR01 preflight verifies the converted payload digests before package readiness.
