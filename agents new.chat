@@ -681,5 +681,5 @@ Branch: `feature/android-stgmap02-runtime-foundation`.
 - Active branch: `feature/a0-atomic-layer-package-publisher`, based on PR #34 merge commit `816cc8bddc64cdae7a745e5be71693c92d0039a0`.
 - `PublishLayerPackage` streams layer payloads through a fixed 8 KiB buffer, computes SHA-256 during copy, and serializes/writes the catalog last.
 - It validates metadata before opening a sink transaction, processes dependencies before dependants, prunes optional layers whose optional prerequisites fail, and aborts if a required layer or required dependency fails.
-- It enforces per-layer limits, closes every opened stream, and relies on `LayerPackageTransactionSink::CommitAtomically` to replace a package as one unit. Fake-sink tests exercise rollback and old-package preservation.
+- It enforces per-layer limits, rejects catalog-path collisions, closes every opened stream, and relies on `LayerPackageTransactionSink::CommitAtomically` to replace a package as one unit. Fake-sink tests exercise rollback, old-package preservation and optional-dependant pruning.
 - Do not claim a real filesystem atomic implementation exists. The platform sink adapter, atomic directory/package replacement, crash recovery and Android asset integration remain open.

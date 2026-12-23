@@ -985,5 +985,5 @@ A completed checkbox means the described acceptance criterion is implemented and
 - Branch: `feature/a0-atomic-layer-package-publisher`, based on PR #34 merge commit `816cc8bddc64cdae7a745e5be71693c92d0039a0`.
 - Streams each layer through a fixed 8 KiB buffer, computes SHA-256 while copying payload bytes into an isolated sink transaction, and writes the catalog last.
 - Processes dependencies before dependants. Missing/unreadable optional layers are omitted together with optional dependants; required-layer failures abort the transaction.
-- Enforces per-layer byte limits, closes every opened stream, and preserves the previously published package when the sink aborts or atomic commit fails (as specified by the sink contract and verified with a transactional fake sink).
+- Enforces per-layer byte limits, rejects catalog-path collisions, closes every opened stream, and preserves the previously published package when the sink aborts or atomic commit fails (as specified by the sink contract and verified with a transactional fake sink).
 - Important limitation: this adds a platform-neutral transaction interface, not a filesystem/Android asset sink. Real atomic directory replacement, crash recovery and platform-specific durability remain unimplemented.
