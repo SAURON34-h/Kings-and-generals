@@ -1,6 +1,6 @@
 # Map Layer Contract — A0
 
-**Status:** Architecture contract; runtime descriptors and enforcement are not yet implemented.
+**Status:** Architecture contract plus partial C++ in-memory validation. Serialized descriptors and runtime package enforcement are not yet implemented.
 **Applies to:** Every immutable era-map package and the Android map renderer.
 
 ## 1. Canonical layer identities
@@ -18,6 +18,8 @@ The renderer may batch draw calls, but storage, schemas, caches, ownership and m
 ## 2. Shared map descriptor
 
 A versioned map descriptor is the only shared root contract. It identifies era-map ID and immutable revision; coordinate reference/projection and world bounds; stable province identity namespace; each layer's canonical ID, schema major/minor version, required/optional status, package-relative manifest path, content digest and declared feature flags; explicit cross-layer dependencies and compatible schema ranges; and per-layer decoded CPU/GPU cache budgets plus maximum in-flight staging bytes.
+
+The C++ `MapDescriptor` currently validates the in-memory identity, canonical layer IDs, required Province layer, package-relative manifest paths, duplicate IDs/paths, supported required major versions, required feature flags and declared CPU/GPU/staging budgets. It does not yet parse serialized descriptor bytes, verify content digests, enforce minor/patch compatibility or validate a complete dependency graph. Package activation must not be considered protected until those steps are implemented.
 
 The descriptor must be validated before loading layer payloads. Paths are package-relative and traversal-safe. Duplicate layer IDs, duplicate paths, unsupported required major versions, invalid digests, incompatible dependencies and budget overflow reject the descriptor.
 
@@ -56,8 +58,8 @@ Visibility and opacity are per-layer controls. A hidden layer must not be decode
 
 ## 7. Required A0 verification
 
-- Descriptor parsing rejects truncated, malformed, duplicate, traversal, incompatible and over-budget inputs.
-- Compatibility matrix tests cover supported, optional-unknown and required-unknown schema/features.
+- [~] In-memory descriptor validation rejects duplicate, traversal, incompatible required major/features and over-budget declarations. Serialized parsing and truncation tests remain open.
+- [~] Native tests cover supported required schemas, optional unsupported major versions and required unsupported features. Full major/minor/patch compatibility matrix remains open.
 - Cross-layer references reject wrong era-map IDs/revisions, unknown province IDs and incompatible coordinate/datum declarations.
 - Layer failure isolation leaves unrelated layer state intact.
 - Render-order and visibility tests verify deterministic composition without merging ownership.
