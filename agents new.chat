@@ -655,5 +655,5 @@ Branch: `feature/android-stgmap02-runtime-foundation`.
 
 - Active branch: `feature/a0-layer-package-preflight`, based on main after PR #32.
 - `LayerPayloadSource` opens catalog-relative paths and returns a forward-only stream. `PreflightLayerPackage` validates catalog identity/path/limits, verifies full streams against expected SHA-256, and closes each opened stream.
-- Required-layer missing/corrupt payloads abort readiness. Optional-layer missing/corrupt payloads are isolated and reported in the per-layer result array.
+- Required-layer missing/corrupt payloads abort readiness. Optional-layer missing/corrupt/IO-failed payloads are isolated and reported in the per-layer result array. Preflight rechecks safe paths, rejects duplicate payload paths, validates per-layer byte limits, and closes every opened stream.
 - Preflight does not decode payload formats, mutate active runtime state or activate renderers. The next step is integrating the ready plan with actual layer readers and lifecycle management.
