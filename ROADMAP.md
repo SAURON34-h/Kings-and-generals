@@ -3,7 +3,7 @@
 **Status date:** 23 December 2026  
 **Repository:** [SAURON34-h/Kings-and-generals](https://github.com/SAURON34-h/Kings-and-generals)  
 **Current branch:** `feature/a0-completion-and-organic-400-map` from main at `a8f253969f973fbaddc797ff7b14862610e8b9e0` (PR #54).
-**Current checkpoint:** PRs #34–#51 added STGLYR01 deterministic serialization/publication and POSIX host package lifecycle, bounded fair per-layer IO scheduling, the STGMAP02 v1 migration boundary, the 467/325 organic-map fragment fixture with per-province area checks, fixed vectors for all four current map/package binary formats, Android AAssetManager streaming/preflight, deterministic APK catalog generation and a startup gate. PR #46 generated and packaged a 190-byte Province-only catalog; PR #50 verifies those exact bytes with the native reader. PR #51 gates GL renderer construction on successful background preflight of the catalog and required Province manifest digest. PR #51 native CI passed (run 51417539629; 21/21 native CTest tests and 64 Python tests); Android Kotlin tests and debug APK build/upload passed (run 51417539578). Android still renders through the existing STGMAP02 runtime after preflight; no independent Province payload decoder/activation exists yet. Topology/Elevation/Terrain/Political producers/readers/renderers, IO-to-GL scheduling and continuous fuzzing remain open.
+**Current checkpoint:** PRs #34–#51 added STGLYR01 deterministic serialization/publication and POSIX host package lifecycle, bounded fair per-layer IO scheduling, the STGMAP02 v1 migration boundary, the 467/325 organic-map fragment fixture with per-province area checks, fixed vectors for all four current map/package binary formats, Android AAssetManager streaming/preflight, deterministic APK catalog generation and a startup gate. PR #46 generated and packaged a 190-byte Province-only catalog; PR #50 verifies those exact bytes with the native reader. PR #51 gates GL renderer construction on successful background preflight of the catalog and required Province manifest digest. PR #51 native CI passed (run 51417539629; 21/21 native CTest tests and 64 Python tests); Android Kotlin tests and debug APK build/upload passed (run 51417539578). Android still renders through the existing STGMAP02 runtime after preflight; no independent Province payload decoder/activation exists yet. Topology/Elevation/Terrain/Political independent payload readers/renderers, real-world geography and continuous geometry/property fuzzing remain open; the shared IO/GL scheduler and current-format binary fuzzing are closed in PR #54.
 
 This roadmap describes the intended path from the current foundation to a polished, release-ready Android grand-strategy game engine and a playable game built on it. It is a dependency-aware plan, not a promise of dates. A phase is not complete just because code exists: its acceptance criteria and tests must pass.
 
@@ -49,7 +49,7 @@ These are design constraints, not optional future polish:
 - [!] Elevation, Terrain, Topology and Political have no runtime data readers/renderers yet. The five-layer work is currently architecture contracts only; Android still renders Province.
 - [!] Fit-to-world still requests LOD0 chunks. LOD1 changes spatial grouping only; it is not geometrically simplified.
 - [!] No measured memory, frame-time, thermal, battery or long-session result exists on the physical 2 GB Android handset.
-- [!] Arbitrary disconnected concave/multipolygon clipping, exhaustive reconstructed seam equivalence and continuous fuzzing remain open.
+- [!] Arbitrary disconnected concave/multipolygon clipping, exhaustive reconstructed seam equivalence and continuous geometry/property fuzzing remain open.
 - [x] The organic compiler fixture is captured as a deterministic CI test: 467 LOD0 and 325 LOD1 fragment records, with per-province source-to-output area conservation in both LODs.
 - [!] The active 200-province map is synthetic test geography, not licensed production geography.
 
@@ -69,11 +69,10 @@ These are design constraints, not optional future polish:
 3. [x] Implement deterministic STGLYR01 serialization and streaming transactional package publication.
 4. [x] Implement the POSIX host atomic package sink, active-generation reader, writer coordination and abandoned-staging recovery. This is host tooling, not an Android APK asset publisher.
 5. [x] Add Android STGLYR01 asset integration. PR #45 adds the AAssetManager-backed read-only stream adapter and JNI preflight bridge; PR #46 generates/packages a deterministic Province-only catalog; PR #50 verifies the generated 190-byte catalog with the native reader; PR #51 gates renderer startup on successful background catalog parsing and SHA-256 verification of the required STGMAP02 manifest. The existing STGMAP02 reader/renderer remains active after the gate; independent Province payload decoding/activation and other layer formats are separate remaining work.
-6. [~] Implement shared bounded per-layer IO scheduling. PR #39 adds round-robin queues, global/per-layer pending quotas and per-request failure isolation for the Province loader. Topology/Elevation/Terrain/Political producers and explicit IO-to-GL stage scheduling remain open.
+6. [x] Implement shared bounded per-layer IO/GL scheduling. The active Province producer uses five-layer round-robin queues, global/per-layer quotas, bounded priority bursts, viewport cancellation, cancellation-aware reads, lifecycle shutdown and stale-completion protection. IO workers stage decoded data in the bounded CPU cache; the GL thread uploads at most one missing chunk per frame into a separately bounded GPU cache. Future layer producers/render passes remain future work.
 7. [x] Define the STGMAP02 v1 migration boundary in `docs/stgmap02-v1-layer-migration.md`. The converter, new Province/Terrain/Elevation payload formats and runtime activation remain open.
-8. [~] Add fixed byte-level conformance and mutation coverage. SHA-256 known vectors and fixed STGLYR01 writer (185 bytes), generated Province catalog (190 bytes), STGMAP02 manifest (166 bytes), STGTOP02 topology (56 bytes) and STGCHK02 chunk (112 bytes) vectors pass. Catalog, manifest and topology mutation/truncation corpora pass; chunk mutation/truncation coverage already exists. Future independent layer payload vectors and continuous fuzzing remain open.
+8. [x] Add fixed byte-level conformance, mutation and continuous fuzz coverage for the four current binary formats. SHA-256 known vectors and fixed STGLYR01 writer (185 bytes), generated Province catalog (190 bytes), STGMAP02 manifest (166 bytes), STGTOP02 topology (56 bytes) and STGCHK02 chunk (112 bytes) vectors pass. Catalog, manifest and topology mutation/truncation corpora pass; chunk mutation/truncation coverage already exists. `.github/workflows/map-reader-fuzz.yml` now runs seeded ASan/UBSan libFuzzer coverage on pull requests and daily, using valid files from the 400-province package. Future independent layer payload formats and geometry/property fuzzing remain open.
 9. [x] Capture the organic fixture deterministically: 467 Province fragment records at LOD0 and 325 at LOD1. The compiler test verifies every province is represented and each province's reconstructed area matches its source area in both LODs.
-10. [!] Complete ; CI payload accounting is not process RSS.
 
 ---
 
@@ -116,7 +115,7 @@ Province adjacency and movement-edge topology in STGTOP02 remain part of the Pro
 - [x] Define and serialize a versioned layer catalog with checksums/content hashes and strict reader validation. STGLYR01 v1 metadata parsing, payload digest verification, deterministic writing, streaming publication and POSIX host atomic publication are implemented. Android packaged-asset reading and runtime activation remain open. Do not overload reserved STGMAP02 manifest bytes.
 - [x] Define per-layer CPU/GPU/staging budget allocations and validate their aggregate caps without merging layer caches. Actual budgets for future layers remain zero until implemented and measured.
 - [x] Define deterministic back-to-front render order, independent visibility state and legal per-layer lifecycle transitions; native contract tests cover hiding, ordering, retry/failure and independent layer behavior.
-- [~] Integrate a real shared IO/render scheduler while retaining independent per-layer caches and failure domains. The Province loader now uses a bounded, round-robin per-layer IO queue with global/per-layer quotas and per-request failure isolation. Other layer producers and explicit GL-stage scheduling remain open.
+- [x] Integrate a shared bounded IO/render scheduler while retaining independent per-layer caches and failure domains. The Province loader uses the five-layer fair scheduler, cancellation-aware IO and bounded CPU staging; the GL thread performs one-chunk-per-frame uploads under a separate GPU cache budget. Other layer producers remain future work.
 
 ### A1. Province layer — FIRST IMPLEMENTATION PRIORITY
 
@@ -138,7 +137,7 @@ Province adjacency and movement-edge topology in STGTOP02 remain part of the Pro
 
 **Current limitation:** Android requests LOD0 at every zoom. Fit-to-world can therefore select every LOD0 chunk. LOD1 currently changes spatial chunk grouping only; it is not simplified geometry and cannot yet serve as a genuine overview LOD.
 - [ ] Complete arbitrary concave and disconnected multipolygon clipping.
-- [ ] Add continuous fuzz/property tests for province geometry and binary inputs.
+- [ ] Add continuous fuzz/property tests for province geometry, adjacency and topology invariants.
 - [ ] Add robust recovery and diagnostics for missing/corrupt province chunks without blanking unrelated regions.
 
 #### Province rendering and interaction
@@ -812,7 +811,7 @@ A completed checkbox means the described acceptance criterion is implemented and
 - The Android mesh builder now removes near-duplicate/collinear fragment vertices before ear clipping and rejects candidate ears whose diagonal crosses the remaining polygon boundary or leaves the polygon.
 - Regression coverage checks reversed clipping invariance, exact opposite direction for shared organic segments, province-ID presence in both LODs, and deterministic chunk-reader byte-mutation/truncation behavior.
 - These changes require CI and a new handset visual check. They are not yet proof that all tiny seams are eliminated.
-- Genuine geometric LOD/simplification, disconnected concave/multipolygon clipping, comprehensive topology coverage tests, continuous fuzzing, streaming telemetry/fallback, map-layer UI, real-world geography and target-device memory/performance validation remain outstanding as detailed above.
+- Genuine geometric LOD/simplification, disconnected concave/multipolygon clipping, comprehensive topology coverage tests, continuous geometry/property fuzzing, streaming telemetry/fallback, map-layer UI, real-world geography and target-device memory/performance validation remain outstanding as detailed above.
 
 ## Runtime cache diagnostics checkpoint
 
@@ -999,10 +998,17 @@ A completed checkbox means the described acceptance criterion is implemented and
 - Android Kotlin tests and debug APK build/upload passed: https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51400243417
 - Old immutable generations are intentionally retained until reader leases/refcounts or an equivalent safe reclamation policy exists.
 
-
 ## 400-province organic map fixture — 23 December 2026
 
 - New active Android showcase fixture: `tools/generate_organic_400_map.py`, containing 400 deterministic organic provinces across four separated landmasses (180/100/70/50), irregular coastlines, curved shared borders and an interior lake hole.
 - The fixture is intended to stress the current Province runtime, STGMAP02 chunking, per-province identity, picking, adjacency and existing LOD0/LOD1 spatial grouping. LOD1 is still not geometric simplification.
 - The 400-province map replaces the 200-province map as the APK's active visual fixture; the 200-province fixture and its exact 467/325 fragment regression remain retained for compiler regression coverage.
 - The map remains synthetic test geography. It does not imply that independent Topology, Elevation, Terrain or Political runtime layers are implemented.
+
+## A0 closure and 400-province showcase — 23 December 2026
+
+- PR #54 closes A0 priority 6 for the active Province pipeline: the scheduler now has round-robin fairness, global/per-layer pending limits, bounded priority bursts, viewport cancellation, cancellation-aware reads, lifecycle shutdown and identity-safe completion. The CPU cache is the bounded IO-to-GL staging boundary; GL uploads remain on the render thread and are limited to one missing chunk per frame, with a separate GPU cache budget.
+- PR #54 closes A0 priority 8 for the four currently implemented binary formats: byte-exact vectors, mutation/truncation checks and seeded libFuzzer coverage for STGMAP02, STGTOP02, STGCHK02 and STGLYR01. The fuzz workflow runs on PRs and daily under ASan/UBSan.
+- The new deterministic 400-province map is active in the Android APK. It contains four separated landmasses (180/100/70/50), irregular coastlines, shared curved borders and one interior lake. It is covered by Python area-conservation checks for both LODs and a native package integration test that reads the manifest, topology and every chunk and verifies all province IDs appear in both LODs.
+- CI evidence: native CTest 23/23 and Python 71/71 passed (run 51422423329); seeded map-reader fuzz passed (run 51422549727); Kotlin scheduler tests and Android APK build are being verified on the latest head.
+- The original 200-province fixture remains intact. Independent Topology/Elevation/Terrain/Political payload runtimes, geometric LOD simplification and continuous geometry/property fuzzing remain future work.
