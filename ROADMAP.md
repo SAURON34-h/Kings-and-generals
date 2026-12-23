@@ -2,7 +2,7 @@
 
 **Status date:** 23 December 2026  
 **Repository:** [SAURON34-h/Kings-and-generals](https://github.com/SAURON34-h/Kings-and-generals)  
-**Current branch:** `feature/a0-layer-package-preflight` (catalog-to-payload preflight under implementation; PR #32 is merged).
+**Current branch:** `main` (PR #33 merged; catalog-to-payload preflight passed native and Android CI).
 **Current checkpoint:** PR #27 was squash-merged as `e07645067772e2f5f6403133b042e1b205dff474`; PR #28 as `f192150cf1645264a898c7156b52b11114bdc276`; and PR #30 as `b887a8b56a2d5264edaf5f46f2254c2992fd93a9`; and PR #31 as `307d8b1dce85704cd3706a1dfb5feac96919402d`. Native and Android CI passed for the five-layer descriptor contracts, STGLYR01 metadata reader and streaming SHA-256 primitive. The five independent layers are Province, Topology, Elevation, Terrain and Political, with per-layer format compatibility, memory-budget, visibility, render-order and lifecycle contracts. STGLYR01 validates bounded catalog metadata, safe paths, nonzero SHA-256 metadata and dependency graphs. The streaming SHA-256 primitive and bounded stream verifier are implemented and merged; the new preflight now connects catalog entries to payload streams, but full decode/activation and renderer integration remain open. Android skips resident CPU-cache chunks and displays cache payload MiB/budget, cached/total chunk counts and cumulative successful loads. Fit-to-world still uses LOD0; genuine geometric LOD is not implemented. Physical 2 GB handset profiling and broader geometry validation remain open.
 
 This roadmap describes the intended path from the current foundation to a polished, release-ready Android grand-strategy game engine and a playable game built on it. It is a dependency-aware plan, not a promise of dates. A phase is not complete just because code exists: its acceptance criteria and tests must pass.
@@ -63,7 +63,7 @@ These are design constraints, not optional future polish:
 ### Remaining A0 priorities
 
 1. [x] Implement the STGLYR01 serialized layer catalog and bounded metadata reader with safe paths, per-layer version checks, SHA-256 metadata and dependency validation. Payload digest verification, writer/compiler and atomic package publication remain open.
-4. [~] Connect STGLYR01 entries to a platform payload source and preflight all required/optional layer streams before activation. Current preflight verifies digests and isolates optional failures; payload decoding and actual activation remain open.
+4. [x] Connect STGLYR01 entries to a platform payload source and preflight all required/optional layer streams before activation. Preflight verifies digests and isolates optional failures; payload decoding and actual activation remain open.
 5. Implement a deterministic STGLYR01 writer/compiler and atomic package publication after payload digest verification is integrated.
 6. Implement a real shared bounded IO/render scheduler with per-layer queues/quotas, fair priority and failure isolation; keep caches independently owned.
 7. Complete the STGMAP02 v1 migration plan so terrain IDs/table data are retired from the Province package only through a versioned format transition.
@@ -952,9 +952,19 @@ A completed checkbox means the described acceptance criterion is implemented and
 - Next A0 work: connect STGLYR01 catalog entries to a platform payload source, open only validated relative paths, verify each complete stream before activation, and isolate a failed optional layer from the rest of the map. Catalog writer/compiler and atomic package publication also remain open.
 
 
-## STGLYR01 package preflight — current work
+## STGLYR01 package preflight — merged
 
 - Branch: `feature/a0-layer-package-preflight`, based on PR #32 merged main commit `6a11379e62a261bfc49c4a397fa8e864f02e81c6`.
 - Adds a `LayerPayloadSource` abstraction and preflight pass that opens only safe relative catalog paths, verifies every complete stream against its SHA-256 digest, and applies per-layer maximum byte limits.
 - Required-layer absence or digest failure aborts preflight. Missing/corrupt optional layers are recorded and isolated; they do not prevent Province and other required layers from becoming ready.
 - Preflight does not decode layer data or activate renderers. It returns a readiness/status plan for the later runtime integration.
+
+
+## PR #33 — STGLYR01 package preflight — merged 23 December 2026
+
+- PR #33 was squash-merged into `main` as `d4df8f468a9f81fe773812f64568562e950bf086`.
+- Added a `LayerPayloadSource` platform boundary and preflight pass that rechecks safe relative paths, rejects duplicate payload paths, applies per-layer byte limits, verifies complete streams against catalog SHA-256 values and closes each opened stream.
+- Missing/corrupt required layers abort readiness. Missing/corrupt/unreadable optional layers are isolated and reported per layer.
+- Preflight does not decode payload formats or activate renderers. Native CI passed all native tests, map compiler tests and benchmark: https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51388296678
+- Android Kotlin tests and debug APK build/upload passed: https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51388296809
+- Next A0 work: deterministic STGLYR01 writer/compiler and atomic package publication, then format-specific layer readers and lifecycle/renderer activation.

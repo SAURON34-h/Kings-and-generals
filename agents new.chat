@@ -651,9 +651,18 @@ Branch: `feature/android-stgmap02-runtime-foundation`.
 - The verifier is not yet connected to STGLYR01 catalog entries or package activation. Next work: implement the platform payload source adapter, open only validated relative paths, verify each full stream before activation, and isolate optional-layer failures. Catalog writer/compiler and atomic publication remain open.
 
 
-## STGLYR01 package preflight — current work
+## STGLYR01 package preflight — merged
 
 - Active branch: `feature/a0-layer-package-preflight`, based on main after PR #32.
 - `LayerPayloadSource` opens catalog-relative paths and returns a forward-only stream. `PreflightLayerPackage` validates catalog identity/path/limits, verifies full streams against expected SHA-256, and closes each opened stream.
 - Required-layer missing/corrupt payloads abort readiness. Optional-layer missing/corrupt/IO-failed payloads are isolated and reported in the per-layer result array. Preflight rechecks safe paths, rejects duplicate payload paths, validates per-layer byte limits, and closes every opened stream.
 - Preflight does not decode payload formats, mutate active runtime state or activate renderers. The next step is integrating the ready plan with actual layer readers and lifecycle management.
+
+
+## PR #33 merged — STGLYR01 package preflight — 23 December 2026
+
+- PR #33 was squash-merged into `main` as `d4df8f468a9f81fe773812f64568562e950bf086`.
+- Preflight rechecks safe relative paths, rejects duplicate payload paths, validates per-layer maximum byte limits, verifies complete streams against catalog SHA-256 and closes each opened stream.
+- Required-layer absence or digest failure aborts readiness. Optional-layer missing/corrupt/IO failures are isolated and reported per layer.
+- Native CI passed all native tests, map compiler tests and benchmark (run `51388296678`). Android Kotlin tests and debug APK build/upload passed (run `51388296809`).
+- The preflight does not decode layer payloads or activate renderers. Next: implement deterministic catalog writer/compiler and atomic publication, then format-specific layer readers and lifecycle activation.
