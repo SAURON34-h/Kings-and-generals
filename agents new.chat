@@ -570,10 +570,10 @@ Branch: `feature/android-stgmap02-runtime-foundation`.
 - Serialized catalog parsing, actual shared async scheduling, future layer runtimes and target-device profiling remain open.
 
 
-## Province compiler area-conservation follow-up
+## Province compiler area-conservation follow-up — completed in PR #41
 
-- A 467-piece build with no reported area errors was reported during the current map work, but the exact generated input/output and assertion are not yet pinned in repository CI.
-- Before treating this as verified, add a deterministic fixture that asserts emitted fragment count, no missing/duplicate fragments and source-to-output area conservation across chunk boundaries and supported LODs.
+- The organic 200-province fixture is deterministic in CI: exactly 467 Province fragment records at LOD0 and 325 at LOD1.
+- Tests assert all 200 province IDs are represented and reconstructed per-province area matches source area in both LODs. This verifies the reported result for this fixture; arbitrary disconnected multipolygon clipping and exhaustive seam equivalence remain open.
 
 
 ## PR #28 five-layer foundation — current branch
