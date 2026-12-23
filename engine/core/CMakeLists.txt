@@ -10,6 +10,7 @@ add_library(strategos_core STATIC
     src/map/stgmap02_chunk_selector.cpp
     src/map/map_layer_descriptor.cpp
     src/map/map_layer_catalog_reader.cpp
+    src/map/map_layer_catalog_writer.cpp
     src/map/sha256.cpp
     src/map/layer_payload_verifier.cpp
     src/map/layer_package_preflight.cpp
