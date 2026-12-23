@@ -58,7 +58,7 @@ The map consists of five independently stored/versioned layers composed at runti
 4. Hydrography — connected rivers, tributaries, lakes and other water features that cross provinces and chunks.
 5. Political — mutable ownership, country colours and political borders.
 
-Mountain ranges are represented primarily by elevation and terrain data; optional named feature metadata must not duplicate source surfaces. Province boundaries must not split rivers or other continuous physical features. Implementation order is strict: Province, then Elevation, Terrain, Hydrography and Political, with an exit gate between each. Keep formats, storage, caches, visibility and lifecycle independent, joined by shared map identity/coordinate metadata and explicit map-local province references. Back-to-front composition is Elevation → Terrain → Hydrography → Province boundaries/interaction → Political → interaction/UI markers.
+Mountain ranges are represented primarily by elevation and terrain data; optional named feature metadata must not duplicate source surfaces. Province boundaries must not split rivers or other continuous physical features. Implementation order is strict: Province, then Elevation, Terrain, Hydrography and Political, with an exit gate between each. Keep formats, storage, caches, visibility and lifecycle independent, joined by shared map identity/coordinate metadata and explicit map-local province references. Back-to-front passes are Province base → Elevation → Terrain → Hydrography → Province borders → Political → interaction/UI markers.
 
 ### Phase A remaining work — categorized by layer
 

@@ -32,7 +32,7 @@ Budgets are explicit byte counts. Zero allocations are valid for layers not yet 
 
 ## Rendering and visibility contract
 
-Back-to-front order: Elevation relief, Terrain surface classification, Hydrography, Province boundaries/interaction geometry, Political ownership/borders, then interaction highlights and UI markers.
+Back-to-front passes: Province base/land coverage → Elevation relief → Terrain surface classification → Hydrography → Province borders/interaction geometry → Political ownership/borders → interaction highlights/UI markers. Province visibility controls both its base and border passes.
 
 The in-memory render schedule omits hidden layers while preserving this order. Android currently renders only the Province layer; this contract does not claim that other renderers exist.
 
