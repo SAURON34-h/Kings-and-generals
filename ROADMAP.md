@@ -2,8 +2,8 @@
 
 **Status date:** 23 December 2026  
 **Repository:** [SAURON34-h/Kings-and-generals](https://github.com/SAURON34-h/Kings-and-generals)  
-**Current branch:** `fix/a0-cache-residency-diagnostics` (CI pending).
-**Current checkpoint:** PR #26 cleanup is merged to `main` as `7201b160f4ea3ee980627849ae22e5eef4eba3f0`. STGMAP02 is the sole Android runtime map source. Current work filters already-cached chunks before scheduling, displays CPU cache payload residency, loaded/total chunk counts and cumulative successful loads. Fit-to-world still uses LOD0; genuine geometric LOD is not implemented. Physical 2 GB handset profiling and broader geometry validation remain open.
+**Current branch:** `main` (PR #27 merged).
+**Current checkpoint:** PR #27 was squash-merged to `main` as `e07645067772e2f5f6403133b042e1b205dff474`. Native and Python CI passed; Kotlin unit tests and Android debug build passed. Android now skips resident CPU-cache chunks and displays cache payload MiB/budget, cached/total chunk counts and cumulative successful loads. Fit-to-world still uses LOD0; genuine geometric LOD is not implemented. Physical 2 GB handset profiling and broader geometry validation remain open.
 
 This roadmap describes the intended path from the current foundation to a polished, release-ready Android grand-strategy game engine and a playable game built on it. It is a dependency-aware plan, not a promise of dates. A phase is not complete just because code exists: its acceptance criteria and tests must pass.
 
