@@ -1,0 +1,29 @@
+# STGLYR01 transactional package publisher
+
+## Purpose
+
+`PublishLayerPackage` is the platform-neutral package assembly coordinator. It consumes an in-memory catalog description plus forward-only layer streams, computes each payload's SHA-256 while copying it to a staging sink, serializes the final catalog, writes the catalog last, and requests a single atomic commit.
+
+## Bounded memory
+
+Payloads are copied through the existing fixed 8 KiB verification buffer. No full layer payload is retained in memory. The catalog is bounded by the STGLYR01 64 KiB format cap. Each layer has an independent maximum byte limit.
+
+## Dependency and optional-layer behavior
+
+Layers are processed in deterministic dependency-first order. A missing, unreadable, invalid or over-limit optional layer is omitted. Optional dependants of a failed optional layer are also omitted without opening their streams. A required layer failure, or a required layer depending on an omitted layer, aborts the entire transaction.
+
+## Transaction contract
+
+The sink must stage all files separately from the currently published package. `CommitAtomically` must expose the complete new package as one replacement; `Abort` must discard staging and leave the previous package untouched. The catalog is written after all surviving payloads, so it never describes a payload that was not completely copied and hashed.
+
+The publisher does not implement filesystem operations. A platform adapter must implement the sink contract using the platform's supported atomic publication primitive. If the adapter cannot guarantee atomic replacement, it must fail the commit rather than expose a partial package.
+
+## Failure handling
+
+Every successfully opened source stream is closed. A partial optional file is cancelled before the layer is omitted. Required-layer, sink, catalog serialization and commit failures abort the transaction. The result reports the failing layer and bytes copied before commit.
+
+## Current limitations
+
+- No filesystem-backed host sink or Android asset sink is included.
+- Crash recovery, fsync/durability policy, temporary-directory cleanup and concurrent publisher coordination remain open.
+- Payload format decoding and runtime layer activation are separate later stages.
