@@ -47,3 +47,10 @@ The host reader accepts only a bounded numeric/hyphen generation ID ending in on
 
 
 The active package reader is now implemented for POSIX host builds. It validates the active pointer, parses the bounded catalog and preflights every payload digest before exposing the catalog. Android's packaged-asset source remains a separate integration step.
+
+
+## Writer coordination and abandoned staging
+
+The POSIX host sink obtains a non-blocking exclusive flock on `.publisher.lock` before staging. A second publisher cannot enter while the first transaction is active. After acquiring the lock, the sink removes abandoned `.staging-*` directories and `.active-*.tmp` pointer files left by interrupted attempts. Pointer temporaries are created exclusively with no-follow semantics and fsynced before atomic replacement.
+
+The sink intentionally does not delete old immutable package generations. Existing readers may still hold a generation ID; safe reclamation requires an explicit lease/refcount or reader-lifetime policy.

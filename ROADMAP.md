@@ -2,7 +2,7 @@
 
 **Status date:** 23 December 2026  
 **Repository:** [SAURON34-h/Kings-and-generals](https://github.com/SAURON34-h/Kings-and-generals)  
-**Current branch:** `main` (PR #37 POSIX active package reader merged; stale staging cleanup and writer coordination remain open).
+**Current branch:** `feature/a0-posix-writer-lock-and-staging-recovery` (exclusive writer lock and stale staging cleanup under implementation; PR #37 reader is merged).
 **Current checkpoint:** PR #27 was squash-merged as `e07645067772e2f5f6403133b042e1b205dff474`; PR #28 as `f192150cf1645264a898c7156b52b11114bdc276`; and PR #30 as `b887a8b56a2d5264edaf5f46f2254c2992fd93a9`; PR #31 as `307d8b1dce85704cd3706a1dfb5feac96919402d`; PR #33 as `d4df8f468a9f81fe773812f64568562e950bf086`; PR #34 as `816cc8bddc64cdae7a745e5be71693c92d0039a0`; PR #35 as `2f5df26846980df995fb41d020bfd1bd27ec182e`; and PR #36 as `02b6a256b3e429e38193bf97da82b8df71970d55`. Native and Android CI passed for the five-layer descriptor contracts, STGLYR01 metadata reader and streaming SHA-256 primitive. The five independent layers are Province, Topology, Elevation, Terrain and Political, with per-layer format compatibility, memory-budget, visibility, render-order and lifecycle contracts. STGLYR01 validates bounded catalog metadata, safe paths, nonzero SHA-256 metadata and dependency graphs. The streaming SHA-256 primitive and bounded stream verifier are implemented and merged; the bounded preflight verifies packaged payloads, and the deterministic writer is merged. A transactional publisher now streams payloads, computes digests, prunes optional dependants and stages the catalog last. Its transaction contract is merged; a real filesystem-backed atomic sink adapter remains open. Full decode/activation and renderer integration remain open. Android skips resident CPU-cache chunks and displays cache payload MiB/budget, cached/total chunk counts and cumulative successful loads. Fit-to-world still uses LOD0; genuine geometric LOD is not implemented. Physical 2 GB handset profiling and broader geometry validation remain open.
 
 This roadmap describes the intended path from the current foundation to a polished, release-ready Android grand-strategy game engine and a playable game built on it. It is a dependency-aware plan, not a promise of dates. A phase is not complete just because code exists: its acceptance criteria and tests must pass.
@@ -1034,4 +1034,13 @@ A completed checkbox means the described acceptance criterion is implemented and
 - Parses the catalog within the 64 KiB STGLYR01 bound and runs payload SHA-256 preflight before exposing the catalog. Required-layer failures leave the caller's destination unchanged; optional failures are isolated.
 - Native build/tests, map compiler tests and benchmark passed: https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51399161242
 - Android Kotlin tests and debug APK build/upload passed: https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51399162150
-- Remaining: exclusive writer coordination and stale staging cleanup, old-generation reclamation policy, Android asset reader integration and runtime activation.
+- Remaining: old-generation reclamation policy, Android asset reader integration and runtime activation.
+
+
+## POSIX writer coordination and staging recovery — current work
+
+- Branch: `feature/a0-posix-writer-lock-and-staging-recovery`, based on PR #37 documentation commit `9d8481859d6082bcf95c0fe9c376d6759fa110a6`.
+- The host sink acquires a non-blocking exclusive `flock` on `.publisher.lock` before staging a package. Concurrent publishers fail safely rather than interleave.
+- While holding the lock, startup removes abandoned `.staging-*` directories and `.active-*.tmp` pointer files from crashed attempts.
+- Old immutable published generations are not deleted; no reader lease/refcount protocol exists yet.
+- Pointer temp files are created exclusively with no-follow semantics and fsynced before atomic rename.

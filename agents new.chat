@@ -728,3 +728,12 @@ Branch: `feature/android-stgmap02-runtime-foundation`.
 - Strictly parses the bounded catalog and verifies every layer digest before making the catalog available. Optional layer failures are isolated; required failures reject readiness without mutating the caller's destination.
 - Native CI passed (run `51399161242`); Android Kotlin tests and debug APK build/upload passed (run `51399162150`).
 - Next: add exclusive POSIX writer coordination and safe cleanup of abandoned staging directories. Do not delete old published generations until reader lifetime/lease semantics exist.
+
+
+## POSIX writer coordination and staging recovery — current work
+
+- Active branch: `feature/a0-posix-writer-lock-and-staging-recovery`, based on main after PR #37 and documentation commit `9d8481859d6082bcf95c0fe9c376d6759fa110a6`.
+- The POSIX host sink takes a non-blocking exclusive flock on `.publisher.lock` before package staging. A concurrent writer is rejected.
+- Under that lock, startup removes abandoned `.staging-*` directories and `.active-*.tmp` pointer files. The lock is released on commit, abort and every failed Begin path.
+- Active pointer temp files are created with O_CREAT|O_EXCL|O_NOFOLLOW and fsynced before the same-filesystem atomic rename.
+- Do not delete prior immutable generations until reader leases/refcounts or another safe reclamation protocol is implemented.

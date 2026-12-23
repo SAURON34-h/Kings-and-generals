@@ -3,17 +3,20 @@
 #include "strategos/map/map_layer_catalog_reader.hpp"
 
 #include <atomic>
+#include <cerrno>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
 #include <string>
+#include <string_view>
 #include <system_error>
 #include <utility>
 
 #include <fcntl.h>
 #include <unistd.h>
+#include <sys/file.h>
 
 namespace strategos::map {
 namespace {
@@ -41,6 +44,51 @@ bool SyncDirectory(const std::filesystem::path& path) noexcept {
     (void)::close(fd);
     return ok;
 }
+
+bool WritePointerFile(const std::filesystem::path& path, std::string_view generation) noexcept {
+    const int fd = ::open(path.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC | O_NOFOLLOW, 0600);
+    if (fd < 0) return false;
+    auto write_all = [fd](const char* data, std::size_t size) noexcept {
+        std::size_t offset = 0;
+        while (offset < size) {
+            const auto count = ::write(fd, data + offset, size - offset);
+            if (count > 0) {
+                offset += static_cast<std::size_t>(count);
+                continue;
+            }
+            if (count < 0 && errno == EINTR) continue;
+            return false;
+        }
+        return true;
+    };
+    constexpr char newline = '\n';
+    bool ok = write_all(generation.data(), generation.size()) && write_all(&newline, 1U);
+    if (ok) ok = ::fsync(fd) == 0;
+    (void)::close(fd);
+    if (!ok) (void)::unlink(path.c_str());
+    return ok;
+}
+
+bool CleanupAbandonedStaging(const std::filesystem::path& root) noexcept {
+    std::error_code error;
+    for (std::filesystem::directory_iterator it(root, error), end; !error && it != end; it.increment(error)) {
+        const auto name = it->path().filename().string();
+        const bool abandoned_stage = name.rfind(".staging-", 0U) == 0U;
+        const bool abandoned_pointer = name.rfind(".active-", 0U) == 0U &&
+                                       name.size() >= 5U && name.substr(name.size() - 4U) == ".tmp";
+        if (!abandoned_stage && !abandoned_pointer) continue;
+        std::filesystem::remove_all(it->path(), error);
+        if (error) return false;
+    }
+    return !error;
+}
+
+void ReleaseWriterLock(int& lock_fd) noexcept {
+    if (lock_fd < 0) return;
+    (void)::flock(lock_fd, LOCK_UN);
+    (void)::close(lock_fd);
+    lock_fd = -1;
+}
 }  // namespace
 
 PosixAtomicLayerPackageSink::PosixAtomicLayerPackageSink(std::filesystem::path package_root)
@@ -49,10 +97,25 @@ PosixAtomicLayerPackageSink::PosixAtomicLayerPackageSink(std::filesystem::path p
 PosixAtomicLayerPackageSink::~PosixAtomicLayerPackageSink() { Abort(); }
 
 bool PosixAtomicLayerPackageSink::Begin() noexcept {
-    if (begun_ || root_.empty()) return false;
+    if (begun_ || lock_fd_ >= 0 || root_.empty()) return false;
     std::error_code error;
     std::filesystem::create_directories(root_ / "packages", error);
     if (error) return false;
+    const auto packages_status = std::filesystem::symlink_status(root_ / "packages", error);
+    if (error || !std::filesystem::is_directory(packages_status) ||
+        std::filesystem::is_symlink(packages_status)) return false;
+
+    lock_fd_ = ::open((root_ / ".publisher.lock").c_str(),
+                      O_CREAT | O_RDWR | O_CLOEXEC | O_NOFOLLOW, 0600);
+    if (lock_fd_ < 0) return false;
+    if (::flock(lock_fd_, LOCK_EX | LOCK_NB) != 0) {
+        ReleaseWriterLock(lock_fd_);
+        return false;
+    }
+    if (!CleanupAbandonedStaging(root_)) {
+        ReleaseWriterLock(lock_fd_);
+        return false;
+    }
 
     for (unsigned attempt = 0; attempt < 16U; ++attempt) {
         generation_id_ = MakeGenerationId();
@@ -65,9 +128,13 @@ bool PosixAtomicLayerPackageSink::Begin() noexcept {
             committed_ = false;
             return true;
         }
-        if (error && error != std::errc::file_exists) return false;
+        if (error && error != std::errc::file_exists) {
+            ReleaseWriterLock(lock_fd_);
+            return false;
+        }
         error.clear();
     }
+    ReleaseWriterLock(lock_fd_);
     return false;
 }
 
@@ -124,14 +191,7 @@ bool PosixAtomicLayerPackageSink::CommitAtomically() noexcept {
     package_directory_published_ = true;
     if (!SyncDirectory(package_directory_.parent_path())) return false;
 
-    {
-        std::ofstream pointer(temporary_pointer_, std::ios::binary | std::ios::out | std::ios::trunc);
-        if (!pointer) return false;
-        pointer << generation_id_ << '\n';
-        pointer.flush();
-        if (!pointer.good()) return false;
-    }
-    if (!SyncFile(temporary_pointer_)) return false;
+    if (!WritePointerFile(temporary_pointer_, generation_id_)) return false;
 
     // POSIX rename replaces an existing regular file atomically when both paths
     // are on the same filesystem. Both paths live directly under package_root.
@@ -140,6 +200,7 @@ bool PosixAtomicLayerPackageSink::CommitAtomically() noexcept {
     committed_ = true;
     begun_ = false;
     (void)SyncDirectory(root_);  // Best-effort directory durability after atomic visibility.
+    ReleaseWriterLock(lock_fd_);
     return true;
 }
 
@@ -154,6 +215,7 @@ void PosixAtomicLayerPackageSink::Abort() noexcept {
     }
     current_file_path_.clear();
     begun_ = false;
+    ReleaseWriterLock(lock_fd_);
 }
 
 }  // namespace strategos::map
