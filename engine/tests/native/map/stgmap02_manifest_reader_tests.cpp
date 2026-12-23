@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <cstdlib>
 #include <iostream>
+#include <span>
 #include <string_view>
 #include <vector>
 
@@ -41,6 +42,56 @@ std::vector<std::byte> Fixture(std::string_view path = "chunks/l0/0_0.stgc") {
     U32(b, 48); U32(b, 48); U32(b, 0x12345678U);
     for (const char c : path) U8(b, static_cast<std::uint8_t>(c));
     return b;
+}
+
+
+bool Check(bool condition, std::string_view message);
+
+std::vector<std::byte> HexBytes(std::string_view hex) {
+    const auto nibble = [](const char c) -> unsigned {
+        if (c >= '0' && c <= '9') return static_cast<unsigned>(c - '0');
+        if (c >= 'a' && c <= 'f') return static_cast<unsigned>(c - 'a' + 10);
+        if (c >= 'A' && c <= 'F') return static_cast<unsigned>(c - 'A' + 10);
+        return 0U;
+    };
+    std::vector<std::byte> bytes;
+    if ((hex.size() & 1U) != 0U) return bytes;
+    bytes.reserve(hex.size() / 2U);
+    for (std::size_t i = 0; i < hex.size(); i += 2U) {
+        bytes.push_back(static_cast<std::byte>((nibble(hex[i]) << 4U) | nibble(hex[i + 1U])));
+    }
+    return bytes;
+}
+bool GoldenVectorAndMutationCorpus() {
+    constexpr std::string_view golden = "5354474d4150303202005000000000000100000001000000010000000000000000000000000000000000000000000000000000000000f03f000000000000f03f5000000000000000580000006400000000000000000000000100640000000000ff80808000000000000000000000000000000000000000000000803f0000803f00000000120000003000000030000000785634126368756e6b732f6c302f305f302e73746763";
+    const auto original = Fixture();
+    if (!Check(original == HexBytes(golden), "STGMAP02 manifest matches fixed golden bytes")) return false;
+    for (std::size_t offset = 0; offset < original.size(); ++offset) {
+        for (unsigned bit = 0; bit < 8U; ++bit) {
+            auto mutated = original;
+            mutated[offset] ^= static_cast<std::byte>(1U << bit);
+            StgMap02Manifest destination;
+            destination.province_count = 77U;
+            const auto result = StgMap02ManifestReader::Read(mutated, destination);
+            if (!result.ok() && destination.province_count != 77U) {
+                return Check(false, "failed manifest mutation preserves destination");
+            }
+            if (result.ok() && (destination.province_count == 0U ||
+                destination.chunks.size() != 1U || destination.chunks[0].path.empty())) {
+                return Check(false, "accepted manifest mutation retains structural invariants");
+            }
+        }
+    }
+    for (std::size_t length = 0; length < original.size(); ++length) {
+        StgMap02Manifest destination;
+        destination.province_count = 99U;
+        const auto truncated = std::span<const std::byte>(original.data(), length);
+        if (StgMap02ManifestReader::Read(truncated, destination).ok() ||
+            destination.province_count != 99U) {
+            return Check(false, "truncated manifest rejected without changing destination");
+        }
+    }
+    return true;
 }
 
 bool Check(bool condition, std::string_view message) {
@@ -82,7 +133,7 @@ bool FailedReadPreservesDestination() {
 
 int main() {
     if (!ValidManifest() || !RejectsTruncationAndTraversal() ||
-        !FailedReadPreservesDestination()) return EXIT_FAILURE;
+        !FailedReadPreservesDestination() || !GoldenVectorAndMutationCorpus()) return EXIT_FAILURE;
     std::cout << "STGMAP02 manifest reader tests passed.\n";
     return EXIT_SUCCESS;
 }

@@ -820,3 +820,11 @@ Branch: `foundation/a0-generated-android-layer-catalog`
 - MainActivity reads the catalog with a 64 KiB cap and invokes the native AAssetManager preflight from a daemon background thread. The preflight reads payloads through a fixed 8 KiB verifier buffer and enforces an 8 MiB Province payload limit.
 - This is a verification bridge, not an independent layer runtime. The existing STGMAP02 renderer still renders/picks provinces; no separate Province payload decoder or activation path has been implemented. The catalog digest binds the manifest bytes, and STGMAP02 v1 does not embed era-map identity fields itself.
 - Remaining A0: independently versioned Province payload/activation migration, Topology/Elevation/Terrain/Political formats and runtime, shared IO-to-GL scheduling, broader format fuzz/conformance, true province LOD, complex clipping/seam proof, and physical 2 GB handset profiling.
+
+
+## Current format-conformance branch — STGMAP02/STGTOP02 vectors
+
+Branch: `foundation/a0-stgmap-format-vectors`
+- Adds byte-exact fixed vectors for a minimal STGMAP02 v2 manifest (166 bytes) and STGTOP02 v2 topology (56 bytes).
+- Adds deterministic one-bit mutation corpora across every byte and all truncation lengths for both readers. Rejected parses must preserve the destination; accepted mutations must retain core structural invariants.
+- This does not complete the A0 format audit: STGCHK02 has mutation/truncation coverage already but still needs a separately frozen golden vector; additional package/layer formats and continuous fuzzing remain open.

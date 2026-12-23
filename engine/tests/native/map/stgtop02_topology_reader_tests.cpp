@@ -4,6 +4,8 @@
 #include <cstdint>
 #include <cstdlib>
 #include <iostream>
+#include <span>
+#include <string_view>
 #include <vector>
 
 namespace {
@@ -40,6 +42,55 @@ std::vector<std::byte> Fixture() {
     b[31] = static_cast<std::byte>(crc >> 24U);
     return b;
 }
+
+bool Check(bool ok, const char* message);
+
+std::vector<std::byte> HexBytes(std::string_view hex) {
+    const auto nibble = [](const char c) -> unsigned {
+        if (c >= '0' && c <= '9') return static_cast<unsigned>(c - '0');
+        if (c >= 'a' && c <= 'f') return static_cast<unsigned>(c - 'a' + 10);
+        if (c >= 'A' && c <= 'F') return static_cast<unsigned>(c - 'A' + 10);
+        return 0U;
+    };
+    std::vector<std::byte> bytes;
+    if ((hex.size() & 1U) != 0U) return bytes;
+    bytes.reserve(hex.size() / 2U);
+    for (std::size_t i = 0; i < hex.size(); i += 2U) {
+        bytes.push_back(static_cast<std::byte>((nibble(hex[i]) << 4U) | nibble(hex[i + 1U])));
+    }
+    return bytes;
+}
+bool GoldenVectorAndMutationCorpus() {
+    constexpr std::string_view golden = "535447544f5030320200200002000000020000000c000000000000009813e3c9000000000100000000006400010000000000000000006400";
+    const auto original = Fixture();
+    if (!Check(original == HexBytes(golden), "STGTOP02 topology matches fixed golden bytes")) return false;
+    for (std::size_t offset = 0; offset < original.size(); ++offset) {
+        for (unsigned bit = 0; bit < 8U; ++bit) {
+            auto mutated = original;
+            mutated[offset] ^= static_cast<std::byte>(1U << bit);
+            StgTop02Topology destination;
+            destination.province_count = 77U;
+            const auto result = StgTop02TopologyReader::Read(mutated, 2U, destination);
+            if (!result.ok() && destination.province_count != 77U) {
+                return Check(false, "failed topology mutation preserves destination");
+            }
+            if (result.ok() && (destination.province_count != 2U || destination.edges.size() != 2U)) {
+                return Check(false, "accepted topology mutation retains structural invariants");
+            }
+        }
+    }
+    for (std::size_t length = 0; length < original.size(); ++length) {
+        StgTop02Topology destination;
+        destination.province_count = 99U;
+        const auto truncated = std::span<const std::byte>(original.data(), length);
+        if (StgTop02TopologyReader::Read(truncated, 2U, destination).ok() ||
+            destination.province_count != 99U) {
+            return Check(false, "truncated topology rejected without changing destination");
+        }
+    }
+    return true;
+}
+
 bool Check(bool ok, const char* message) {
     if (!ok) std::cerr << "FAILED: " << message << '\n';
     return ok;
@@ -80,7 +131,8 @@ bool PreservesDestinationOnFailure() {
 }  // namespace
 
 int main() {
-    if (!Valid() || !RejectsCorruptionAndBadReference() || !PreservesDestinationOnFailure())
+    if (!Valid() || !RejectsCorruptionAndBadReference() || !PreservesDestinationOnFailure() ||
+        !GoldenVectorAndMutationCorpus())
         return EXIT_FAILURE;
     std::cout << "STGTOP02 topology reader tests passed.\n";
     return EXIT_SUCCESS;
