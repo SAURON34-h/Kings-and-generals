@@ -1,11 +1,11 @@
 # Strategos Maximum — New Chat Handoff
 
-**Read this file before changing code.** Current main baseline is `bde98e0a477a368c8729c633145ba68a03c29bcb` (23 December 2026). PRs #34–#44 are merged. They add STGLYR01 writing/publication and POSIX host lifecycle, bounded fair per-layer IO scheduling, the STGMAP02 v1 migration boundary, organic fragment/area regression coverage and STGLYR01 golden-vector/mutation tests. The latest implementation branch `foundation/a0-android-asset-payload-source` adds an Android AAssetManager-backed read-only payload source and JNI preflight bridge; this branch is not merged yet.
+**Read this file before changing code.** Current main baseline is `154b0a4a86e9eb5401a44833cad589e80e5a3211` (23 December 2026). PRs #34–#45 are merged. They add STGLYR01 writing/publication and POSIX host lifecycle, bounded fair per-layer IO scheduling, the STGMAP02 v1 migration boundary, organic fragment/area regression coverage and STGLYR01 golden-vector/mutation tests. The latest implementation branch `foundation/a0-android-asset-payload-source` adds an Android AAssetManager-backed read-only payload source and JNI preflight bridge; this branch is not merged yet.
 
 ## Project identity and constraints
 
 - Repository: https://github.com/SAURON34-h/Kings-and-generals
-- Main baseline: `bde98e0a477a368c8729c633145ba68a03c29bcb`.
+- Main baseline: `154b0a4a86e9eb5401a44833cad589e80e5a3211`.
 - PR #38 merge commit: `201483d243f1738339d6d53de5dd846065e4bedf`; PR #39 scheduler merge commit: `f1eaf265e2ce55a7564f1dbee140c4655d638198`.
 - Engine: **Strategos Maximum**
 - Native Android: Kotlin shell, C++20 core, JNI, OpenGL ES 3.0.
@@ -800,3 +800,13 @@ Branch: `foundation/a0-android-asset-payload-source`
 - JNI result array layout: [catalog_reader_code, preflight_code, layer_count, catalog_element_index], followed by five integers per layer [kind, status, verification_code, verified_bytes_low32, verified_bytes_high32].
 - This is an adapter and preflight bridge only. No `layers.stglayer` catalog is generated/packaged yet, Kotlin startup does not invoke it, and no payload is activated or decoded by this path. Current rendering remains on the existing STGMAP02 Province pipeline.
 - Build/CI must verify the NDK Android target. Do not treat a successful APK build as proof of runtime asset verification or 2 GB performance.
+
+
+## Current A0 branch — generated Android catalog and startup preflight
+
+Branch: `foundation/a0-generated-android-layer-catalog`
+- Adds `tools/generate_stglayer_catalog.py`, a deterministic offline generator for a Province-only STGLYR01 v1 catalog. It reads the generated STGMAP02 manifest, checks the v2/80-byte header and province count, enforces the 8 MiB runtime payload bound, hashes the manifest, and writes canonical little-endian catalog bytes.
+- The current synthetic fixture uses explicit identity metadata: map set `synthetic-fixtures`, era map `organic-200-v1`, revision 1, coordinate reference `local-planar-v1`. These are test fixture identifiers, not real-world geography.
+- Gradle generates the catalog into the same APK asset directory as `map.stgmap2`. Kotlin loads the catalog with a 64 KiB cap and invokes the JNI AAssetManager preflight bridge from a daemon background thread.
+- Startup status indicates only that the catalog parsed and the Province manifest payload digest matched. It does not mean the Province payload has been decoded or activated by the renderer; the existing STGMAP02 runtime remains active.
+- A Python regression test covers deterministic output, metadata, path, province count and SHA-256 binding. Android CI must build both supported ABIs.
