@@ -759,11 +759,12 @@ Branch: `feature/android-stgmap02-runtime-foundation`.
 - Do not mark A0 complete until its agreed exit criteria are implemented and verified. Do not claim 2 GB device performance from CI results.
 
 
+
+
 ## Latest verified A0 update — 23 December 2026
 
-- PR #39 is merged to main as f1eaf265e2ce55a7564f1dbee140c4655d638198.
-- Native core tests, map compiler tests and benchmark passed: https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51403437160.
-- Android Kotlin unit tests and debug APK build/upload passed: https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51403437154.
-- The Province chunk loader now uses a bounded fair per-layer IO scheduler. It has a global pending limit of 64 and per-layer limit of 32, includes in-flight requests in quotas, prevents duplicate pending keys and isolates request failures. Failed Province chunks are retried only on a fresh viewport scheduling pass.
-- The STGMAP02 v1 migration ownership boundary is documented. It explicitly preserves v1 compatibility, moves terrain class/coverage and base movement modifiers to Terrain (with effective costs resolved by scenario rules), and prohibits treating legacy terrain elevation presets as physical Elevation samples.
-- Migration conversion, Android AAssetManager package source, independent layer decoders/activation, IO-to-GL back-pressure, conformance/fuzz tests, the reproducible 467-fragment area fixture and physical 2 GB device profiling remain open.
+- PR #39 scheduler merge commit: f1eaf265e2ce55a7564f1dbee140c4655d638198. Native CI: https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51403437160. Android Kotlin tests and APK build/upload: https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51403437154.
+- PR #40 migration-boundary merge commit: 734c03a15459ea946f52dd964b7c1a25f762a0f4. Native CI: https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51404634687. Android Kotlin tests and APK build/upload: https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51404634673.
+- The STGMAP02 v1 migration boundary is documented in docs/stgmap02-v1-layer-migration.md. It preserves the legacy reader, assigns terrain class/coverage and base movement modifiers to Terrain, leaves effective movement-cost calculation to scenario policy, and forbids converting legacy elevation presets into physical elevation samples.
+- Current branch foundation/a0-467-fragment-area-fixture adds deterministic fragment-count and per-province area-conservation tests for both LODs of the organic 200-province map. First CI run will report exact counts; then lock the expected count into the fixture.
+- Remaining A0 work includes Android AAssetManager package source/preflight/activation, real Topology/Elevation/Terrain/Political producers and decoders, IO-to-GL back-pressure, complete format conformance/fuzz coverage, and physical 2 GB device profiling. A0 is not complete yet.
