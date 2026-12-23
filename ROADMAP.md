@@ -2,8 +2,8 @@
 
 **Status date:** 23 December 2026  
 **Repository:** [SAURON34-h/Kings-and-generals](https://github.com/SAURON34-h/Kings-and-generals)  
-**Current branch:** `feature/a0-layer-catalog-reader` (STGLYR01 bounded reader under implementation; PR #28 is already merged to main).
-**Current checkpoint:** PR #27 was squash-merged as `e07645067772e2f5f6403133b042e1b205dff474`; PR #28 was squash-merged as `f192150cf1645264a898c7156b52b11114bdc276`. Native and Android CI passed for the five-layer descriptor contract, including per-layer data-format major/minor compatibility validation. Android skips resident CPU-cache chunks and displays cache payload MiB/budget, cached/total chunk counts and cumulative successful loads. The five independent layers are Province, Topology, Elevation, Terrain and Political, with per-layer memory-budget validation, visibility/render-order and lifecycle contracts. STGLYR01 catalog parsing is now the active A0 work on a feature branch; payload digest verification, package activation and actual multi-layer runtime integration remain open. Fit-to-world still uses LOD0; genuine geometric LOD is not implemented. Physical 2 GB handset profiling and broader geometry validation remain open.
+**Current branch:** `main` (PR #30 merged; STGLYR01 metadata reader verified by native and Android CI).
+**Current checkpoint:** PR #27 was squash-merged as `e07645067772e2f5f6403133b042e1b205dff474`; PR #28 as `f192150cf1645264a898c7156b52b11114bdc276`; and PR #30 as `b887a8b56a2d5264edaf5f46f2254c2992fd93a9`. Native and Android CI passed for the five-layer descriptor contracts and STGLYR01 metadata reader. The five independent layers are Province, Topology, Elevation, Terrain and Political, with per-layer format compatibility, memory-budget, visibility, render-order and lifecycle contracts. STGLYR01 validates bounded catalog metadata, safe paths, nonzero SHA-256 metadata and dependency graphs, but does not yet verify payload bytes or activate packages. Android skips resident CPU-cache chunks and displays cache payload MiB/budget, cached/total chunk counts and cumulative successful loads. Fit-to-world still uses LOD0; genuine geometric LOD is not implemented. Physical 2 GB handset profiling and broader geometry validation remain open.
 
 This roadmap describes the intended path from the current foundation to a polished, release-ready Android grand-strategy game engine and a playable game built on it. It is a dependency-aware plan, not a promise of dates. A phase is not complete just because code exists: its acceptance criteria and tests must pass.
 
@@ -62,7 +62,7 @@ These are design constraints, not optional future polish:
 
 ### Remaining A0 priorities
 
-1. [~] Implement the STGLYR01 serialized layer catalog and bounded reader with safe paths, version checks, digest metadata and dependency validation. Payload digest verification, writer/compiler and atomic package publication remain open.
+1. [x] Implement the STGLYR01 serialized layer catalog and bounded metadata reader with safe paths, per-layer version checks, SHA-256 metadata and dependency validation. Payload digest verification, writer/compiler and atomic package publication remain open.
 2. Implement a real shared bounded IO/render scheduler with per-layer queues/quotas, fair priority and failure isolation; keep caches independently owned.
 3. Complete the STGMAP02 v1 migration plan so terrain IDs/table data are retired from the Province package only through a versioned format transition.
 4. Audit byte-level format conformance with fixed test vectors and add continuous property-based/fuzz tests for manifests, topology, chunks and layer catalogs.
@@ -107,7 +107,7 @@ Province adjacency and movement-edge topology in STGTOP02 remain part of the Pro
 - [!] Validate the latest border precision/triangulation changes on the physical handset; CI is not a substitute for visual inspection.
 - [x] Define five independent layer kinds and an in-memory descriptor contract with shared era-map identity, independent data-format versions and map-local province-reference validation.
 - [~] Define the migration boundary from STGMAP02 v1's embedded terrain ID/table and terrain-preset elevation/movement-cost fields to independent Terrain, Elevation and scenario-rule data. Preserve v1 read compatibility; no v1 field is silently repurposed.
-- [ ] Define and serialize a versioned layer catalog with checksums/content hashes, strict reader validation and atomic package publication. Do not overload reserved STGMAP02 manifest bytes.
+- [~] Define and serialize a versioned layer catalog with checksums/content hashes and strict reader validation. STGLYR01 v1 metadata parsing is implemented; payload digest verification, writer/compiler and atomic package publication remain open. Do not overload reserved STGMAP02 manifest bytes.
 - [x] Define per-layer CPU/GPU/staging budget allocations and validate their aggregate caps without merging layer caches. Actual budgets for future layers remain zero until implemented and measured.
 - [x] Define deterministic back-to-front render order, independent visibility state and legal per-layer lifecycle transitions; native contract tests cover hiding, ordering, retry/failure and independent layer behavior.
 - [~] Integrate a real shared IO/render scheduler while retaining independent per-layer caches and failure domains. Current code defines contracts only; actual multi-layer workers and GL passes await later layer implementations.
@@ -893,13 +893,23 @@ A completed checkbox means the described acceptance criterion is implemented and
 - PR #28 was squash-merged into `main` as `f192150cf1645264a898c7156b52b11114bdc276`.
 - Native CI passed: https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51381418773
 - Android CI passed, including Kotlin tests and debug APK artifact upload: https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51381418812
-- A0 remains in progress. Next work: serialized layer catalog design/parser, content integrity and package activation. Manifest path safety must be implemented before any catalog path is used to open assets.
+- A0 remains in progress. Next work: verify payload SHA-256 values before activation, implement a deterministic catalog writer/compiler and atomic package publication, then connect validated catalogs to package activation. Manifest path safety is already enforced by the metadata reader.
 
 
-## STGLYR01 layer catalog reader — current work
+## STGLYR01 layer catalog reader — merged
 
 - Branch: `feature/a0-layer-catalog-reader`, based on merged main commit `3a69b99bea55b664455efd6d53eec17ebe264a4c`.
 - Adds a separate 68-byte-header/64-byte-record binary catalog capped at 64 KiB; it does not change STGMAP02 v1 or reinterpret reserved bytes.
 - Reader validates shared identity and era-map revision, per-layer format compatibility, canonical records, safe relative paths, nonzero SHA-256 metadata, and present acyclic dependencies.
 - Native tests cover valid parsing, unsupported versions, traversal/duplicate paths, invalid dependencies, zero digest, truncation and destination preservation. The first CI run caught a fixture expectation mismatch for truncated string-table metadata; the fixture now updates total-size metadata to exercise the intended section-bound check.
 - Reader does not open paths or verify payload bytes yet; payload verification and package activation remain later A0 tasks.
+
+
+## PR #30 — STGLYR01 and topology correction — merged 23 December 2026
+
+- PR #30 was squash-merged into `main` as `b887a8b56a2d5264edaf5f46f2254c2992fd93a9`.
+- Restored the approved independent layers and sequence: Province → Topology → Elevation → Terrain → Political. Topology stores connected physical-feature networks; Province/STGTOP02 retains province adjacency/movement edges.
+- Added STGLYR01 v1 bounded metadata parsing (64 KiB maximum), safe relative path validation, per-layer format compatibility, required Province validation, nonzero SHA-256 metadata, and acyclic dependency validation.
+- Native CI passed all 14 tests plus map compiler tests and map graph benchmark: https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51384796510
+- Android Kotlin tests and debug APK build/upload passed: https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51384796553
+- The reader does not open layer payloads or verify their digests. Next A0 work is payload SHA-256 verification, catalog writing/compilation, atomic package publication and package activation.

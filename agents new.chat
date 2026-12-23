@@ -1,12 +1,12 @@
 # Strategos Maximum — New Chat Handoff
 
-**Read this file before changing code.** PR #27 cache diagnostics are merged to main as `e07645067772e2f5f6403133b042e1b205dff474`. PR #28 five-layer descriptor contracts are merged to main as `f192150cf1645264a898c7156b52b11114bdc276`. Current implementation branch: `feature/a0-layer-catalog-reader` (STGLYR01 bounded reader in progress; PR #28 remains merged on main).
+**Read this file before changing code.** PR #27 cache diagnostics are merged to main as `e07645067772e2f5f6403133b042e1b205dff474`. PR #28 five-layer descriptor contracts are merged to main as `f192150cf1645264a898c7156b52b11114bdc276`. Current implementation branch: `main`. PR #30 added the STGLYR01 metadata reader and restored the approved Topology layer model.
 
 ## Project identity and constraints
 
 - Repository: https://github.com/SAURON34-h/Kings-and-generals
 - Main baseline: PR #27 merged as `e07645067772e2f5f6403133b042e1b205dff474`.
-- Current branch: `main`; PR #28 is merged and verified by native and Android CI.
+- Current branch: `main`; PR #28 and PR #30 are merged and verified by native and Android CI.
 - Engine: **Strategos Maximum**
 - Native Android: Kotlin shell, C++20 core, JNI, OpenGL ES 3.0.
 - Design target: deep, modular grand strategy; 2 GB RAM is the minimum design target, not yet a verified performance claim.
@@ -27,7 +27,7 @@ Read `docs/era-map-identity.md`.
 - Save files must identify the exact era-map ID and revision.
 - Load only the active era map; do not preload every era. Retain bounded transition metadata and bounded active-map CPU/GPU caches.
 
-## Current implementation — main after PR #28 merge
+## Current implementation — main after PR #30 merge
 
 ### Android renderer and runtime
 - Kotlin Android shell with JNI into a C++20 core and OpenGL ES 3.0 renderer.
@@ -558,7 +558,7 @@ Branch: `feature/android-stgmap02-runtime-foundation`.
 - Descriptor schema major 1 is supported; minor revisions may add optional fields only. Each layer's data-format major must match the explicit supported-major entry supplied by that layer's reader; its data-format minor must not exceed that reader's supported minor. Unsupported versions are rejected before package activation.
 - Cross-layer province references must match the active era-map ID and stay within the province layer's map-local ID range.
 - Native tests cover valid independent layer versions, duplicate/missing layers, schema-major rejection, mismatched era revisions, cross-era references and out-of-range province IDs.
-- This does not yet implement a serialized layer catalog, content-hash verification, runtime Geography/Political layers, layer-specific memory budgets or renderer composition.
+- STGLYR01 v1 metadata parsing is now implemented. Payload content-hash verification, catalog writing/compilation, atomic publication, package activation, per-layer runtime caches and non-Province renderers remain open.
 
 
 ## Five-layer map foundation contract update — 23 December 2026
@@ -604,13 +604,22 @@ Branch: `feature/android-stgmap02-runtime-foundation`.
 - The descriptor validator checks shared map identity, per-layer data-format major/minor support, province references, and required Province presence. Runtime contracts cover per-layer CPU/GPU/staging budgets, visibility, render order and lifecycle transitions.
 - Native CI passed: run `51381418773`. Android Kotlin tests and debug APK build/upload passed: run `51381418812`.
 - PR #29 on `feature/a0-independent-map-layer-contracts` was closed as superseded. Keep the foundation branch as the sole integration history; continue new work from `main`.
-- Next A0 work: design and implement the serialized layer catalog and strict bounded parser, then content integrity and package activation. Add safe relative-path checks before any catalog path is opened. Physical 2 GB handset profiling and all future layer runtimes remain open.
+- Next A0 work: verify payload SHA-256 values, implement the catalog writer/compiler and atomic publication, then connect the catalog to package activation. Safe relative-path checks are already enforced by the metadata reader. Physical 2 GB handset profiling and future layer runtimes remain open.
 
 
-## STGLYR01 layer catalog reader — current work
+## STGLYR01 layer catalog reader — merged
 
-- Active branch: `feature/a0-layer-catalog-reader`, based on merged main commit `3a69b99bea55b664455efd6d53eec17ebe264a4c`.
+- PR #30 is merged into main as `b887a8b56a2d5264edaf5f46f2254c2992fd93a9`.
 - STGLYR01 is a separate 68-byte-header/64-byte-record metadata catalog capped at 64 KiB. Do not change STGMAP02 v1 or reuse its reserved bytes.
 - Reader validates map-set/era-map/revision/CRS identity, each layer's supported data-format major/minor, sorted unique layer records, required Province, safe relative paths, nonzero SHA-256 metadata and present acyclic dependencies. Section extents are checked without overflow on 32-bit Android.
 - Parse into a temporary object; preserve the caller's destination on failure. Never open a layer path from the metadata reader.
 - Payload SHA-256 verification, writer/compiler, atomic publication, package activation, runtime IO/cache integration and rendering remain future work.
+
+
+## PR #30 merged — STGLYR01 and topology correction — 23 December 2026
+
+- PR #30 was squash-merged into `main` as `b887a8b56a2d5264edaf5f46f2254c2992fd93a9`.
+- The five independent layers are Province, Topology, Elevation, Terrain and Political. Physical feature connectivity belongs to Topology; province adjacency/movement edges remain in Province/STGTOP02.
+- STGLYR01 v1 metadata reader is bounded to 64 KiB and validates identity/revision, per-layer data-format major/minor compatibility, canonical layer records, required Province, safe relative paths, nonzero SHA-256 metadata, and acyclic dependencies.
+- Native CI passed all 14 tests plus map compiler tests and benchmark (run `51384796510`). Android Kotlin tests and debug APK build/upload passed (run `51384796553`).
+- Payload SHA-256 verification, catalog writer/compiler, atomic package publication, package activation, runtime layer caches and non-Province renderers remain open.
