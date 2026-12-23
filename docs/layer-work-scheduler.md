@@ -1,30 +1,29 @@
 # Bounded fair map-layer IO scheduler
 
-## Scope
-
-LayerWorkScheduler is the shared bounded queue for asynchronous map-layer IO work. It is deliberately separate from the layer caches: each layer retains its own cache, byte budget and failure status.
-
 ## Dispatch contract
 
 - Work is keyed by (layer, key); a key cannot be queued twice or requeued while its previous request is in flight.
-- The default total pending limit is 64 requests, including the active request.
-- Each layer may own at most 32 pending requests by default. The per-layer limit is configurable and cannot exceed the global limit.
-- Dispatch uses round-robin selection across Province, Topology, Elevation, Terrain and Political queues.
-- A request's quota and de-duplication key are released by complete, regardless of success or failure.
-- The Android dispatcher executes one request at a time on its bounded worker. Exceptions are isolated to that request and the dispatcher continues.
-- When Province requests hit their quota, later visible chunks are reconsidered after each completion, so a full queue does not permanently drop visible work. Failed chunks are suppressed for the current visible-set pass and retried when a fresh viewport scheduling pass occurs, avoiding an immediate infinite retry loop.
+- Default total pending limit is 64, including active work; each layer defaults to 32 pending requests.
+- Dispatch rotates across Province, Topology, Elevation, Terrain and Political queues.
+- HIGH/NORMAL/LOW priority is applied within each layer. A bounded high-priority burst prevents lower-priority work in that layer from starving.
+- Viewport changes cancel queued and in-flight requests that are no longer relevant. Queued requests release quota immediately; active requests retain quota until the worker observes cancellation and completes.
+- Cancellation tokens are checked between bounded asset-read steps and before native cache insertion. Cancellation is not reported as a load failure.
+- Shutdown rejects new work and cancels queued/active tokens. Completion is identity-checked and idempotent, so stale completion cannot release a newly enqueued request that reused a key.
+- The Android dispatcher executes one request at a time on a single bounded worker. Exceptions are isolated to one request.
+
+## IO-to-GL handoff
+
+1. The worker reads and validates a chunk, then inserts decoded data into the byte-bounded native CPU cache. It makes no GL calls.
+2. The GL render thread consumes visible CPU-cache entries. NativeMapRenderer::DrawStgMap02 builds/uploads at most one missing GPU chunk per frame; the GPU cache has a separate byte budget and eviction policy.
+
+The bounded CPU cache is the staging queue between IO/decode and rendering. Future layer producers must use the same scheduler quotas and layer-owned bounded staging before GL-thread composition.
 
 ## Current integration
 
-The Android Province chunk loader now uses this scheduler. The other four layer queues are available but have no payload readers or runtime producers yet. Rendering remains owned by the OpenGL ES render thread; this change does not claim a unified cross-stage IO/GL scheduler or implement layer render passes.
+- Province chunk loads use HIGH priority and obsolete viewport work is cancelled.
+- The other four layer queues and their cancellation/priority contracts are ready, but their formats/readers/producers remain future work.
+- This closes the shared scheduler foundation, not the other four layer runtimes/render passes.
 
 ## Verification
 
-Kotlin unit tests cover round-robin fairness, global and per-layer quotas, queued/in-flight de-duplication, quota release after a failed task, and empty-queue behavior.
-
-## Remaining work
-
-- Add bounded, cancellable request priorities and lifecycle-aware shutdown semantics.
-- Connect real Topology, Elevation, Terrain and Political producers as their formats/readers are implemented.
-- Add render-stage scheduling and explicit IO-to-GL handoff/back-pressure.
-- Profile queue wait time, load latency, memory and frame-time on the physical 2 GB target device.
+Kotlin tests cover fairness, quotas, de-duplication, priority ordering/starvation prevention, queued/in-flight cancellation, shutdown, failure completion and stale duplicate completion.

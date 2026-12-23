@@ -85,6 +85,16 @@ add_test(NAME strategos_organic_200_stgmap01_integration
  COMMAND strategos_large_map_asset_integration_tests "${STRATEGOS_LARGE_MAP_ASSET}")
 set_tests_properties(strategos_organic_200_stgmap01_integration PROPERTIES FIXTURES_REQUIRED strategos_organic_200_map)
 
+set(STRATEGOS_ORGANIC_400_WORK "${CMAKE_CURRENT_BINARY_DIR}/fixtures/organic_400")
+set(STRATEGOS_ORGANIC_400_STGMAP02 "${STRATEGOS_ORGANIC_400_WORK}/organic_400_stgmap02")
+add_test(NAME strategos_generate_organic_400_map
+ COMMAND "${Python3_EXECUTABLE}" "${STRATEGOS_REPOSITORY_ROOT}/tools/generate_organic_200_map.py"
+ --output-dir "${STRATEGOS_ORGANIC_400_WORK}" --province-count 400)
+set_tests_properties(strategos_generate_organic_400_map PROPERTIES FIXTURES_SETUP strategos_organic_400_map)
+add_test(NAME strategos_organic_400_stgmap02_integration
+ COMMAND strategos_stgmap02_package_integration_tests "${STRATEGOS_ORGANIC_400_STGMAP02}" 400)
+set_tests_properties(strategos_organic_400_stgmap02_integration PROPERTIES FIXTURES_REQUIRED strategos_organic_400_map)
+
 add_executable(strategos_stgtop02_topology_tests
     map/stgtop02_topology_reader_tests.cpp
 )
@@ -199,4 +209,16 @@ if(UNIX)
     target_compile_features(strategos_posix_active_layer_package_reader_tests PRIVATE cxx_std_20)
     target_compile_options(strategos_posix_active_layer_package_reader_tests PRIVATE -Wall -Wextra -Wpedantic)
     add_test(NAME strategos_posix_active_layer_package_reader_tests COMMAND strategos_posix_active_layer_package_reader_tests)
+endif()
+
+
+if(STRATEGOS_BUILD_FUZZERS)
+    if(NOT CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+        message(FATAL_ERROR "STRATEGOS_BUILD_FUZZERS requires Clang with libFuzzer")
+    endif()
+    add_executable(strategos_map_reader_fuzzer fuzz/map_reader_fuzz.cpp)
+    target_link_libraries(strategos_map_reader_fuzzer PRIVATE strategos_core)
+    target_compile_features(strategos_map_reader_fuzzer PRIVATE cxx_std_20)
+    target_compile_options(strategos_map_reader_fuzzer PRIVATE -fsanitize=fuzzer,address,undefined -fno-omit-frame-pointer -Wall -Wextra -Wpedantic)
+    target_link_options(strategos_map_reader_fuzzer PRIVATE -fsanitize=fuzzer,address,undefined)
 endif()

@@ -54,22 +54,23 @@ val generateOrganicMap by tasks.registering(Exec::class) {
  workingDir(rootProject.projectDir)
  val work=organicMapWork.get().asFile;val assets=organicMapAssets.get().asFile
  outputs.dir(assets);doFirst { work.mkdirs();assets.mkdirs() }
- commandLine("python3",rootProject.file("tools/generate_organic_200_map.py").absolutePath,"--output-dir",work.absolutePath)
+ commandLine("python3",rootProject.file("tools/generate_organic_200_map.py").absolutePath,"--output-dir",work.absolutePath,"--province-count","400")
  doLast {
-  val source=work.resolve("organic_200_stgmap02");val destination=assets.resolve("maps/organic_200_stgmap02")
+  val source=work.resolve("organic_400_stgmap02");val destination=assets.resolve("maps/organic_400_stgmap02")
   destination.mkdirs();source.copyRecursively(destination,overwrite=true)
  }
 }
-val generatedLayerCatalog=organicMapAssets.map { it.file("maps/organic_200_stgmap02/layers.stglayer").asFile }
+val generatedLayerCatalog=organicMapAssets.map { it.file("maps/organic_400_stgmap02/layers.stglayer").asFile }
 val generateLayerCatalog by tasks.registering(Exec::class) {
  dependsOn(generateOrganicMap)
  workingDir(rootProject.projectDir)
- val packageDir=organicMapAssets.get().file("maps/organic_200_stgmap02").asFile
+ val packageDir=organicMapAssets.get().file("maps/organic_400_stgmap02").asFile
  inputs.file(packageDir.resolve("map.stgmap2"))
  outputs.file(generatedLayerCatalog)
  commandLine(
   "python3",rootProject.file("tools/generate_stglayer_catalog.py").absolutePath,
-  "--package-dir",packageDir.absolutePath
+  "--package-dir",packageDir.absolutePath,
+  "--era-map-id","organic-400-v1"
  )
 }
 tasks.named("preBuild").configure { dependsOn(generateLayerCatalog) }

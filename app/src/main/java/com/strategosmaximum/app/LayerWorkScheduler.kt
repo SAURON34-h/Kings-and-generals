@@ -1,76 +1,101 @@
 package com.strategosmaximum.app
 
 import java.util.ArrayDeque
+import java.util.concurrent.CancellationException
+import java.util.concurrent.atomic.AtomicBoolean
 
-/**
- * Bounded, fair queue for map-layer IO work.
- *
- * Pending quotas include queued and currently executing requests. A request
- * remains pending until complete() is called, preventing duplicate work while
- * it is in flight. Dispatch rotates between layers so a busy Province queue
- * cannot starve later layer types.
- */
 internal class LayerWorkScheduler(
     private val maximumPending: Int = 64,
-    private val maximumPendingPerLayer: Int = 32
+    private val maximumPendingPerLayer: Int = 32,
+    private val maximumHighPriorityBurst: Int = 4
 ) {
     enum class Layer { PROVINCE, TOPOLOGY, ELEVATION, TERRAIN, POLITICAL }
-
-    internal data class Request(
-        val layer: Layer,
-        val key: Int,
-        val action: () -> Unit
-    )
-
-    private val queues = Array(Layer.values().size) { ArrayDeque<Request>() }
-    private val pendingKeys = Array(Layer.values().size) { HashSet<Int>() }
-    private var pendingCount = 0
-    private var nextLayerIndex = 0
-
+    enum class Priority { HIGH, NORMAL, LOW }
+    internal class CancellationToken {
+        private val cancelled=AtomicBoolean(false)
+        val isCancelled:Boolean get()=cancelled.get()
+        internal fun cancel(){cancelled.set(true)}
+        fun throwIfCancelled(){if(isCancelled)throw CancellationException("map-layer request cancelled")}
+    }
+    internal class Request(
+        val layer:Layer,val key:Int,val priority:Priority,val cancellation:CancellationToken,
+        internal val action:(CancellationToken)->Unit
+    ){internal var started=false}
+    private val queues=Array(Layer.values().size){Array(Priority.values().size){ArrayDeque<Request>()}}
+    private val pendingByKey=Array(Layer.values().size){HashMap<Int,Request>()}
+    private val highPriorityBursts=IntArray(Layer.values().size)
+    private var pendingCount=0
+    private var nextLayerIndex=0
+    private var closed=false
     init {
-        require(maximumPending > 0)
-        require(maximumPendingPerLayer > 0)
-        require(maximumPendingPerLayer <= maximumPending)
+        require(maximumPending>0)
+        require(maximumPendingPerLayer>0&&maximumPendingPerLayer<=maximumPending)
+        require(maximumHighPriorityBurst>0)
     }
-
-    @Synchronized
-    fun enqueue(layer: Layer, key: Int, action: () -> Unit): Boolean {
-        val index = layer.ordinal
-        if (pendingCount >= maximumPending ||
-            pendingKeys[index].size >= maximumPendingPerLayer ||
-            !pendingKeys[index].add(key)
-        ) return false
-
-        queues[index].addLast(Request(layer, key, action))
-        pendingCount++
-        return true
+    @Synchronized fun enqueue(layer:Layer,key:Int,priority:Priority=Priority.NORMAL,action:(CancellationToken)->Unit):Boolean {
+        val i=layer.ordinal
+        if(closed||pendingCount>=maximumPending||pendingByKey[i].size>=maximumPendingPerLayer||pendingByKey[i].containsKey(key))return false
+        val r=Request(layer,key,priority,CancellationToken(),action)
+        pendingByKey[i][key]=r;queues[i][priority.ordinal].addLast(r);pendingCount++;return true
     }
-
-    /** Returns the next request using round-robin layer selection. */
-    @Synchronized
-    fun pollNext(): Request? {
-        for (offset in queues.indices) {
-            val index = (nextLayerIndex + offset) % queues.size
-            val queue = queues[index]
-            if (queue.isNotEmpty()) {
-                nextLayerIndex = (index + 1) % queues.size
-                return queue.removeFirst()
-            }
+    @Synchronized fun pollNext():Request? {
+        if(closed)return null
+        for(offset in queues.indices){
+            val i=(nextLayerIndex+offset)%queues.size
+            val r=takeForLayer(i)?:continue
+            r.started=true;nextLayerIndex=(i+1)%queues.size;return r
         }
         return null
     }
-
-    /** Releases the de-duplication key and quota after success or failure. */
-    @Synchronized
-    fun complete(request: Request) {
-        if (pendingKeys[request.layer.ordinal].remove(request.key)) {
-            pendingCount--
+    private fun takeForLayer(i:Int):Request? {
+        val high=queues[i][Priority.HIGH.ordinal]
+        val normal=queues[i][Priority.NORMAL.ordinal]
+        val low=queues[i][Priority.LOW.ordinal]
+        val lower=normal.isNotEmpty()||low.isNotEmpty()
+        return if(high.isNotEmpty()&&(!lower||highPriorityBursts[i]<maximumHighPriorityBurst)){
+            highPriorityBursts[i]++;high.removeFirst()
+        }else if(normal.isNotEmpty()){
+            highPriorityBursts[i]=0;normal.removeFirst()
+        }else if(low.isNotEmpty()){
+            highPriorityBursts[i]=0;low.removeFirst()
+        }else if(high.isNotEmpty()){
+            highPriorityBursts[i]=1;high.removeFirst()
+        }else null
+    }
+    @Synchronized fun retainOnly(layer:Layer,retainedKeys:Set<Int>):Int {
+        val i=layer.ordinal;var cancelled=0
+        val iterator=pendingByKey[i].entries.iterator()
+        while(iterator.hasNext()){
+            val entry=iterator.next();if(entry.key in retainedKeys)continue
+            val r=entry.value;r.cancellation.cancel();cancelled++
+            if(!r.started){queues[i][r.priority.ordinal].remove(r);iterator.remove();pendingCount--}
+        }
+        return cancelled
+    }
+    @Synchronized fun cancel(layer:Layer,key:Int):Boolean {
+        val i=layer.ordinal;val r=pendingByKey[i][key]?:return false
+        r.cancellation.cancel()
+        if(!r.started){queues[i][r.priority.ordinal].remove(r);pendingByKey[i].remove(key);pendingCount--}
+        return true
+    }
+    @Synchronized fun shutdown(){
+        if(closed)return
+        closed=true
+        for(i in queues.indices){
+            for(p in Priority.values())queues[i][p.ordinal].clear()
+            val iterator=pendingByKey[i].entries.iterator()
+            while(iterator.hasNext()){
+                val r=iterator.next().value;r.cancellation.cancel()
+                if(!r.started){iterator.remove();pendingCount--}
+            }
         }
     }
-
-    @Synchronized
-    fun pendingCount(): Int = pendingCount
-
-    @Synchronized
-    fun queuedCount(): Int = queues.sumOf { it.size }
+    /** Identity checking prevents stale completion from releasing a reused key. */
+    @Synchronized fun complete(request:Request){
+        val i=request.layer.ordinal
+        if(pendingByKey[i][request.key]===request){pendingByKey[i].remove(request.key);pendingCount--}
+    }
+    @Synchronized fun pendingCount()=pendingCount
+    @Synchronized fun queuedCount()=queues.sumOf{layer->layer.sumOf{it.size}}
+    @Synchronized fun isShutdown()=closed
 }
