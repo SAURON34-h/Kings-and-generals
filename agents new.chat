@@ -605,3 +605,12 @@ Branch: `feature/android-stgmap02-runtime-foundation`.
 - Native CI passed: run `51381418773`. Android Kotlin tests and debug APK build/upload passed: run `51381418812`.
 - PR #29 on `feature/a0-independent-map-layer-contracts` was closed as superseded. Keep the foundation branch as the sole integration history; continue new work from `main`.
 - Next A0 work: design and implement the serialized layer catalog and strict bounded parser, then content integrity and package activation. Add safe relative-path checks before any catalog path is opened. Physical 2 GB handset profiling and all future layer runtimes remain open.
+
+
+## STGLYR01 layer catalog reader — current work
+
+- Active branch: `feature/a0-layer-catalog-reader`, based on merged main commit `3a69b99bea55b664455efd6d53eec17ebe264a4c`.
+- STGLYR01 is a separate 68-byte-header/64-byte-record metadata catalog capped at 64 KiB. Do not change STGMAP02 v1 or reuse its reserved bytes.
+- Reader validates map-set/era-map/revision/CRS identity, each layer's supported data-format major/minor, sorted unique layer records, required Province, safe relative paths, nonzero SHA-256 metadata and present acyclic dependencies.
+- Parse into a temporary object; preserve the caller's destination on failure. Never open a layer path from the metadata reader.
+- Payload SHA-256 verification, writer/compiler, atomic publication, package activation, runtime IO/cache integration and rendering remain future work.

@@ -62,7 +62,7 @@ These are design constraints, not optional future polish:
 
 ### Remaining A0 priorities
 
-1. Finish a separately versioned layer catalog with strict parsing, per-package checksums and atomic publication. Do not repurpose reserved STGMAP02 v1 fields.
+1. [~] Implement the STGLYR01 serialized layer catalog and bounded reader with safe paths, version checks, digest metadata and dependency validation. Payload digest verification, writer/compiler and atomic package publication remain open.
 2. Implement a real shared bounded IO/render scheduler with per-layer queues/quotas, fair priority and failure isolation; keep caches independently owned.
 3. Complete the STGMAP02 v1 migration plan so terrain IDs/table data are retired from the Province package only through a versioned format transition.
 4. Audit byte-level format conformance with fixed test vectors and add continuous property-based/fuzz tests for manifests, topology, chunks and layer catalogs.
@@ -896,3 +896,12 @@ A completed checkbox means the described acceptance criterion is implemented and
 - Native CI passed: https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51381418773
 - Android CI passed, including Kotlin tests and debug APK artifact upload: https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51381418812
 - A0 remains in progress. Next work: serialized layer catalog design/parser, content integrity and package activation. Manifest path safety must be implemented before any catalog path is used to open assets.
+
+
+## STGLYR01 layer catalog reader — current work
+
+- Branch: `feature/a0-layer-catalog-reader`, based on merged main commit `3a69b99bea55b664455efd6d53eec17ebe264a4c`.
+- Adds a separate 68-byte-header/64-byte-record binary catalog capped at 64 KiB; it does not change STGMAP02 v1 or reinterpret reserved bytes.
+- Reader validates shared identity and era-map revision, per-layer format compatibility, canonical records, safe relative paths, nonzero SHA-256 metadata, and present acyclic dependencies.
+- Native tests cover valid parsing, unsupported versions, traversal/duplicate paths, invalid dependencies, zero digest, truncation and destination preservation.
+- Reader does not open paths or verify payload bytes yet; payload verification and package activation remain later A0 tasks.
