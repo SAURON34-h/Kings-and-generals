@@ -47,7 +47,7 @@ Records are sorted by increasing layer kind and may not repeat a kind. Province 
 
 ## Path and integrity rules
 
-Every layer path is safe and relative. Reject absolute paths, backslashes, NUL, empty segments, `.` and `..` segments, and duplicate paths. Validate before any future package-opening operation. The v1 reader never opens paths.
+Every layer path is safe and relative. Reject absolute paths (including drive-letter paths), colons, backslashes, NUL, empty segments, `.` and `..` segments, and duplicate paths. Validate before any future package-opening operation. The v1 reader never opens paths.
 
 Every payload digest must be nonzero. STGLYR01 stores the expected SHA-256 but does not yet read payloads or verify their digests; digest verification belongs to package activation.
 

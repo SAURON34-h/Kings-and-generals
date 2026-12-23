@@ -30,7 +30,7 @@ private:
 };
 bool ValidIdentity(const std::string& s) noexcept{if(s.empty()||s.size()>kMaximumIdentityBytes)return false;for(const unsigned char c:s)if(c<0x20U||c==0x7FU)return false;return true;}
 bool SafeRelativePath(const std::string& path) noexcept{
- if(path.empty()||path.size()>kMaximumPathBytes||path.front()=='/'||path.find('\\')!=std::string::npos||path.find('\0')!=std::string::npos)return false;
+ if(path.empty()||path.size()>kMaximumPathBytes||path.front()=='/'||path.find('\\')!=std::string::npos||path.find('\0')!=std::string::npos||path.find(':')!=std::string::npos)return false;
  std::size_t start=0;while(start<=path.size()){const std::size_t end=path.find('/',start);const std::string_view part(path.data()+start,(end==std::string::npos?path.size():end)-start);if(part.empty()||part=="."||part=="..")return false;if(end==std::string::npos)break;start=end+1U;}return true;
 }
 bool ReadString(std::span<const std::byte> bytes,std::size_t strings_offset,std::uint32_t rel,std::uint16_t len,std::uint32_t strings_size,std::string& out){

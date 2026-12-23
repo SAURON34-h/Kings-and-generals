@@ -1,6 +1,6 @@
 # Strategos Maximum — New Chat Handoff
 
-**Read this file before changing code.** PR #27 cache diagnostics are merged to main as `e07645067772e2f5f6403133b042e1b205dff474`. PR #28 five-layer descriptor contracts are merged to main as `f192150cf1645264a898c7156b52b11114bdc276`. Current implementation branch: `main`.
+**Read this file before changing code.** PR #27 cache diagnostics are merged to main as `e07645067772e2f5f6403133b042e1b205dff474`. PR #28 five-layer descriptor contracts are merged to main as `f192150cf1645264a898c7156b52b11114bdc276`. Current implementation branch: `feature/a0-layer-catalog-reader` (STGLYR01 bounded reader in progress; PR #28 remains merged on main).
 
 ## Project identity and constraints
 
