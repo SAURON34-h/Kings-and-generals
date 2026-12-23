@@ -87,7 +87,7 @@ Every layer has its own descriptor, schema version, storage namespace, cache bud
 
 **Required composition:** elevation/relief base → terrain surface styling → topology feature overlays → province geometry/borders → political ownership/borders → interaction highlights and UI markers. Renderer batching may optimize this order but must preserve independent ownership and deterministic composition. Terrain must not be derived destructively from elevation; elevation and terrain can be changed, rebuilt or versioned independently.
 
-### A0. Shared map foundation — completed and partially completed
+### A0. Shared map foundation — partially completed
 
 - [x] Define STGMAP02 manifest, topology and independent chunk package architecture.
 - [x] Define stable province-ID rules and separation of static geometry from mutable scenario state.
@@ -103,10 +103,11 @@ Every layer has its own descriptor, schema version, storage namespace, cache bud
 - [x] Keep STGMAP01 reader/compiler compatibility for host-side legacy fixtures only; the reader and legacy mesh builder are excluded from Android builds, and no STGMAP01 JNI loading path remains.
 - [x] Establish a 200-province organic synthetic fixture across two landmasses for current visual and integration testing.
 - [!] Validate the latest border precision/triangulation changes on the physical handset; CI is not a substitute for visual inspection.
-- [~] Define the five-layer taxonomy and independent ownership contract in docs/map-layer-contract.md; runtime implementation remains open.
-- [ ] Add independent runtime layer descriptors, schema/version compatibility rules and cross-layer reference validation.
-- [ ] Define enforceable per-layer memory budgets and shared renderer scheduling without merging layer ownership.
-- [ ] Add cross-layer render-order, visibility and lifecycle tests.
+- [x] Define the five-layer taxonomy and independent ownership contract in docs/map-layer-contract.md.
+- [~] Add the C++20 in-memory shared MapDescriptor and validation for canonical layer IDs, required Province layer, safe unique manifest paths, supported major versions, required feature flags, per-layer/aggregate CPU-GPU-staging budgets, and exact (era_map_id, revision, province_id) references. Serialized descriptor parsing, content-digest verification, minor/patch policy enforcement, dependency-graph validation and runtime package activation remain open.
+- [ ] Connect descriptor validation to STGMAP02 package activation and isolate optional-layer failures in runtime lifecycle.
+- [~] Define per-layer memory-budget limits and enforce them during descriptor validation; runtime cache admission, shared scheduling/back-pressure and live accounting remain open.
+- [~] Add native descriptor tests for valid five-layer maps, duplicate IDs/paths, path traversal, unsupported required versions/features, optional unsupported layers, per-layer/aggregate budgets and stale/out-of-range province references. Cross-layer render-order, visibility and lifecycle tests remain open.
 
 ### A1. Province layer — FIRST IMPLEMENTATION PRIORITY
 
@@ -865,3 +866,12 @@ A completed checkbox means the described acceptance criterion is implemented and
 - Added a compact overlay showing decoded CPU cache payload MiB / budget, cached chunks / total chunks and cumulative successful chunk loads.
 - The displayed resident-byte figure accounts vector capacities, not allocator overhead, GPU/driver memory or total process RSS.
 - The app still requests LOD0 at every zoom. Fit-to-world may load all LOD0 chunks until genuine simplification, zoom-based LOD selection and fallback streaming are implemented.
+
+
+### A0 runtime descriptor checkpoint — 23 December 2026
+
+- Added `map_layer_descriptor.hpp/.cpp`: typed five-layer identity, schema versions, required/optional layer declarations, feature masks, manifest paths and CPU/GPU/staging budgets.
+- Added validation for required Province presence, duplicate layer IDs and manifest paths, traversal-safe relative paths, supported major versions, required feature support, per-layer limits and aggregate budgets.
+- Added exact era-map/revision/province-ID reference validation.
+- Added `strategos_map_layer_descriptor_tests` covering valid descriptors and key rejection cases.
+- Scope is still partial: this is an in-memory contract validator, not a serialized descriptor reader or package activation path. Minor/patch compatibility, content digests, dependency graph checks, runtime cache admission/back-pressure and renderer/lifecycle integration remain open. CI must pass before this checkpoint is treated as verified.
