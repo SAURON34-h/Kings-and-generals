@@ -555,7 +555,7 @@ Branch: `feature/android-stgmap02-runtime-foundation`.
 
 - Added shared in-memory descriptor metadata for Province, Geography and Political layers. It is separate from STGMAP02's fixed manifest header.
 - The layer-set validator requires exactly one Province descriptor, unique layer kinds and matching map-set ID, era-map ID/revision, coordinate-reference ID and province count.
-- Descriptor schema major 1 is supported; minor revisions may add optional fields only. Each layer's own data-format major is checked by its format reader.
+- Descriptor schema major 1 is supported; minor revisions may add optional fields only. Each layer's data-format major must match the explicit supported-major entry supplied by that layer's reader; its data-format minor must not exceed that reader's supported minor. Unsupported versions are rejected before package activation.
 - Cross-layer province references must match the active era-map ID and stay within the province layer's map-local ID range.
 - Native tests cover valid independent layer versions, duplicate/missing layers, schema-major rejection, mismatched era revisions, cross-era references and out-of-range province IDs.
 - This does not yet implement a serialized layer catalog, content-hash verification, runtime Geography/Political layers, layer-specific memory budgets or renderer composition.

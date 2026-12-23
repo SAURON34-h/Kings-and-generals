@@ -46,8 +46,7 @@ Each layer has its own lifecycle: Unloaded → Loading → Ready, with failure/r
 
 ## Not yet implemented
 
-- Serialized catalog schema, parser/writer, checksums/content hashes and atomic package publication.
-- Serialized catalog schema, parser/writer, checksums/content hashes and atomic package publication. The per-layer format compatibility table is now an in-memory validation contract; production readers still need to provide their actual supported versions.
+- Serialized catalog schema, parser/writer, checksums/content hashes and atomic package publication. The per-layer format compatibility table is an in-memory validation contract; production readers still need to provide their actual supported versions.
 - Safe relative manifest-path validation when catalog paths are added.
 - Real shared asynchronous IO scheduler and GL renderer integration.
 - Actual per-layer caches and Android visibility controls.
