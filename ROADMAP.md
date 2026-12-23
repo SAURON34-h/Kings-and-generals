@@ -2,8 +2,8 @@
 
 **Status date:** 23 December 2026  
 **Repository:** [SAURON34-h/Kings-and-generals](https://github.com/SAURON34-h/Kings-and-generals)  
-**Current branch:** `foundation/map-layer-descriptor-contract` (per-layer format compatibility validation added; latest CI pending).
-**Current checkpoint:** PR #27 was squash-merged to `main` as `e07645067772e2f5f6403133b042e1b205dff474`; native/Python/Kotlin tests and Android debug build passed. Android skips resident CPU-cache chunks and displays cache payload MiB/budget, cached/total chunk counts and cumulative successful loads. Current branch expands the descriptor contract to five independent layers: Province, Elevation, Terrain, Hydrography and Political. It adds per-layer memory-budget validation, visibility/render-order and lifecycle contracts, and rejects unsupported data-format major/minor versions against a per-layer reader compatibility table. Serialized catalog and actual multi-layer runtime integration remain open. Fit-to-world still uses LOD0; genuine geometric LOD is not implemented. Physical 2 GB handset profiling and broader geometry validation remain open.
+**Current branch:** `main` (PR #28 merged; five-layer descriptor contracts verified by native and Android CI).
+**Current checkpoint:** PR #27 was squash-merged as `e07645067772e2f5f6403133b042e1b205dff474`; PR #28 was squash-merged as `f192150cf1645264a898c7156b52b11114bdc276`. Native and Android CI passed for the five-layer descriptor contract, including per-layer data-format major/minor compatibility validation. Android skips resident CPU-cache chunks and displays cache payload MiB/budget, cached/total chunk counts and cumulative successful loads. The five independent layers are Province, Elevation, Terrain, Hydrography and Political, with per-layer memory-budget validation, visibility/render-order and lifecycle contracts. Serialized catalog and actual multi-layer runtime integration remain open. Fit-to-world still uses LOD0; genuine geometric LOD is not implemented. Physical 2 GB handset profiling and broader geometry validation remain open.
 
 This roadmap describes the intended path from the current foundation to a polished, release-ready Android grand-strategy game engine and a playable game built on it. It is a dependency-aware plan, not a promise of dates. A phase is not complete just because code exists: its acceptance criteria and tests must pass.
 
@@ -57,8 +57,8 @@ These are design constraints, not optional future polish:
 
 - [x] PR #27 native/Python tests passed: [run 51374787643](https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51374787643).
 - [x] PR #27 Android Kotlin unit tests and debug build passed: [run 51374787748](https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51374787748).
-- [x] PR #28 previous head passed native and Android CI: [native run 51379716254](https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51379716254), [Android run 51379716228](https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51379716228).
-- [~] New per-layer format compatibility commit is awaiting fresh native and Android CI. Do not merge until both latest-head workflows pass.
+- [x] PR #28 final head passed native CI, including native tests, map compiler tests and map graph benchmark: [run 51381418773](https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51381418773).
+- [x] PR #28 final head passed Android Kotlin unit tests and debug APK build/upload: [run 51381418812](https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51381418812).
 
 ### Remaining A0 priorities
 
@@ -887,3 +887,12 @@ A completed checkbox means the described acceptance criterion is implemented and
 - Added cross-layer province-reference validation against the exact era-map ID and map-local province-count range.
 - This is an in-memory contract and validator. Serialized catalog parsing, content-hash verification and format-specific reader compatibility tests remain open.
 - Layer-specific CPU/GPU/staging budgets, shared render scheduling and cross-layer composition/lifecycle tests remain open; Geography and Political runtime layers do not exist yet.
+
+
+## PR #28 consolidation — merged 23 December 2026
+
+- Kept `foundation/map-layer-descriptor-contract` as the integration branch and closed superseded PR #29 from `feature/a0-independent-map-layer-contracts`; no duplicate implementation was merged.
+- PR #28 was squash-merged into `main` as `f192150cf1645264a898c7156b52b11114bdc276`.
+- Native CI passed: https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51381418773
+- Android CI passed, including Kotlin tests and debug APK artifact upload: https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51381418812
+- A0 remains in progress. Next work: serialized layer catalog design/parser, content integrity and package activation. Manifest path safety must be implemented before any catalog path is used to open assets.

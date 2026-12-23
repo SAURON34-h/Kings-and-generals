@@ -1,12 +1,12 @@
 # Strategos Maximum — New Chat Handoff
 
-**Read this file before changing code.** PR #27 cache diagnostics are merged to main as `e07645067772e2f5f6403133b042e1b205dff474`. Current implementation branch: `foundation/map-layer-descriptor-contract`; check PR #28 CI before merging.
+**Read this file before changing code.** PR #27 cache diagnostics are merged to main as `e07645067772e2f5f6403133b042e1b205dff474`. PR #28 five-layer descriptor contracts are merged to main as `f192150cf1645264a898c7156b52b11114bdc276`. Current implementation branch: `main`.
 
 ## Project identity and constraints
 
 - Repository: https://github.com/SAURON34-h/Kings-and-generals
 - Main baseline: PR #27 merged as `e07645067772e2f5f6403133b042e1b205dff474`.
-- Current branch: `foundation/map-layer-descriptor-contract` (five-layer contract work).
+- Current branch: `main`; PR #28 is merged and verified by native and Android CI.
 - Engine: **Strategos Maximum**
 - Native Android: Kotlin shell, C++20 core, JNI, OpenGL ES 3.0.
 - Design target: deep, modular grand strategy; 2 GB RAM is the minimum design target, not yet a verified performance claim.
@@ -27,7 +27,7 @@ Read `docs/era-map-identity.md`.
 - Save files must identify the exact era-map ID and revision.
 - Load only the active era map; do not preload every era. Retain bounded transition metadata and bounded active-map CPU/GPU caches.
 
-## Current implementation — main after PR #27 merge; PR #28 pending
+## Current implementation — main after PR #28 merge
 
 ### Android renderer and runtime
 - Kotlin Android shell with JNI into a C++20 core and OpenGL ES 3.0 renderer.
@@ -595,3 +595,13 @@ Branch: `feature/android-stgmap02-runtime-foundation`.
 - No manifest path is present in the in-memory descriptor. If a catalog adds one, port the A0 safe-relative-path checks before opening assets: reject absolute paths, backslashes, NUL, empty, `.` and `..` segments, and duplicate normalized paths.
 - The competing feature/a0-independent-map-layer-contracts PR is superseded; do not merge it separately. Ported changes must land through PR #28.
 - Serialized catalog parsing, content digests, package activation, runtime layer scheduling/rendering and physical 2 GB handset profiling remain open.
+
+
+## PR #28 merged — five-layer descriptor foundation — 23 December 2026
+
+- PR #28 `Define shared map layer descriptors and reference validation` was squash-merged into `main` as `f192150cf1645264a898c7156b52b11114bdc276`.
+- The five layers are Province, Elevation, Terrain, Hydrography and Political. Province graph adjacency remains distinct from physical elevation/terrain data.
+- The descriptor validator checks shared map identity, per-layer data-format major/minor support, province references, and required Province presence. Runtime contracts cover per-layer CPU/GPU/staging budgets, visibility, render order and lifecycle transitions.
+- Native CI passed: run `51381418773`. Android Kotlin tests and debug APK build/upload passed: run `51381418812`.
+- PR #29 on `feature/a0-independent-map-layer-contracts` was closed as superseded. Keep the foundation branch as the sole integration history; continue new work from `main`.
+- Next A0 work: design and implement the serialized layer catalog and strict bounded parser, then content integrity and package activation. Add safe relative-path checks before any catalog path is opened. Physical 2 GB handset profiling and all future layer runtimes remain open.
