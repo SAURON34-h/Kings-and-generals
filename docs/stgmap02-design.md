@@ -13,18 +13,18 @@ A compiled map is a directory/package containing:
 - `map.stgmap2`: compact manifest and stable province directory.
 - `topology.bin`: global adjacency and special graph-edge metadata.
 - `chunks/<lod>/<x>_<y>.stgc`: independently loadable geometry chunks.
-- Optional later layers (rivers, labels, coast masks and political overlays) are separate chunk families and are not required by the first STGMAP02 implementation.
+- Elevation, Terrain, Hydrography and Political are separate versioned layer packages/catalog entries. They are not embedded in Province geometry chunks.
 
 Android should open the manifest first, then request only chunk files needed by the camera. Chunk files should be independently compressed by the APK/package system. Do not make one compressed monolithic asset and then attempt arbitrary seeking inside it.
 
 ## Manifest contents
 
-The manifest contains:
+The Province manifest contains:
 
 1. Eight-byte magic `STGMAP02`, format version and feature flags.
 2. Coordinate reference identifier and projected world bounds.
 3. A stable province directory keyed by permanent `ProvinceId`. It stores compact scenario-independent identity and static references; mutable ownership and economy values remain in scenario/save state.
-4. Terrain definitions, with IDs and presentation/rule metadata kept separate from geometry.
+4. The v1 terrain table. This is a legacy compatibility table; it is not the final independent Terrain or Elevation layer.
 5. A chunk directory. Each entry includes LOD, integer grid coordinate, world-space bounds, relative asset path, encoded byte length, decoded byte length, and content checksum.
 6. A topology reference and counts for validation.
 
@@ -34,7 +34,7 @@ Province IDs are permanent across all LODs and all chunks. IDs are appended, nev
 
 A chunk contains geometry for one spatial cell and one LOD. Each province fragment carries the stable province ID. A province may have fragments in multiple chunks because it crosses grid boundaries. Chunk boundaries must be clipped during offline compilation, not at runtime.
 
-Each chunk stores local vertex coordinates, ring/triangle data and a compact per-fragment range table. Chunk geometry is immutable. Ownership, selection, supply overlays and other frequently changing state must not be baked into the chunk.
+Each chunk stores local vertex coordinates, ring/triangle data and a compact per-fragment range table. In STGMAP02 v1, a fragment also carries a provisional terrain ID. Preserve this for v1 compatibility, but the final Terrain layer must be spatially independent and must not be encoded as a province attribute. Chunk geometry is immutable. Ownership, selection, supply overlays and other frequently changing state must not be baked into the chunk.
 
 A province that appears at several LODs retains exactly the same ID. Coarser LODs simplify geometry but must preserve a usable province footprint and a mapping to the same province ID. The compiler must reject an LOD fragment that references an unknown province.
 
@@ -65,7 +65,7 @@ The runtime must gracefully show a lower-detail parent chunk or background while
 
 ## Topology and gameplay state
 
-The topology file stores global province adjacency independently from geometry. Later it will support typed edges such as land, sea, strait, canal, river crossing and impassable connection. Geometric contact alone must not infer special movement rules.
+The STGTOP02 topology file stores global province adjacency independently from geometry. This is Province graph topology, not physical elevation, terrain or hydrography. Later it will support typed edges such as land, sea, strait, canal, river crossing and impassable connection. Geometric contact alone must not infer special movement rules.
 
 Mutable simulation state is stored in dense arrays indexed by stable province ID or in a dedicated ID-to-slot mapping if sparse IDs are introduced. Rendering consumes compact per-province overlays/lookup buffers so ownership changes do not require rebuilding static geometry.
 
@@ -114,3 +114,8 @@ STGMAP02 is not complete until:
 - camera movement loads visible chunks plus margin and evicts distant chunks;
 - automated tests cover boundaries, LOD identity, corruption, eviction and deterministic output;
 - Android debug CI passes, followed by physical-device memory and frame-time profiling.
+
+
+## Layer separation migration note
+
+STGMAP02 v1 currently bundles a terrain ID into each province fragment and stores a terrain definition table in its manifest. That table includes preset elevation and movement-cost values. This is a transitional prototype, not the target architecture: a terrain ID attached to an entire province cannot represent terrain variation inside a province, and a terrain preset is not a continuous elevation surface. Keep the v1 reader compatible. A separately versioned layer catalog must point to independent Elevation and Terrain packages, while movement costs move to scenario/rules data. Do not silently reinterpret v1 fields or add further physical-layer data to the Province package.
