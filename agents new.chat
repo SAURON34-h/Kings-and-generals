@@ -1,11 +1,11 @@
 # Strategos Maximum — New Chat Handoff
 
-**Read this file before changing code.** Current main baseline is `154b0a4a86e9eb5401a44833cad589e80e5a3211` (23 December 2026). PRs #34–#45 are merged. They add STGLYR01 writing/publication and POSIX host lifecycle, bounded fair per-layer IO scheduling, the STGMAP02 v1 migration boundary, organic fragment/area regression coverage and STGLYR01 golden-vector/mutation tests. The latest implementation branch `foundation/a0-android-asset-payload-source` adds an Android AAssetManager-backed read-only payload source and JNI preflight bridge; this branch is not merged yet.
+**Read this file before changing code.** Current main baseline is `d7034cffe024e6ec2e03cd6187ab1f2cda8764df` (23 December 2026). PRs #34–#46 are merged. They add STGLYR01 writing/publication and POSIX host lifecycle, bounded fair per-layer IO scheduling, the STGMAP02 v1 migration boundary, organic fragment/area regression coverage and STGLYR01 golden-vector/mutation tests. The latest implementation branch `foundation/a0-android-asset-payload-source` adds an Android AAssetManager-backed read-only payload source and JNI preflight bridge; this branch is not merged yet.
 
 ## Project identity and constraints
 
 - Repository: https://github.com/SAURON34-h/Kings-and-generals
-- Main baseline: `154b0a4a86e9eb5401a44833cad589e80e5a3211`.
+- Main baseline: `d7034cffe024e6ec2e03cd6187ab1f2cda8764df`.
 - PR #38 merge commit: `201483d243f1738339d6d53de5dd846065e4bedf`; PR #39 scheduler merge commit: `f1eaf265e2ce55a7564f1dbee140c4655d638198`.
 - Engine: **Strategos Maximum**
 - Native Android: Kotlin shell, C++20 core, JNI, OpenGL ES 3.0.
@@ -810,3 +810,13 @@ Branch: `foundation/a0-generated-android-layer-catalog`
 - Gradle generates the catalog into the same APK asset directory as `map.stgmap2`. Kotlin loads the catalog with a 64 KiB cap and invokes the JNI AAssetManager preflight bridge from a daemon background thread.
 - Startup status indicates only that the catalog parsed and the Province manifest payload digest matched. It does not mean the Province payload has been decoded or activated by the renderer; the existing STGMAP02 runtime remains active.
 - A Python regression test covers deterministic output, metadata, path, province count and SHA-256 binding. Android CI must build both supported ABIs.
+
+
+## Verified Android STGLYR01 integration checkpoint — 23 December 2026
+
+- PR #45 merged as `154b0a4a86e9eb5401a44833cad589e80e5a3211`. Native tests passed: https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51413818832. Android Kotlin tests and debug APK passed: https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51413818803.
+- PR #46 merged as `d7034cffe024e6ec2e03cd6187ab1f2cda8764df`. Native CI passed: https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51414856422 (21/21 native CTest tests, 64 Python tests and map benchmark). Android CI passed: https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51414856384 (Kotlin tests, generated catalog and debug APK uploaded).
+- Android Gradle now generates a deterministic 190-byte Province-only STGLYR01 catalog beside `map.stgmap2`. The catalog contains the fixture identity metadata, Province format 2.0, path `map.stgmap2` and SHA-256 of the exact manifest bytes.
+- MainActivity reads the catalog with a 64 KiB cap and invokes the native AAssetManager preflight from a daemon background thread. The preflight reads payloads through a fixed 8 KiB verifier buffer and enforces an 8 MiB Province payload limit.
+- This is a verification bridge, not an independent layer runtime. The existing STGMAP02 renderer still renders/picks provinces; no separate Province payload decoder or activation path has been implemented. The catalog digest binds the manifest bytes, and STGMAP02 v1 does not embed era-map identity fields itself.
+- Remaining A0: independently versioned Province payload/activation migration, Topology/Elevation/Terrain/Political formats and runtime, shared IO-to-GL scheduling, broader format fuzz/conformance, true province LOD, complex clipping/seam proof, and physical 2 GB handset profiling.

@@ -3,7 +3,7 @@
 **Status date:** 23 December 2026  
 **Repository:** [SAURON34-h/Kings-and-generals](https://github.com/SAURON34-h/Kings-and-generals)  
 **Current branch:** main at `154b0a4a86e9eb5401a44833cad589e80e5a3211` (PR #45 Android AAssetManager preflight source merged).
-**Current checkpoint:** PRs #34–#43 added STGLYR01 deterministic serialization/publication and POSIX host package lifecycle, bounded fair per-layer IO scheduling, the STGMAP02 v1 migration boundary, the 467/325 organic-map fragment fixture with per-province area checks, and an STGLYR01 golden byte vector plus catalog mutation corpus. PR #44 refreshed this checkpoint. PR #43 native CI passed (run 51407190914; 21/21 native CTest tests and 61 Python tests); Android Kotlin tests/debug APK passed (run 51407190893). The current A0 branch adds an Android AAssetManager-backed read-only payload source and JNI preflight bridge, but does not yet package a catalog or activate layer data. Android still renders Province only; runtime catalog activation, payload decoding, the other four layer producers and multi-layer rendering remain open. Physical 2 GB handset profiling and full format conformance/fuzz coverage remain open.
+**Current checkpoint:** PRs #34–#46 added STGLYR01 deterministic serialization/publication and POSIX host package lifecycle, bounded fair per-layer IO scheduling, the STGMAP02 v1 migration boundary, the 467/325 organic-map fragment fixture with per-province area checks, STGLYR01 golden/mutation coverage, Android AAssetManager streaming/preflight, and deterministic APK catalog generation/startup verification. PR #46 native CI passed (run 51414856422; 21/21 native CTest tests and 64 Python tests); Android Kotlin tests and debug APK build/upload passed (run 51414856384). The APK build generated a 190-byte Province-only STGLYR01 catalog and compiled the Android native target for arm64-v8a and armeabi-v7a. Startup preflight is now wired, but it verifies only the STGMAP02 manifest payload digest; no independent Province payload decoder/runtime activation exists yet. Android still renders through the existing STGMAP02 path. The other four layer producers/readers/renderers, full format conformance/fuzz coverage and physical 2 GB handset profiling remain open.
 
 This roadmap describes the intended path from the current foundation to a polished, release-ready Android grand-strategy game engine and a playable game built on it. It is a dependency-aware plan, not a promise of dates. A phase is not complete just because code exists: its acceptance criteria and tests must pass.
 
@@ -41,7 +41,7 @@ These are design constraints, not optional future polish:
 - [x] Native, Python, Kotlin and Android CI passed for PR #27 cache diagnostics.
 - [x] STGMAP01 reader/compiler retained only for host-side legacy compatibility; no STGMAP01 Android runtime path.
 - [x] In-memory five-layer descriptors, per-layer budget validation, render-pass ordering, visibility and lifecycle contracts are implemented on PR #28.
-- [~] Per-layer data-format compatibility validation now rejects unsupported major/minor versions using an explicit reader support table; tests also reject missing and duplicate support entries. Latest-head CI is pending.
+- [x] Per-layer data-format compatibility validation rejects unsupported major/minor versions using an explicit reader support table; tests reject missing and duplicate support entries.
 
 ### Known limitations — do not describe these as complete
 
@@ -50,7 +50,7 @@ These are design constraints, not optional future polish:
 - [!] Fit-to-world still requests LOD0 chunks. LOD1 changes spatial grouping only; it is not geometrically simplified.
 - [!] No measured memory, frame-time, thermal, battery or long-session result exists on the physical 2 GB Android handset.
 - [!] Arbitrary disconnected concave/multipolygon clipping, exhaustive reconstructed seam equivalence and continuous fuzzing remain open.
-- [!] The reported 467-piece compiler output has not yet been captured as a deterministic CI fixture with an area-conservation assertion.
+- [x] The organic compiler fixture is captured as a deterministic CI test: 467 LOD0 and 325 LOD1 fragment records, with per-province source-to-output area conservation in both LODs.
 - [!] The active 200-province map is synthetic test geography, not licensed production geography.
 
 ### Current automated verification
@@ -128,7 +128,7 @@ Province adjacency and movement-edge topology in STGTOP02 remain part of the Pro
 - [x] Support polygon holes in the compiler, reader and runtime triangulation.
 - [x] Generate the current organic 200-province/two-landmass stress fixture.
 - [~] Improve concave province clipping across chunk boundaries using canonical shared-edge intersection precision. Disconnected concave intersections and full arbitrary multipolygon clipping remain open.
-- [ ] Reproduce the reported 467-piece compiler output as a deterministic CI fixture; assert no missing/duplicate fragments and area conservation against source province geometry across chunks/LODs. The report has not yet been captured as a committed reproducible test.
+- [x] Reproduce the organic fixture's 467 LOD0 and 325 LOD1 province fragment records; assert all 200 provinces are represented and per-province area conservation against source geometry across both LODs. The report has not yet been captured as a committed reproducible test.
 - [~] Validate duplicate IDs, missing references, self-intersections, degenerate rings and invalid province-local references. Terrain classification is owned by the separate Terrain layer. Existing checks cover important cases, but exhaustive coverage and topology validation remain open.
 - [~] Prove cross-chunk seam equivalence and cross-LOD identity. Shared-edge direction and both-LOD ID-presence tests exist; reconstructed-boundary equivalence is not yet exhaustive.
 - [ ] Implement topology-preserving geometric simplification and a genuine overview LOD.
