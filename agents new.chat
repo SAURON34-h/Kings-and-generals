@@ -1,11 +1,11 @@
 # Strategos Maximum — New Chat Handoff
 
-**Read this file before changing code.** Current main baseline is `d7034cffe024e6ec2e03cd6187ab1f2cda8764df` (23 December 2026). PRs #34–#46 are merged. They add STGLYR01 writing/publication and POSIX host lifecycle, bounded fair per-layer IO scheduling, the STGMAP02 v1 migration boundary, organic fragment/area regression coverage and STGLYR01 golden-vector/mutation tests. The latest implementation branch `foundation/a0-android-asset-payload-source` adds an Android AAssetManager-backed read-only payload source and JNI preflight bridge; this branch is not merged yet.
+**Read this file before changing code.** Current main baseline is `6e9be00c4394a6e411f168708e0defcfc5e61b17` (23 December 2026). PRs #34–#49 are merged. They add STGLYR01 writing/publication and POSIX host lifecycle, bounded fair per-layer IO scheduling, the STGMAP02 v1 migration boundary, organic fragment/area regression coverage and STGLYR01 golden-vector/mutation tests. The latest implementation branch `foundation/a0-android-asset-payload-source` adds an Android AAssetManager-backed read-only payload source and JNI preflight bridge; this branch is not merged yet.
 
 ## Project identity and constraints
 
 - Repository: https://github.com/SAURON34-h/Kings-and-generals
-- Main baseline: `d7034cffe024e6ec2e03cd6187ab1f2cda8764df`.
+- Main baseline: `6e9be00c4394a6e411f168708e0defcfc5e61b17`.
 - PR #38 merge commit: `201483d243f1738339d6d53de5dd846065e4bedf`; PR #39 scheduler merge commit: `f1eaf265e2ce55a7564f1dbee140c4655d638198`.
 - Engine: **Strategos Maximum**
 - Native Android: Kotlin shell, C++20 core, JNI, OpenGL ES 3.0.
@@ -836,3 +836,12 @@ Branch: `foundation/a0-stgchk02-golden-vector`
 - Adds a fixed 112-byte STGCHK02 v2 chunk vector and compares it byte-for-byte against the existing chunk fixture.
 - The chunk reader already has deterministic single-bit mutation and every-prefix truncation coverage from its earlier tests.
 - Together with the merged STGLYR01 (185 bytes), STGMAP02 (166 bytes) and STGTOP02 (56 bytes) vectors, all four current binary map/package formats now have frozen basic vectors. This is not full fuzz/conformance completion: future independent layer payload formats and continuous fuzzing remain open.
+
+
+## Current A0 branch — generator/native-reader catalog compatibility
+
+Branch: `foundation/a0-catalog-generator-reader-golden`
+- Adds the exact 190-byte catalog generated from the Python fixture manifest as a fixed C++ native reader test vector.
+- The test checks the reader accepts the bytes using Province format v2.0 and preserves synthetic map identity, revision, province count, required-layer flag and `map.stgmap2` payload path.
+- This connects the Python build-time generator's byte layout to the C++ runtime reader. It does not validate the APK AssetManager call at runtime; CI builds the JNI adapter and packages the catalog, but device/emulator execution remains unverified.
+- PR #49 also merged the 112-byte STGCHK02 golden vector. Current frozen format vectors are STGLYR01 writer 185 bytes, generated Province catalog 190 bytes, STGMAP02 166 bytes, STGTOP02 56 bytes and STGCHK02 112 bytes.
