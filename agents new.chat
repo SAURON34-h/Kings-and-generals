@@ -874,7 +874,7 @@ Branch: `foundation/a0-gate-map-startup-on-preflight`
 ## A0 checkpoint after PR #52 — 23 December 2026
 
 - A0 priority 5 (Android asset integration) is now complete: AAssetManager read-only source, bounded catalog generation/loading, native digest preflight and a startup gate are merged in PRs #45, #46, #50 and #51.
-- This does not complete A0 overall. Priorities 6 and 8 remain partial (scheduler still needs all layer producers and explicit GL-stage coordination; continuous fuzzing remains open), and priority 10 requires physical 2 GB handset profiling.
+- This does not complete A0 overall. Priorities 6 and 8 remain partial (scheduler still needs all layer producers and explicit GL-stage coordination; continuous fuzzing remains open), 
 - The existing renderer still decodes STGMAP02 Province manifests/chunks. Independent layer-specific Province payload decoding/activation and the Topology/Elevation/Terrain/Political runtime layers remain future implementation work.
 
 

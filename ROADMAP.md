@@ -2,8 +2,8 @@
 
 **Status date:** 23 December 2026  
 **Repository:** [SAURON34-h/Kings-and-generals](https://github.com/SAURON34-h/Kings-and-generals)  
-**Current branch:** main at `f09e423a4199c0c393f05e2877fed0f2b5f40045` (PR #52 roadmap and agent handoff refreshed).
-**Current checkpoint:** PRs #34–#51 added STGLYR01 deterministic serialization/publication and POSIX host package lifecycle, bounded fair per-layer IO scheduling, the STGMAP02 v1 migration boundary, the 467/325 organic-map fragment fixture with per-province area checks, fixed vectors for all four current map/package binary formats, Android AAssetManager streaming/preflight, deterministic APK catalog generation and a startup gate. PR #46 generated and packaged a 190-byte Province-only catalog; PR #50 verifies those exact bytes with the native reader. PR #51 gates GL renderer construction on successful background preflight of the catalog and required Province manifest digest. PR #51 native CI passed (run 51417539629; 21/21 native CTest tests and 64 Python tests); Android Kotlin tests and debug APK build/upload passed (run 51417539578). Android still renders through the existing STGMAP02 runtime after preflight; no independent Province payload decoder/activation exists yet. Topology/Elevation/Terrain/Political producers/readers/renderers, IO-to-GL scheduling, continuous fuzzing and  remain open.
+**Current branch:** `feature/a0-completion-and-organic-400-map` from main at `a8f253969f973fbaddc797ff7b14862610e8b9e0` (PR #54).
+**Current checkpoint:** PRs #34–#51 added STGLYR01 deterministic serialization/publication and POSIX host package lifecycle, bounded fair per-layer IO scheduling, the STGMAP02 v1 migration boundary, the 467/325 organic-map fragment fixture with per-province area checks, fixed vectors for all four current map/package binary formats, Android AAssetManager streaming/preflight, deterministic APK catalog generation and a startup gate. PR #46 generated and packaged a 190-byte Province-only catalog; PR #50 verifies those exact bytes with the native reader. PR #51 gates GL renderer construction on successful background preflight of the catalog and required Province manifest digest. PR #51 native CI passed (run 51417539629; 21/21 native CTest tests and 64 Python tests); Android Kotlin tests and debug APK build/upload passed (run 51417539578). Android still renders through the existing STGMAP02 runtime after preflight; no independent Province payload decoder/activation exists yet. Topology/Elevation/Terrain/Political producers/readers/renderers, IO-to-GL scheduling and continuous fuzzing remain open.
 
 This roadmap describes the intended path from the current foundation to a polished, release-ready Android grand-strategy game engine and a playable game built on it. It is a dependency-aware plan, not a promise of dates. A phase is not complete just because code exists: its acceptance criteria and tests must pass.
 
@@ -819,7 +819,7 @@ A completed checkbox means the described acceptance criterion is implemented and
 - Added a thread-safe CPU chunk-cache statistics snapshot and exposed it through JNI/Kotlin: entries, resident bytes, byte budget, hit/miss counts, eviction count and peak resident bytes.
 - Native regression tests verify counters and the peak remains within the configured budget.
 - This is a diagnostics API, not a user-facing monitor panel. It does not report process RSS, allocator overhead, GPU-driver memory, asset read latency, mesh build time or GL upload time.
-- Cache/load/upload timing, queue-depth telemetry, a debug UI and  remain open.
+- Cache/load/upload timing, queue-depth telemetry, a debug UI remain open.
 
 ### Latest interaction correction — pinch zoom focus
 
