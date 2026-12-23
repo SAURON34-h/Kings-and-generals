@@ -14,6 +14,8 @@ namespace strategos::map {
  * Each package is written into a private staging directory, renamed to an immutable
  * generation directory, then made active by atomically replacing a small pointer file.
  * Old generations are retained so readers holding the previous pointer remain valid.
+ * Writers are serialized with a non-blocking POSIX file lock; abandoned staging
+ * directories and pointer temporaries are cleaned only while that lock is held.
  */
 class PosixAtomicLayerPackageSink final : public LayerPackageTransactionSink {
 public:
@@ -40,6 +42,7 @@ private:
     std::filesystem::path current_file_path_;
     std::ofstream current_file_;
     std::string generation_id_;
+    int lock_fd_ = -1;
     bool begun_ = false;
     bool package_directory_published_ = false;
     bool committed_ = false;

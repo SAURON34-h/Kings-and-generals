@@ -157,9 +157,33 @@ bool PublishesAndAtomicallySwitchesPointer() {
     return Check(result.code == LayerPackagePublishCode::kRequiredLayerReadFailed && preserved,
                  "failed publication leaves active pointer unchanged");
 }
+
+bool WriterLockAndStaleCleanup() {
+    const auto root = std::filesystem::temp_directory_path() /
+        ("strategos-writer-lock-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+    std::error_code error;
+    std::filesystem::create_directories(root / ".staging-abandoned", error);
+    if (error) return Check(false, "create abandoned staging fixture");
+    {
+        std::ofstream stale(root / ".active-abandoned.tmp", std::ios::binary);
+        stale << "incomplete";
+    }
+    PosixAtomicLayerPackageSink first(root);
+    PosixAtomicLayerPackageSink second(root);
+    if (!Check(first.Begin(), "first writer acquires exclusive package lock")) return false;
+    if (!Check(!std::filesystem::exists(root / ".staging-abandoned") &&
+               !std::filesystem::exists(root / ".active-abandoned.tmp"),
+               "exclusive writer cleans abandoned staging and pointer temporaries")) return false;
+    if (!Check(!second.Begin(), "concurrent writer cannot enter active transaction")) return false;
+    first.Abort();
+    if (!Check(second.Begin(), "second writer acquires lock after first aborts")) return false;
+    second.Abort();
+    std::filesystem::remove_all(root, error);
+    return Check(!error, "writer lock test cleanup succeeds");
+}
 }  // namespace
 int main() {
-    if (!PublishesAndAtomicallySwitchesPointer()) return EXIT_FAILURE;
+    if (!PublishesAndAtomicallySwitchesPointer() || !WriterLockAndStaleCleanup()) return EXIT_FAILURE;
     std::cout << "POSIX atomic layer package sink tests passed.\n";
     return EXIT_SUCCESS;
 }
