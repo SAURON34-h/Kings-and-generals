@@ -233,6 +233,55 @@ class MainActivity : Activity() {
             Gravity.TOP or Gravity.START
         ).apply { topMargin = 12; leftMargin = 12 })
         setContentView(root)
+        startLayerCatalogPreflight()
+    }
+
+    private fun readBoundedAsset(path: String, maximumBytes: Int): ByteArray? {
+        return assets.open(path).use { input ->
+            val output = ByteArrayOutputStream(minOf(maximumBytes, 64 * 1024))
+            val buffer = ByteArray(8192)
+            var total = 0
+            while (true) {
+                val count = input.read(buffer)
+                if (count < 0) break
+                if (count == 0) continue
+                if (count > maximumBytes - total) return null
+                output.write(buffer, 0, count)
+                total += count
+            }
+            output.toByteArray()
+        }
+    }
+
+    private fun startLayerCatalogPreflight() {
+        Thread({
+            try {
+                val catalog = readBoundedAsset(
+                    "maps/organic_200_stgmap02/layers.stglayer", 64 * 1024
+                ) ?: throw IllegalStateException("STGLYR01 catalog exceeds 64 KiB")
+                val result = NativeBridge.nativePreflightStgLayerPackage(
+                    assets, catalog, "maps/organic_200_stgmap02"
+                )
+                val provinceVerified = result.size >= 9 && result[4] == 1 && result[5] == 1
+                val ready = result.size >= 9 && result[0] == 0 && result[1] == 0 &&
+                    result[2] == 1 && provinceVerified
+                runOnUiThread {
+                    if (ready) {
+                        mapStatusView.text = "STGLYR01 Province payload verified · tap a province"
+                    } else {
+                        showMapError(
+                            "STGLYR01 preflight rejected the packaged Province layer " +
+                                "(catalog=${result.getOrNull(0)}, preflight=${result.getOrNull(1)})."
+                        )
+                    }
+                }
+            } catch (error: Exception) {
+                runOnUiThread {
+                    showMapError("STGLYR01 asset preflight failed: " +
+                        (error.message ?: "unknown error"))
+                }
+            }
+        }, "stglayer-preflight").apply { isDaemon = true }.start()
     }
 
     private fun showFatalMapError(message: String) {

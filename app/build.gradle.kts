@@ -60,4 +60,16 @@ val generateOrganicMap by tasks.registering(Exec::class) {
   destination.mkdirs();source.copyRecursively(destination,overwrite=true)
  }
 }
-tasks.named("preBuild").configure { dependsOn(generateOrganicMap) }
+val generatedLayerCatalog=organicMapAssets.map { it.file("maps/organic_200_stgmap02/layers.stglayer").asFile }
+val generateLayerCatalog by tasks.registering(Exec::class) {
+ dependsOn(generateOrganicMap)
+ workingDir(rootProject.projectDir)
+ val packageDir=organicMapAssets.get().file("maps/organic_200_stgmap02").asFile
+ inputs.file(packageDir.resolve("map.stgmap2"))
+ outputs.file(generatedLayerCatalog)
+ commandLine(
+  "python3",rootProject.file("tools/generate_stglayer_catalog.py").absolutePath,
+  "--package-dir",packageDir.absolutePath
+ )
+}
+tasks.named("preBuild").configure { dependsOn(generateLayerCatalog) }
