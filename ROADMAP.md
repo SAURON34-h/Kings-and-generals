@@ -2,8 +2,8 @@
 
 **Status date:** 23 December 2026  
 **Repository:** [SAURON34-h/Kings-and-generals](https://github.com/SAURON34-h/Kings-and-generals)  
-**Current branch:** `foundation/map-layer-descriptor-contract` (five-layer foundation contracts and CI pending).
-**Current checkpoint:** PR #27 was squash-merged to `main` as `e07645067772e2f5f6403133b042e1b205dff474`; native/Python/Kotlin tests and Android debug build passed. Android skips resident CPU-cache chunks and displays cache payload MiB/budget, cached/total chunk counts and cumulative successful loads. Current branch expands the descriptor contract to five independent layers: Province, Elevation, Terrain, Hydrography and Political. It adds per-layer memory-budget validation, visibility/render-order and lifecycle contracts. Serialized catalog and actual multi-layer runtime integration remain open. Fit-to-world still uses LOD0; genuine geometric LOD is not implemented. Physical 2 GB handset profiling and broader geometry validation remain open.
+**Current branch:** `foundation/map-layer-descriptor-contract` (per-layer format compatibility validation added; latest CI pending).
+**Current checkpoint:** PR #27 was squash-merged to `main` as `e07645067772e2f5f6403133b042e1b205dff474`; native/Python/Kotlin tests and Android debug build passed. Android skips resident CPU-cache chunks and displays cache payload MiB/budget, cached/total chunk counts and cumulative successful loads. Current branch expands the descriptor contract to five independent layers: Province, Elevation, Terrain, Hydrography and Political. It adds per-layer memory-budget validation, visibility/render-order and lifecycle contracts, and rejects unsupported data-format major/minor versions against a per-layer reader compatibility table. Serialized catalog and actual multi-layer runtime integration remain open. Fit-to-world still uses LOD0; genuine geometric LOD is not implemented. Physical 2 GB handset profiling and broader geometry validation remain open.
 
 This roadmap describes the intended path from the current foundation to a polished, release-ready Android grand-strategy game engine and a playable game built on it. It is a dependency-aware plan, not a promise of dates. A phase is not complete just because code exists: its acceptance criteria and tests must pass.
 
@@ -40,7 +40,8 @@ These are design constraints, not optional future polish:
 - [x] On-screen diagnostics for decoded CPU cache payload MiB/budget, cached/total chunks and cumulative successful loads.
 - [x] Native, Python, Kotlin and Android CI passed for PR #27 cache diagnostics.
 - [x] STGMAP01 reader/compiler retained only for host-side legacy compatibility; no STGMAP01 Android runtime path.
-- [x] In-memory five-layer descriptors, per-layer budget validation, render-pass ordering, visibility and lifecycle contracts are implemented on the current PR #28 branch. Merge/CI status is tracked separately below.
+- [x] In-memory five-layer descriptors, per-layer budget validation, render-pass ordering, visibility and lifecycle contracts are implemented on PR #28.
+- [~] Per-layer data-format compatibility validation now rejects unsupported major/minor versions using an explicit reader support table; latest-head CI is pending.
 
 ### Known limitations — do not describe these as complete
 
@@ -56,7 +57,8 @@ These are design constraints, not optional future polish:
 
 - [x] PR #27 native/Python tests passed: [run 51374787643](https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51374787643).
 - [x] PR #27 Android Kotlin unit tests and debug build passed: [run 51374787748](https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51374787748).
-- [~] PR #28 five-layer foundation contract tests and Android build are being rerun against the latest branch head. Do not merge until both latest-head workflows pass.
+- [x] PR #28 previous head passed native and Android CI: [native run 51379716254](https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51379716254), [Android run 51379716228](https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51379716228).
+- [~] New per-layer format compatibility commit is awaiting fresh native and Android CI. Do not merge until both latest-head workflows pass.
 
 ### Remaining A0 priorities
 

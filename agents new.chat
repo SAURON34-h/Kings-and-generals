@@ -584,3 +584,14 @@ Branch: `feature/android-stgmap02-runtime-foundation`.
 - Render passes are Province base → Elevation relief → Terrain surface → Hydrography → Province borders → Political overlay. The contract is not runtime integration: Android still renders Province only.
 - STGMAP02 v1 terrain coupling remains a migration task. A versioned catalog must externalize future layers without repurposing existing bytes.
 - The reported 467-fragment output still needs a deterministic CI fixture and area-conservation assertion.
+
+
+## Per-layer data-format compatibility — 23 December 2026
+
+- The foundation branch remains the single integration branch for the five-layer map foundation; PR #28 is the only intended PR into main for this work.
+- Each layer descriptor carries its own data-format major/minor. The validator now receives a per-layer support table supplied by the layer readers.
+- Major versions must match exactly; a newer minor version than the reader supports is rejected. Older minor versions remain accepted under the backward-compatible minor-version policy.
+- Regression tests cover unsupported major and minor versions, missing/duplicate compatibility entries, and distinct supported major versions across different layers.
+- No manifest path is present in the in-memory descriptor. If a catalog adds one, port the A0 safe-relative-path checks before opening assets: reject absolute paths, backslashes, NUL, empty, `.` and `..` segments, and duplicate normalized paths.
+- The competing feature/a0-independent-map-layer-contracts PR is superseded; do not merge it separately. Ported changes must land through PR #28.
+- Serialized catalog parsing, content digests, package activation, runtime layer scheduling/rendering and physical 2 GB handset profiling remain open.

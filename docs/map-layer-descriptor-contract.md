@@ -16,9 +16,13 @@ Mountain ranges are primarily represented by elevation shape plus terrain classi
 
 Each descriptor carries its layer kind, descriptor schema major/minor, map-set ID, immutable era-map ID/revision, coordinate-reference ID, that layer's own data-format major/minor, and province count for map-local reference validation.
 
-All descriptors in one map set agree on map-set ID, era-map ID/revision, coordinate reference and province count. Each layer can evolve its own data format independently. Descriptor schema major 1 is supported; minor evolution may add optional fields only. Unknown major versions are rejected.
+All descriptors in one map set agree on map-set ID, era-map ID/revision, coordinate reference and province count. Each layer can evolve its own data format independently. Validation receives a per-layer compatibility table from the corresponding format readers: the data-format major must match exactly, and the descriptor's minor version must not exceed the reader's supported minor version. Missing or duplicate support entries and unsupported major/minor versions are rejected. Descriptor schema major 1 is supported; minor evolution may add optional fields only. Unknown descriptor-schema major versions are rejected.
 
 The descriptor is separate from the fixed STGMAP02 manifest header. The current implementation does not consume reserved STGMAP02 bytes.
+
+## Manifest path safety
+
+The in-memory descriptor currently has no manifest-path field, so path validation is not applicable yet. When a serialized catalog or manifest path is introduced, it must use the safe relative-path rules from the earlier A0 implementation: reject absolute paths, backslashes, NUL bytes, empty segments, `.` and `..` segments, and duplicate normalized paths before opening any package asset.
 
 ## Cross-layer references
 
@@ -43,7 +47,8 @@ Each layer has its own lifecycle: Unloaded → Loading → Ready, with failure/r
 ## Not yet implemented
 
 - Serialized catalog schema, parser/writer, checksums/content hashes and atomic package publication.
-- Format-specific readers and compatibility matrices for Elevation, Terrain, Hydrography and Political.
+- Serialized catalog schema, parser/writer, checksums/content hashes and atomic package publication. The per-layer format compatibility table is now an in-memory validation contract; production readers still need to provide their actual supported versions.
+- Safe relative manifest-path validation when catalog paths are added.
 - Real shared asynchronous IO scheduler and GL renderer integration.
 - Actual per-layer caches and Android visibility controls.
 - Elevation, Terrain, Hydrography and Political runtime data/renderers.
