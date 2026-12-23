@@ -5,6 +5,7 @@ add_library(strategos_core STATIC
     src/map/stgmap02_chunk_reader.cpp
     src/map/stgmap02_chunk_cache.cpp
     src/map/stgtop02_topology_reader.cpp
+    src/map/map_layer_descriptor.cpp
     src/map/ownership_borders.cpp
     src/map/province_hit_tester.cpp
     src/map/stgmap02_chunk_selector.cpp
