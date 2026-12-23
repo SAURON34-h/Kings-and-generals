@@ -1,8 +1,13 @@
 package com.strategosmaximum.app
 
+import android.content.res.AssetManager
+
 internal object NativeBridge {
     init { System.loadLibrary("strategos_engine") }
     external fun engineVersion(): String
+    external fun nativePreflightStgLayerPackage(
+        assets: AssetManager, catalogData: ByteArray, assetRoot: String
+    ): IntArray
     external fun nativeCreateStgMap02Index(manifestData: ByteArray): Long
     external fun nativeCreateStgMap02Renderer(indexHandle: Long): Long
     external fun nativeSelectVisibleChunks(
