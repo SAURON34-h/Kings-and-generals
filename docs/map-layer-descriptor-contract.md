@@ -4,13 +4,13 @@
 
 ## Five independent layers
 
-1. **Province:** polygon geometry, map-local province IDs, borders and adjacency.
-2. **Elevation:** continuous height samples/surfaces, vertical datum, relief and elevation-derived landforms.
-3. **Terrain:** categorical surface classes/materials such as plains, forest, desert, tundra and wetlands. Terrain classification is not elevation.
-4. **Hydrography:** connected river networks, tributaries, river mouths, lakes and other water features.
+1. **Province:** polygon geometry, map-local province IDs, borders, adjacency and province interaction.
+2. **Topology:** connected physical-feature networks, including rivers, tributaries, junctions, lake connections and mountain-range connectivity. These networks may cross province/chunk boundaries; Topology owns connectivity, not height or surface classification.
+3. **Elevation:** continuous height samples/surfaces, vertical datum, relief and elevation-derived landforms.
+4. **Terrain:** categorical surface classes/materials such as plains, forest, desert, tundra and wetlands. Terrain classification is not elevation.
 5. **Political:** mutable ownership and political styling/borders.
 
-Mountain ranges are primarily represented by elevation shape plus terrain classification. Named range metadata may be attached as explicit geographic features, but must not duplicate or overwrite elevation/terrain source data. Province boundaries must not split river networks or other continuous physical features.
+Province adjacency and movement-edge topology in STGTOP02 remain part of the Province layer. The separate Topology layer represents physical-feature connectivity and must not be used as a container for elevation or terrain data.
 
 ## Descriptor identity
 
@@ -36,7 +36,7 @@ Budgets are explicit byte counts. Zero allocations are valid for layers not yet 
 
 ## Rendering and visibility contract
 
-Back-to-front passes: Province base/land coverage → Elevation relief → Terrain surface classification → Hydrography → Province borders/interaction geometry → Political ownership/borders → interaction highlights/UI markers. Province visibility controls both its base and border passes.
+Back-to-front passes: Province base/land coverage → Elevation relief → Terrain surface classification → Topology overlays → Province borders/interaction geometry → Political ownership/borders → interaction highlights/UI markers. Province visibility controls both its base and border passes.
 
 The in-memory render schedule omits hidden layers while preserving this order. Android currently renders only the Province layer; this contract does not claim that other renderers exist.
 
@@ -50,4 +50,4 @@ Each layer has its own lifecycle: Unloaded → Loading → Ready, with failure/r
 - Safe relative manifest-path validation when catalog paths are added.
 - Real shared asynchronous IO scheduler and GL renderer integration.
 - Actual per-layer caches and Android visibility controls.
-- Elevation, Terrain, Hydrography and Political runtime data/renderers.
+- Elevation, Terrain, Topology and Political runtime data/renderers.

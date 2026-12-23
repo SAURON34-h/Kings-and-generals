@@ -2,8 +2,8 @@
 
 **Status date:** 23 December 2026  
 **Repository:** [SAURON34-h/Kings-and-generals](https://github.com/SAURON34-h/Kings-and-generals)  
-**Current branch:** `main` (PR #28 merged; five-layer descriptor contracts verified by native and Android CI).
-**Current checkpoint:** PR #27 was squash-merged as `e07645067772e2f5f6403133b042e1b205dff474`; PR #28 was squash-merged as `f192150cf1645264a898c7156b52b11114bdc276`. Native and Android CI passed for the five-layer descriptor contract, including per-layer data-format major/minor compatibility validation. Android skips resident CPU-cache chunks and displays cache payload MiB/budget, cached/total chunk counts and cumulative successful loads. The five independent layers are Province, Elevation, Terrain, Hydrography and Political, with per-layer memory-budget validation, visibility/render-order and lifecycle contracts. Serialized catalog and actual multi-layer runtime integration remain open. Fit-to-world still uses LOD0; genuine geometric LOD is not implemented. Physical 2 GB handset profiling and broader geometry validation remain open.
+**Current branch:** `feature/a0-layer-catalog-reader` (STGLYR01 bounded reader under implementation; PR #28 is already merged to main).
+**Current checkpoint:** PR #27 was squash-merged as `e07645067772e2f5f6403133b042e1b205dff474`; PR #28 was squash-merged as `f192150cf1645264a898c7156b52b11114bdc276`. Native and Android CI passed for the five-layer descriptor contract, including per-layer data-format major/minor compatibility validation. Android skips resident CPU-cache chunks and displays cache payload MiB/budget, cached/total chunk counts and cumulative successful loads. The five independent layers are Province, Topology, Elevation, Terrain and Political, with per-layer memory-budget validation, visibility/render-order and lifecycle contracts. STGLYR01 catalog parsing is now the active A0 work on a feature branch; payload digest verification, package activation and actual multi-layer runtime integration remain open. Fit-to-world still uses LOD0; genuine geometric LOD is not implemented. Physical 2 GB handset profiling and broader geometry validation remain open.
 
 This roadmap describes the intended path from the current foundation to a polished, release-ready Android grand-strategy game engine and a playable game built on it. It is a dependency-aware plan, not a promise of dates. A phase is not complete just because code exists: its acceptance criteria and tests must pass.
 
@@ -46,7 +46,7 @@ These are design constraints, not optional future polish:
 ### Known limitations — do not describe these as complete
 
 - [!] STGMAP02 v1 still embeds a terrain ID per province fragment and a terrain definition table with preset elevation/movement-cost fields. These are legacy compatibility fields, not the target Terrain/Elevation architecture. Preserve v1 compatibility while migrating to independent layer packages.
-- [!] Elevation, Terrain, Hydrography and Political have no runtime data readers/renderers yet. The five-layer work is currently architecture contracts only; Android still renders Province.
+- [!] Elevation, Terrain, Topology and Political have no runtime data readers/renderers yet. The five-layer work is currently architecture contracts only; Android still renders Province.
 - [!] Fit-to-world still requests LOD0 chunks. LOD1 changes spatial grouping only; it is not geometrically simplified.
 - [!] No measured memory, frame-time, thermal, battery or long-session result exists on the physical 2 GB Android handset.
 - [!] Arbitrary disconnected concave/multipolygon clipping, exhaustive reconstructed seam equivalence and continuous fuzzing remain open.
@@ -62,7 +62,7 @@ These are design constraints, not optional future polish:
 
 ### Remaining A0 priorities
 
-1. Finish a separately versioned layer catalog with strict parsing, per-package checksums and atomic publication. Do not repurpose reserved STGMAP02 v1 fields.
+1. [~] Implement the STGLYR01 serialized layer catalog and bounded reader with safe paths, version checks, digest metadata and dependency validation. Payload digest verification, writer/compiler and atomic package publication remain open.
 2. Implement a real shared bounded IO/render scheduler with per-layer queues/quotas, fair priority and failure isolation; keep caches independently owned.
 3. Complete the STGMAP02 v1 migration plan so terrain IDs/table data are retired from the Province package only through a versioned format transition.
 4. Audit byte-level format conformance with fixed test vectors and add continuous property-based/fuzz tests for manifests, topology, chunks and layer catalogs.
@@ -75,21 +75,19 @@ These are design constraints, not optional future polish:
 
 **Priority:** Current critical path  
 **Architecture:** Five independently stored/versioned layers composed by one runtime renderer.  
-**Implementation order:** Province → Elevation → Terrain → Hydrography → Political. Do not begin the next layer until the previous layer passes its exit gate.
+**Implementation order:** Province → Topology → Elevation → Terrain → Political. Do not begin the next layer until the previous layer passes its exit gate.
 
 ### Five-layer architecture contract
 
 1. **Province:** province polygons, stable map-local IDs, borders, adjacency and province interaction.
-2. **Elevation:** continuous height samples/surfaces, vertical datum, relief and elevation-derived landforms. This is not terrain classification.
-3. **Terrain:** categorical surface classes/materials (plains, forest, desert, tundra, wetlands, etc.). Terrain is stored independently from elevation; slope may be derived from elevation rather than duplicated as source data.
-4. **Hydrography:** connected rivers, tributaries, river mouths, lakes and other water features. River networks remain continuous across province and chunk boundaries.
+2. **Topology:** connected physical-feature networks, including rivers, tributaries, junctions, lake connections and mountain-range connectivity. Networks may cross province and chunk boundaries. Topology owns connectivity, not height samples or surface classification.
+3. **Elevation:** continuous height samples/surfaces, vertical datum, relief and elevation-derived landforms. This is not terrain classification.
+4. **Terrain:** categorical surface classes/materials (plains, forest, desert, tundra, wetlands, etc.). Terrain is stored independently from elevation; slope may be derived from elevation rather than duplicated as source data.
 5. **Political:** mutable ownership, country colours, political borders and political styling.
 
-Mountain ranges are represented primarily through elevation shape and terrain classification. Named range labels/feature metadata may be stored as lightweight geographic feature metadata where useful, but must not duplicate the underlying elevation or terrain data. Coastline geometry is owned by hydrography/water features; province polygons retain their own boundaries without becoming the authoritative river or elevation representation.
+Province adjacency and movement-edge topology in STGTOP02 remain part of the Province layer. The separate Topology layer represents physical-feature connectivity; do not conflate the two.
 
-All five layers are intended to have independent source data, formats, storage, caches, visibility and lifecycle. **Current-format caveat:** STGMAP02 v1 still carries a provisional per-fragment terrain ID and a legacy terrain table (including a preset elevation field and movement cost). These fields are compatibility baggage, not the target layer architecture; do not extend them. A versioned layer catalog and separate Terrain/Elevation packages must replace this coupling without reinterpreting existing v1 bytes. They share immutable map-set/era-map identity and coordinate-reference metadata, plus explicit map-local province references where needed. A layer format can evolve without forcing unrelated layer format changes. A failure or cache eviction in one layer must not invalidate unrelated layers.
-
-**Conceptual render composition, back to front:** Province base/land coverage → elevation relief → terrain surface/materials → hydrography → Province borders/interaction geometry → political ownership/borders → interaction highlights and UI markers. The renderer may batch or optimize passes but must preserve data ownership and visual priority. Province geometry may provide clipping/reference geometry to other layers; it must not absorb their source data.
+**Conceptual render composition, back to front:** Province base/land coverage → elevation relief → terrain surface/materials → topology → Province borders/interaction geometry → political ownership/borders → interaction highlights and UI markers. The renderer may batch or optimize passes but must preserve data ownership and visual priority. Province geometry may provide clipping/reference geometry to other layers; it must not absorb their source data.
 
 ### A0. Shared map foundation
 
@@ -152,7 +150,24 @@ All five layers are intended to have independent source data, formats, storage, 
 
 **Province layer exit gate:** Organic province polygons/borders render without critical seams; holes, islands and complex boundaries behave correctly; stable IDs, picking and selection work; genuine LOD and fallback streaming are validated; and memory/performance are measured on the 2 GB target device. Only then begin Elevation.
 
-### A2. Elevation layer — SECOND
+### A2. Topology layer — SECOND
+
+**Scope:** Connected physical-feature networks that cross province and chunk boundaries. Topology stores connectivity and feature identity, not elevation samples or terrain classes.
+
+- [ ] Define an independently versioned topology format and feature catalog with stable feature, node and edge IDs.
+- [ ] Represent rivers as connected directed networks with tributaries, junctions/confluences, flow direction and river mouths.
+- [ ] Represent lakes and inland water bodies with explicit connection points to river networks.
+- [ ] Represent connected mountain-range features and named geographic network metadata without duplicating Elevation or Terrain source data.
+- [ ] Define typed physical edges and junction semantics; keep province movement adjacency and special movement rules in the Province graph.
+- [ ] Preserve feature continuity across provinces and chunks; semantic identity must not be split at chunk boundaries.
+- [ ] Add zoom-aware simplification, visibility, streaming, LOD and bounded caches.
+- [ ] Validate dangling network ends, invalid junctions, impossible flow links, duplicate segments and disconnected fragments.
+- [ ] Add alignment tests against Province, Elevation and Terrain while preserving independent storage.
+- [ ] Profile Topology independently and combined with Province.
+
+**Topology exit gate:** Physical networks and connected geographic features remain continuous across provinces/chunks/LODs; connectivity remains independent from height and surface classification; combined memory and rendering are measured.
+
+### A3. Elevation layer — THIRD
 
 **Scope:** Continuous physical height data and relief, independent of province partitions and terrain classes.
 
@@ -171,7 +186,7 @@ All five layers are intended to have independent source data, formats, storage, 
 
 **Elevation exit gate:** Elevation is continuous across province and tile boundaries, vertical metadata is explicit, relief remains stable across LODs, and combined Province+Elevation performance is measured.
 
-### A3. Terrain layer — THIRD
+### A4. Terrain layer — FOURTH
 
 **Scope:** Categorical physical surface classification, independent from continuous elevation.
 
@@ -189,23 +204,6 @@ All five layers are intended to have independent source data, formats, storage, 
 
 **Terrain exit gate:** Terrain classes render independently of elevation, terrain IDs are stable/data-driven, scenario modifiers are decoupled from visual materials, and combined rendering is measured.
 
-### A4. Hydrography layer — FOURTH
-
-**Scope:** Continuous rivers, lakes and other water features that cross province and chunk boundaries.
-
-- [ ] Define an independently versioned hydrography format and feature catalog.
-- [ ] Represent rivers as connected directed networks with stable node/edge IDs, tributaries, confluences, flow direction and river mouths.
-- [ ] Represent lakes and inland water bodies as polygon features with explicit connectivity to river networks.
-- [ ] Define ocean/coastline and water-boundary representation without duplicating province polygon ownership.
-- [ ] Preserve feature continuity across chunks; do not split semantic identity at chunk boundaries.
-- [ ] Add zoom-aware river width, simplification and detail selection.
-- [ ] Add hydrography-specific streaming, visibility, LOD and bounded caches.
-- [ ] Validate dangling river ends, invalid junctions, impossible flow links, duplicate segments and water-body overlaps.
-- [ ] Add alignment tests against Province and Elevation while preserving independent geometry.
-- [ ] Profile Hydrography independently and combined with earlier layers.
-
-**Hydrography exit gate:** River networks and water bodies remain connected and continuous across provinces/chunks/LODs; their data remains independent; combined memory and rendering are measured.
-
 ### A5. Political layer — FIFTH
 
 **Scope:** Mutable political ownership and political presentation, independently stored from all physical layers.
@@ -213,7 +211,7 @@ All five layers are intended to have independent source data, formats, storage, 
 - [ ] Define a versioned political-layer data model keyed by (era_map_id, province_id).
 - [ ] Store country ownership and political state separately from all static physical map assets.
 - [ ] Apply country colours through a composited overlay/material pass.
-- [ ] Add political borders, country outlines and border-style rules without rebuilding province/elevation/terrain/hydrography assets.
+- [ ] Add political borders, country outlines and border-style rules without rebuilding province/elevation/terrain/topology assets.
 - [ ] Support ownership changes at runtime through compact state updates.
 - [ ] Support disputed, occupied, unowned and special-control states through data-driven political styling.
 - [ ] Add political-layer serialization, validation and scenario-save integration.
@@ -242,18 +240,18 @@ All five layers are intended to have independent source data, formats, storage, 
 
 These tasks must not delay synthetic layer architecture and Province engineering. Begin licensed production data work only when the five-layer data contracts and synthetic integration are stable.
 
-- [ ] Select properly licensed source province, elevation, terrain and hydrography data; document attribution and redistribution rights.
+- [ ] Select properly licensed source province, elevation, terrain and topology data; document attribution and redistribution rights.
 - [ ] Establish production horizontal projection and vertical datum policies.
 - [ ] Build a GIS preprocessing/validation workflow for topology repair, polygon holes, multipolygons, coastlines, river networks and elevation rasters.
 - [ ] Define a permanent province-ID registry; never recycle published IDs.
 - [ ] Design province scale/density around gameplay and measured device performance, not a headline count.
-- [ ] Generate and inspect regional real-world Province, Elevation, Terrain and Hydrography packages.
+- [ ] Generate and inspect regional real-world Province, Elevation, Terrain and Topology packages.
 - [ ] Validate borders, islands, enclaves, lakes, straits, elevation and terrain alignment.
 - [ ] Validate river and lake continuity against province partitions.
 - [ ] Generate the first full playable world map only after regional validation.
 - [ ] Add map build provenance and source-license manifests.
 
-**Overall Phase A exit gate:** All five independently stored layers compose correctly; Province is fully validated before later physical layers are started; elevation, terrain and hydrography remain independent and continuous; political state updates independently; licensed production geography compiles reproducibly; and combined rendering meets measured 2 GB target-device budgets.
+**Overall Phase A exit gate:** All five independently stored layers compose correctly; Province is fully validated before later physical layers are started; elevation, terrain and topology remain independent and continuous; political state updates independently; licensed production geography compiles reproducibly; and combined rendering meets measured 2 GB target-device budgets.
 
 ---
 
@@ -896,3 +894,12 @@ A completed checkbox means the described acceptance criterion is implemented and
 - Native CI passed: https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51381418773
 - Android CI passed, including Kotlin tests and debug APK artifact upload: https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51381418812
 - A0 remains in progress. Next work: serialized layer catalog design/parser, content integrity and package activation. Manifest path safety must be implemented before any catalog path is used to open assets.
+
+
+## STGLYR01 layer catalog reader — current work
+
+- Branch: `feature/a0-layer-catalog-reader`, based on merged main commit `3a69b99bea55b664455efd6d53eec17ebe264a4c`.
+- Adds a separate 68-byte-header/64-byte-record binary catalog capped at 64 KiB; it does not change STGMAP02 v1 or reinterpret reserved bytes.
+- Reader validates shared identity and era-map revision, per-layer format compatibility, canonical records, safe relative paths, nonzero SHA-256 metadata, and present acyclic dependencies.
+- Native tests cover valid parsing, unsupported versions, traversal/duplicate paths, invalid dependencies, zero digest, truncation and destination preservation. The first CI run caught a fixture expectation mismatch for truncated string-table metadata; the fixture now updates total-size metadata to exercise the intended section-bound check.
+- Reader does not open paths or verify payload bytes yet; payload verification and package activation remain later A0 tasks.

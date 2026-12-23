@@ -1,6 +1,6 @@
 # Strategos Maximum — New Chat Handoff
 
-**Read this file before changing code.** PR #27 cache diagnostics are merged to main as `e07645067772e2f5f6403133b042e1b205dff474`. PR #28 five-layer descriptor contracts are merged to main as `f192150cf1645264a898c7156b52b11114bdc276`. Current implementation branch: `main`.
+**Read this file before changing code.** PR #27 cache diagnostics are merged to main as `e07645067772e2f5f6403133b042e1b205dff474`. PR #28 five-layer descriptor contracts are merged to main as `f192150cf1645264a898c7156b52b11114bdc276`. Current implementation branch: `feature/a0-layer-catalog-reader` (STGLYR01 bounded reader in progress; PR #28 remains merged on main).
 
 ## Project identity and constraints
 
@@ -11,7 +11,7 @@
 - Native Android: Kotlin shell, C++20 core, JNI, OpenGL ES 3.0.
 - Design target: deep, modular grand strategy; 2 GB RAM is the minimum design target, not yet a verified performance claim.
 - User's intended full-world scale: approximately **7,000 provinces per era map**. Province count, borders, and partitions can vary by era.
-- Map architecture has five separately stored layers composed at runtime: Province, Elevation, Terrain, Hydrography and Political. Finish each layer's exit gate before starting the next. STGMAP02 v1 still has legacy embedded terrain IDs/table data; do not extend it or mistake it for the final independent Terrain/Elevation layers.
+- Map architecture has five separately stored layers composed at runtime: Province, Topology, Elevation, Terrain and Political. Finish each layer's exit gate before starting the next. STGMAP02 v1 still has legacy embedded terrain IDs/table data; do not extend it or mistake it for the final independent Terrain/Elevation layers.
 - Keep engine systems data-driven and interconnected where appropriate. Do not replace native architecture with WebView.
 - Every substantive implementation commit must update this handoff and ROADMAP.md in the same commit.
 
@@ -58,10 +58,10 @@ The map consists of five independently stored/versioned layers composed at runti
 1. Province — polygons, stable IDs, borders and adjacency.
 2. Elevation — continuous height samples/surfaces, vertical datum, relief and elevation-derived landforms.
 3. Terrain — categorical surface classes/materials, independent from elevation and scenario-specific gameplay modifiers.
-4. Hydrography — connected rivers, tributaries, lakes and other water features that cross provinces and chunks.
+4. Topology — connected rivers, tributaries, lakes and other water features that cross provinces and chunks.
 5. Political — mutable ownership, country colours and political borders.
 
-Mountain ranges are represented primarily by elevation and terrain data; optional named feature metadata must not duplicate source surfaces. Province boundaries must not split rivers or other continuous physical features. Implementation order is strict: Province, then Elevation, Terrain, Hydrography and Political, with an exit gate between each. Keep formats, storage, caches, visibility and lifecycle independent, joined by shared map identity/coordinate metadata and explicit map-local province references. Back-to-front passes are Province base → Elevation → Terrain → Hydrography → Province borders → Political → interaction/UI markers.
+Elevation owns height and relief; Terrain owns surface classification. Topology owns connected physical-feature networks and metadata, including rivers, tributaries, junctions, lake connections and mountain-range connectivity. Province boundaries must not split these networks. Implementation order is strict: Province, then Topology, Elevation, Terrain and Political, with an exit gate between each. Keep formats, storage, caches, visibility and lifecycle independent, joined by shared map identity/coordinate metadata and explicit map-local province references. Back-to-front passes are Province base → Elevation → Terrain → Topology → Province borders → Political → interaction/UI markers.
 
 ### Phase A remaining work — categorized by layer
 
@@ -78,7 +78,7 @@ Mountain ranges are represented primarily by elevation and terrain data; optiona
 
 **Terrain layer (not started):** independent categorical surface classes/materials, stable terrain IDs, scenario-specific gameplay modifier mappings, elevation-derived slope, terrain streaming/LOD and alignment tests.
 
-**Hydrography layer (not started):** independent connected river/tributary/lake/water-body network, stable feature IDs, chunk continuity, topology validation, visibility/LOD and alignment tests.
+**Topology layer (not started):** independent connected physical-feature networks including rivers, tributaries, junctions, lake connections and mountain-range connectivity; stable feature IDs, junction identity, edge semantics, cross-province/chunk continuity, topology validation, visibility/LOD and alignment tests.
 
 **Political layer (not started):**
 - Independent versioned ownership/state model keyed by (era_map_id, province_id).
@@ -505,7 +505,7 @@ Branch: `feature/android-stgmap02-runtime-foundation`.
 
 ## Five-layer architecture correction — 23 December 2026
 
-- Supersedes the earlier three-layer plan: Elevation, Terrain and Hydrography are independent layers, not one combined Geography layer.
+- Supersedes the earlier three-layer plan: Topology, Elevation and Terrain are independent layers, not one combined Geography layer.
 - Province adjacency remains the Province graph topology; it is not physical elevation or terrain.
 - STGMAP02 v1's embedded terrain IDs/table remain legacy compatibility data pending a separately versioned catalog and layer packages.
 - The in-memory contracts are not Android renderer integration. Province remains the only active runtime layer.
@@ -563,10 +563,10 @@ Branch: `feature/android-stgmap02-runtime-foundation`.
 
 ## Five-layer map foundation contract update — 23 December 2026
 
-- Replaced the broad Topology/Geography layer with separate Elevation, Terrain and Hydrography layers. Province adjacency/topology remains in the Province foundation/STGTOP02 graph; it is not elevation or terrain storage.
-- Expanded MapLayerKind and descriptor validation to Province, Elevation, Terrain, Hydrography and Political.
+- Split the original broad Geography concept into separate Topology, Elevation and Terrain layers. Province adjacency remains in the Province foundation/STGTOP02 graph; the separate Topology layer stores physical-feature connectivity, not elevation or terrain data.
+- Expanded MapLayerKind and descriptor validation to Province, Topology, Elevation, Terrain and Political.
 - Added native contracts for per-layer CPU/GPU/staging allocations under aggregate caps, deterministic render order, independent visibility and per-layer lifecycle transitions.
-- Render order contract: Elevation → Terrain → Hydrography → Province boundaries/interaction → Political. This is a contract only; Android still renders Province only.
+- Render order contract: Elevation → Terrain → Topology → Province boundaries/interaction → Political. This is a contract only; Android still renders Province only.
 - Serialized catalog parsing, actual shared async scheduling, future layer runtimes and target-device profiling remain open.
 
 
@@ -579,9 +579,9 @@ Branch: `feature/android-stgmap02-runtime-foundation`.
 ## PR #28 five-layer foundation — current branch
 
 - Branch: `foundation/map-layer-descriptor-contract`; PR: https://github.com/SAURON34-h/Kings-and-generals/pull/28.
-- Layer kinds are Province, Elevation, Terrain, Hydrography and Political. Province adjacency/STGTOP02 graph topology remains separate from physical elevation and terrain.
+- Layer kinds are Province, Topology, Elevation, Terrain and Political. Province adjacency/STGTOP02 graph topology remains separate from physical elevation and terrain.
 - Native contracts define shared era-map identity, per-layer data-format versions, cross-layer province references, independent CPU/GPU/staging budgets under aggregate caps, render-pass ordering, visibility and lifecycle transitions.
-- Render passes are Province base → Elevation relief → Terrain surface → Hydrography → Province borders → Political overlay. The contract is not runtime integration: Android still renders Province only.
+- Render passes are Province base → Elevation relief → Terrain surface → Topology → Province borders → Political overlay. The contract is not runtime integration: Android still renders Province only.
 - STGMAP02 v1 terrain coupling remains a migration task. A versioned catalog must externalize future layers without repurposing existing bytes.
 - The reported 467-fragment output still needs a deterministic CI fixture and area-conservation assertion.
 
@@ -600,8 +600,17 @@ Branch: `feature/android-stgmap02-runtime-foundation`.
 ## PR #28 merged — five-layer descriptor foundation — 23 December 2026
 
 - PR #28 `Define shared map layer descriptors and reference validation` was squash-merged into `main` as `f192150cf1645264a898c7156b52b11114bdc276`.
-- The five layers are Province, Elevation, Terrain, Hydrography and Political. Province graph adjacency remains distinct from physical elevation/terrain data.
+- The five layers are Province, Topology, Elevation, Terrain and Political. Province graph adjacency remains distinct from physical elevation/terrain data.
 - The descriptor validator checks shared map identity, per-layer data-format major/minor support, province references, and required Province presence. Runtime contracts cover per-layer CPU/GPU/staging budgets, visibility, render order and lifecycle transitions.
 - Native CI passed: run `51381418773`. Android Kotlin tests and debug APK build/upload passed: run `51381418812`.
 - PR #29 on `feature/a0-independent-map-layer-contracts` was closed as superseded. Keep the foundation branch as the sole integration history; continue new work from `main`.
 - Next A0 work: design and implement the serialized layer catalog and strict bounded parser, then content integrity and package activation. Add safe relative-path checks before any catalog path is opened. Physical 2 GB handset profiling and all future layer runtimes remain open.
+
+
+## STGLYR01 layer catalog reader — current work
+
+- Active branch: `feature/a0-layer-catalog-reader`, based on merged main commit `3a69b99bea55b664455efd6d53eec17ebe264a4c`.
+- STGLYR01 is a separate 68-byte-header/64-byte-record metadata catalog capped at 64 KiB. Do not change STGMAP02 v1 or reuse its reserved bytes.
+- Reader validates map-set/era-map/revision/CRS identity, each layer's supported data-format major/minor, sorted unique layer records, required Province, safe relative paths, nonzero SHA-256 metadata and present acyclic dependencies. Section extents are checked without overflow on 32-bit Android.
+- Parse into a temporary object; preserve the caller's destination on failure. Never open a layer path from the metadata reader.
+- Payload SHA-256 verification, writer/compiler, atomic publication, package activation, runtime IO/cache integration and rendering remain future work.

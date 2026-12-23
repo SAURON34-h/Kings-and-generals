@@ -5,7 +5,7 @@
 #include <string>
 #include <string_view>
 namespace strategos::map {
-enum class MapLayerKind : std::uint8_t { Province=1, Elevation=2, Terrain=3, Hydrography=4, Political=5 };
+enum class MapLayerKind : std::uint8_t { Province=1, Topology=2, Elevation=3, Terrain=4, Political=5 };
 inline constexpr std::size_t kMapLayerCount=5;
 struct MapLayerDescriptor final {
  MapLayerKind kind=MapLayerKind::Province; std::uint16_t descriptor_schema_major=1, descriptor_schema_minor=0;

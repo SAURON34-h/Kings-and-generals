@@ -9,7 +9,7 @@ struct MapMemoryBudgetPlan final { std::size_t total_cpu_cache_bytes=0,total_gpu
 enum class MapRuntimeContractError : std::uint8_t { None=0,UnknownLayerKind,DuplicateLayerBudget,MissingLayerBudget,BudgetArithmeticOverflow,LayerBudgetsExceedGlobalCap };
 struct MapRuntimeContractResult final { MapRuntimeContractError error=MapRuntimeContractError::None; [[nodiscard]] bool ok() const noexcept{return error==MapRuntimeContractError::None;} };
 [[nodiscard]] MapRuntimeContractResult ValidateMapMemoryBudgetPlan(const MapMemoryBudgetPlan&) noexcept;
-enum class MapRenderPass : std::uint8_t { ProvinceBase, ElevationRelief, TerrainSurface, Hydrography, ProvinceBorders, PoliticalOverlay };
+enum class MapRenderPass : std::uint8_t { ProvinceBase, ElevationRelief, TerrainSurface, TopologyOverlay, ProvinceBorders, PoliticalOverlay };
 inline constexpr std::size_t kMapRenderPassCount = 6;
 enum class MapLayerRuntimeState : std::uint8_t { Unloaded=0,Loading=1,Ready=2,Failed=3,Evicted=4 };
 [[nodiscard]] bool CanTransitionMapLayer(MapLayerRuntimeState,MapLayerRuntimeState) noexcept;

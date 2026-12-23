@@ -3,7 +3,7 @@
 #include <limits>
 namespace strategos::map {
 namespace {
-bool Known(MapLayerKind k) noexcept {switch(k){case MapLayerKind::Province:case MapLayerKind::Elevation:case MapLayerKind::Terrain:case MapLayerKind::Hydrography:case MapLayerKind::Political:return true;}return false;}
+bool Known(MapLayerKind k) noexcept {switch(k){case MapLayerKind::Province:case MapLayerKind::Elevation:case MapLayerKind::Terrain:case MapLayerKind::Topology:case MapLayerKind::Political:return true;}return false;}
 std::size_t Index(MapLayerKind k) noexcept{return static_cast<std::size_t>(k)-1U;}
 bool Add(std::size_t v,std::size_t& t) noexcept{if(v>std::numeric_limits<std::size_t>::max()-t)return false;t+=v;return true;}
 }
@@ -27,6 +27,6 @@ bool CanTransitionMapLayer(MapLayerRuntimeState a,MapLayerRuntimeState b) noexce
 MapLayerVisibility::MapLayerVisibility() noexcept{visible_.fill(true);}
 bool MapLayerVisibility::SetVisible(MapLayerKind k,bool v) noexcept{if(!Known(k))return false;visible_[Index(k)]=v;return true;}
 bool MapLayerVisibility::IsVisible(MapLayerKind k) const noexcept{return Known(k)&&visible_[Index(k)];}
-std::array<MapRenderPass,kMapRenderPassCount> MapRenderPassOrder() noexcept{return {MapRenderPass::ProvinceBase,MapRenderPass::ElevationRelief,MapRenderPass::TerrainSurface,MapRenderPass::Hydrography,MapRenderPass::ProvinceBorders,MapRenderPass::PoliticalOverlay};}
-std::size_t BuildMapLayerRenderSchedule(const MapLayerVisibility& v,std::array<MapRenderPass,kMapRenderPassCount>& out) noexcept{const auto order=MapRenderPassOrder();std::size_t n=0;for(auto pass:order){bool visible=false;switch(pass){case MapRenderPass::ProvinceBase:case MapRenderPass::ProvinceBorders:visible=v.IsVisible(MapLayerKind::Province);break;case MapRenderPass::ElevationRelief:visible=v.IsVisible(MapLayerKind::Elevation);break;case MapRenderPass::TerrainSurface:visible=v.IsVisible(MapLayerKind::Terrain);break;case MapRenderPass::Hydrography:visible=v.IsVisible(MapLayerKind::Hydrography);break;case MapRenderPass::PoliticalOverlay:visible=v.IsVisible(MapLayerKind::Political);break;}if(visible)out[n++]=pass;}return n;}
+std::array<MapRenderPass,kMapRenderPassCount> MapRenderPassOrder() noexcept{return {MapRenderPass::ProvinceBase,MapRenderPass::ElevationRelief,MapRenderPass::TerrainSurface,MapRenderPass::TopologyOverlay,MapRenderPass::ProvinceBorders,MapRenderPass::PoliticalOverlay};}
+std::size_t BuildMapLayerRenderSchedule(const MapLayerVisibility& v,std::array<MapRenderPass,kMapRenderPassCount>& out) noexcept{const auto order=MapRenderPassOrder();std::size_t n=0;for(auto pass:order){bool visible=false;switch(pass){case MapRenderPass::ProvinceBase:case MapRenderPass::ProvinceBorders:visible=v.IsVisible(MapLayerKind::Province);break;case MapRenderPass::ElevationRelief:visible=v.IsVisible(MapLayerKind::Elevation);break;case MapRenderPass::TerrainSurface:visible=v.IsVisible(MapLayerKind::Terrain);break;case MapRenderPass::TopologyOverlay:visible=v.IsVisible(MapLayerKind::Topology);break;case MapRenderPass::PoliticalOverlay:visible=v.IsVisible(MapLayerKind::Political);break;}if(visible)out[n++]=pass;}return n;}
 }
