@@ -6,7 +6,7 @@
 
 - Repository: https://github.com/SAURON34-h/Kings-and-generals
 - Main baseline: PR #27 merged as `e07645067772e2f5f6403133b042e1b205dff474`.
-- Current branch: `main`; PR #28 and PR #30 are merged and verified by native and Android CI.
+- Main baseline: PR #30 merged and verified by native and Android CI. Active branch: `feature/a0-layer-payload-integrity`.
 - Engine: **Strategos Maximum**
 - Native Android: Kotlin shell, C++20 core, JNI, OpenGL ES 3.0.
 - Design target: deep, modular grand strategy; 2 GB RAM is the minimum design target, not yet a verified performance claim.

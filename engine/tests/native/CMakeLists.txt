@@ -154,3 +154,9 @@ target_link_libraries(strategos_map_layer_catalog_reader_tests PRIVATE strategos
 target_compile_features(strategos_map_layer_catalog_reader_tests PRIVATE cxx_std_20)
 target_compile_options(strategos_map_layer_catalog_reader_tests PRIVATE -Wall -Wextra -Wpedantic)
 add_test(NAME strategos_map_layer_catalog_reader_tests COMMAND strategos_map_layer_catalog_reader_tests)
+
+add_executable(strategos_sha256_tests map/sha256_tests.cpp)
+target_link_libraries(strategos_sha256_tests PRIVATE strategos_core)
+target_compile_features(strategos_sha256_tests PRIVATE cxx_std_20)
+target_compile_options(strategos_sha256_tests PRIVATE -Wall -Wextra -Wpedantic)
+add_test(NAME strategos_sha256_tests COMMAND strategos_sha256_tests)
