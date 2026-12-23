@@ -142,3 +142,11 @@ add_test(
 )
 set_tests_properties(strategos_stgmap02_chunk_selector_tests
     PROPERTIES FIXTURES_REQUIRED strategos_organic_200_map)
+
+add_executable(strategos_map_layer_descriptor_tests
+    map/map_layer_descriptor_tests.cpp
+)
+target_link_libraries(strategos_map_layer_descriptor_tests PRIVATE strategos_core)
+target_compile_features(strategos_map_layer_descriptor_tests PRIVATE cxx_std_20)
+target_compile_options(strategos_map_layer_descriptor_tests PRIVATE -Wall -Wextra -Wpedantic)
+add_test(NAME strategos_map_layer_descriptor_tests COMMAND strategos_map_layer_descriptor_tests)
