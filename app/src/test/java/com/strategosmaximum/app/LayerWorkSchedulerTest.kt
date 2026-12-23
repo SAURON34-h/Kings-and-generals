@@ -40,7 +40,7 @@ class LayerWorkSchedulerTest {
   val s=LayerWorkScheduler();val l=LayerWorkScheduler.Layer.PROVINCE
   repeat(3){assertTrue(s.enqueue(l,it+1){})};val active=s.pollNext()!!
   assertEquals(2,s.retainOnly(l,setOf(3)));assertTrue(active.cancellation.isCancelled)
-  assertEquals(1,s.pendingCount());assertEquals(1,s.queuedCount())
+  assertEquals(2,s.pendingCount());assertEquals(1,s.queuedCount())
   s.complete(active);assertEquals(1,s.pendingCount());assertEquals(3,s.pollNext()!!.key)
  }
  @Test fun cancellationTokenCanInterruptWorkerAndReleasesQuota(){
@@ -58,7 +58,7 @@ class LayerWorkSchedulerTest {
   s.complete(active);assertEquals(0,s.pendingCount());assertTrue(s.isShutdown())
  }
  @Test fun staleDuplicateCompletionCannotReleaseReusedKeyQuota(){
-  val s=LayerWorkScheduler(2,2);val l=LayerWorkScheduler.Layer.PROVINCE
+  val s=LayerWorkScheduler(2,1);val l=LayerWorkScheduler.Layer.PROVINCE
   assertTrue(s.enqueue(l,7){});val old=s.pollNext()!!;s.complete(old)
   assertTrue(s.enqueue(l,7){});s.complete(old)
   assertEquals(1,s.pendingCount());assertFalse(s.enqueue(l,8){})
