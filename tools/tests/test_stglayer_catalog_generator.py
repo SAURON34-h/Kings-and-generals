@@ -27,7 +27,7 @@ class STGLYR01GeneratorTests(unittest.TestCase):
         second = build_catalog(self.package)
         self.assertEqual(first, second)
         self.assertEqual(len(first), HEADER.size + RECORD.size + len(
-            b"synthetic-fixturesorganic-200-v1local-planar-v1map.stgmap2"
+            b"synthetic-fixturesorganic-400-v1local-planar-v1map.stgmap2"
         ))
         fields = HEADER.unpack_from(first)
         self.assertEqual(fields[:8], (
@@ -37,7 +37,7 @@ class STGLYR01GeneratorTests(unittest.TestCase):
         self.assertEqual(record[:10], (1, 1, 1, 0, 2, 0, 0, 47, 11, 0))
         self.assertEqual(record[10], hashlib.sha256(self.manifest).digest())
         self.assertEqual(first[HEADER.size + RECORD.size:], (
-            b"synthetic-fixturesorganic-200-v1local-planar-v1map.stgmap2"
+            b"synthetic-fixturesorganic-400-v1local-planar-v1map.stgmap2"
         ))
 
     def test_rejects_unsupported_or_malformed_manifest(self):
