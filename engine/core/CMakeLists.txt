@@ -28,7 +28,10 @@ if(NOT ANDROID)
 endif()
 
 if(UNIX AND NOT ANDROID)
-    target_sources(strategos_core PRIVATE src/map/posix_atomic_layer_package_sink.cpp)
+    target_sources(strategos_core PRIVATE
+        src/map/posix_atomic_layer_package_sink.cpp
+        src/map/posix_active_layer_package_reader.cpp
+    )
 endif()
 
 target_include_directories(strategos_core
