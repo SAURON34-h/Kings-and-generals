@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <span>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace strategos::map {
@@ -16,6 +17,8 @@ struct StgLayerCatalogEntry final { MapLayerDescriptor descriptor; bool required
 struct StgLayerCatalog final { std::string map_set_id; std::string era_map_id; std::string coordinate_reference_id; std::uint32_t era_map_revision=0; std::uint32_t province_count=0; std::vector<StgLayerCatalogEntry> layers; };
 enum class StgLayerCatalogCode : std::uint8_t { kLoaded=0, kInvalidMagic, kUnsupportedVersion, kTruncatedData, kInvalidHeader, kInvalidSectionLayout, kInvalidIdentity, kInvalidLayerRecord, kInvalidPath, kInvalidDigest, kInvalidDependencies, kLayerSetRejected };
 struct StgLayerCatalogResult final { StgLayerCatalogCode code=StgLayerCatalogCode::kLoaded; MapLayerValidationError layer_error=MapLayerValidationError::None; std::uint32_t element_index=0; [[nodiscard]] constexpr bool ok() const noexcept { return code==StgLayerCatalogCode::kLoaded; } };
+[[nodiscard]] bool IsSafeLayerRelativePath(std::string_view path) noexcept;
+
 /** Strict, bounded metadata reader. It never opens layer payload files. */
 class StgLayerCatalogReader final { public: [[nodiscard]] static StgLayerCatalogResult Read(std::span<const std::byte>,std::span<const MapLayerDataFormatSupport>,StgLayerCatalog&); };
 }  // namespace strategos::map

@@ -2,8 +2,8 @@
 
 **Status date:** 23 December 2026  
 **Repository:** [SAURON34-h/Kings-and-generals](https://github.com/SAURON34-h/Kings-and-generals)  
-**Current branch:** `main` (PR #32 merged; bounded streaming SHA-256 payload verifier passed native and Android CI).
-**Current checkpoint:** PR #27 was squash-merged as `e07645067772e2f5f6403133b042e1b205dff474`; PR #28 as `f192150cf1645264a898c7156b52b11114bdc276`; and PR #30 as `b887a8b56a2d5264edaf5f46f2254c2992fd93a9`; and PR #31 as `307d8b1dce85704cd3706a1dfb5feac96919402d`. Native and Android CI passed for the five-layer descriptor contracts, STGLYR01 metadata reader and streaming SHA-256 primitive. The five independent layers are Province, Topology, Elevation, Terrain and Political, with per-layer format compatibility, memory-budget, visibility, render-order and lifecycle contracts. STGLYR01 validates bounded catalog metadata, safe paths, nonzero SHA-256 metadata and dependency graphs. The streaming SHA-256 primitive and bounded stream verifier are implemented and merged; the verifier is not yet wired into STGLYR01 package activation. Android skips resident CPU-cache chunks and displays cache payload MiB/budget, cached/total chunk counts and cumulative successful loads. Fit-to-world still uses LOD0; genuine geometric LOD is not implemented. Physical 2 GB handset profiling and broader geometry validation remain open.
+**Current branch:** `feature/a0-layer-package-preflight` (catalog-to-payload preflight under implementation; PR #32 is merged).
+**Current checkpoint:** PR #27 was squash-merged as `e07645067772e2f5f6403133b042e1b205dff474`; PR #28 as `f192150cf1645264a898c7156b52b11114bdc276`; and PR #30 as `b887a8b56a2d5264edaf5f46f2254c2992fd93a9`; and PR #31 as `307d8b1dce85704cd3706a1dfb5feac96919402d`. Native and Android CI passed for the five-layer descriptor contracts, STGLYR01 metadata reader and streaming SHA-256 primitive. The five independent layers are Province, Topology, Elevation, Terrain and Political, with per-layer format compatibility, memory-budget, visibility, render-order and lifecycle contracts. STGLYR01 validates bounded catalog metadata, safe paths, nonzero SHA-256 metadata and dependency graphs. The streaming SHA-256 primitive and bounded stream verifier are implemented and merged; the new preflight now connects catalog entries to payload streams, but full decode/activation and renderer integration remain open. Android skips resident CPU-cache chunks and displays cache payload MiB/budget, cached/total chunk counts and cumulative successful loads. Fit-to-world still uses LOD0; genuine geometric LOD is not implemented. Physical 2 GB handset profiling and broader geometry validation remain open.
 
 This roadmap describes the intended path from the current foundation to a polished, release-ready Android grand-strategy game engine and a playable game built on it. It is a dependency-aware plan, not a promise of dates. A phase is not complete just because code exists: its acceptance criteria and tests must pass.
 
@@ -63,12 +63,13 @@ These are design constraints, not optional future polish:
 ### Remaining A0 priorities
 
 1. [x] Implement the STGLYR01 serialized layer catalog and bounded metadata reader with safe paths, per-layer version checks, SHA-256 metadata and dependency validation. Payload digest verification, writer/compiler and atomic package publication remain open.
-4. Implement a deterministic STGLYR01 writer/compiler and atomic package publication after payload digest verification is integrated.
-5. Implement a real shared bounded IO/render scheduler with per-layer queues/quotas, fair priority and failure isolation; keep caches independently owned.
-6. Complete the STGMAP02 v1 migration plan so terrain IDs/table data are retired from the Province package only through a versioned format transition.
-7. Audit byte-level format conformance with fixed test vectors and add continuous property-based/fuzz tests for manifests, topology, chunks and layer catalogs.
-8. Turn the reported 467-fragment result into a deterministic fixture with fragment-count and source-to-output area-conservation checks.
-9. Complete physical 2 GB handset profiling and use measured results to tune the budgets; CI payload accounting is not process RSS.
+4. [~] Connect STGLYR01 entries to a platform payload source and preflight all required/optional layer streams before activation. Current preflight verifies digests and isolates optional failures; payload decoding and actual activation remain open.
+5. Implement a deterministic STGLYR01 writer/compiler and atomic package publication after payload digest verification is integrated.
+6. Implement a real shared bounded IO/render scheduler with per-layer queues/quotas, fair priority and failure isolation; keep caches independently owned.
+7. Complete the STGMAP02 v1 migration plan so terrain IDs/table data are retired from the Province package only through a versioned format transition.
+8. Audit byte-level format conformance with fixed test vectors and add continuous property-based/fuzz tests for manifests, topology, chunks and layer catalogs.
+9. Turn the reported 467-fragment result into a deterministic fixture with fragment-count and source-to-output area-conservation checks.
+10. Complete physical 2 GB handset profiling and use measured results to tune the budgets; CI payload accounting is not process RSS.
 
 ---
 
@@ -938,7 +939,7 @@ A completed checkbox means the described acceptance criterion is implemented and
 
 - Branch: `feature/a0-layer-payload-verifier`, based on PR #31 merged main commit `307d8b1dce85704cd3706a1dfb5feac96919402d`.
 - Adds a forward-only stream interface and verifier using an 8 KiB fixed buffer; it hashes incrementally, enforces a caller-supplied maximum payload size and rejects malformed reads, IO errors and digest mismatches.
-- Tests cover fragmented reads, valid digest, mismatch, byte-limit overflow, read errors, zero-progress reads and empty payloads.
+- Tests cover fragmented reads, valid digest, mismatch, byte-limit overflow, read errors, zero-progress reads and empty payloads. Preflight tests cover required/optional failures, duplicate paths, unsafe paths, missing limits and optional IO-failure isolation. Package preflight tests also cover duplicate paths, safe-path rejection before open and optional IO-failure isolation.
 - This verifier is not yet wired to catalog paths or package activation. The package adapter must open only the already-validated relative path and verify the full stream before activation.
 
 
@@ -949,3 +950,11 @@ A completed checkbox means the described acceptance criterion is implemented and
 - Native CI passed all native tests, map compiler tests and map graph benchmark: https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51386847160
 - Android Kotlin tests and debug APK build/upload passed: https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51386847138
 - Next A0 work: connect STGLYR01 catalog entries to a platform payload source, open only validated relative paths, verify each complete stream before activation, and isolate a failed optional layer from the rest of the map. Catalog writer/compiler and atomic package publication also remain open.
+
+
+## STGLYR01 package preflight — current work
+
+- Branch: `feature/a0-layer-package-preflight`, based on PR #32 merged main commit `6a11379e62a261bfc49c4a397fa8e864f02e81c6`.
+- Adds a `LayerPayloadSource` abstraction and preflight pass that opens only safe relative catalog paths, verifies every complete stream against its SHA-256 digest, and applies per-layer maximum byte limits.
+- Required-layer absence or digest failure aborts preflight. Missing/corrupt optional layers are recorded and isolated; they do not prevent Province and other required layers from becoming ready.
+- Preflight does not decode layer data or activate renderers. It returns a readiness/status plan for the later runtime integration.

@@ -649,3 +649,11 @@ Branch: `feature/android-stgmap02-runtime-foundation`.
 - `LayerPayloadStream` is a forward-only read interface. `VerifyLayerPayloadDigest` uses a fixed 8 KiB buffer, feeds incremental SHA-256, enforces a caller-supplied maximum byte count and rejects malformed reads, IO errors, size-limit overflow and digest mismatches.
 - Native tests, map compiler tests and map graph benchmark passed (run `51386847160`). Android Kotlin tests and debug APK build/upload passed (run `51386847138`).
 - The verifier is not yet connected to STGLYR01 catalog entries or package activation. Next work: implement the platform payload source adapter, open only validated relative paths, verify each full stream before activation, and isolate optional-layer failures. Catalog writer/compiler and atomic publication remain open.
+
+
+## STGLYR01 package preflight — current work
+
+- Active branch: `feature/a0-layer-package-preflight`, based on main after PR #32.
+- `LayerPayloadSource` opens catalog-relative paths and returns a forward-only stream. `PreflightLayerPackage` validates catalog identity/path/limits, verifies full streams against expected SHA-256, and closes each opened stream.
+- Required-layer missing/corrupt payloads abort readiness. Optional-layer missing/corrupt/IO-failed payloads are isolated and reported in the per-layer result array. Preflight rechecks safe paths, rejects duplicate payload paths, validates per-layer byte limits, and closes every opened stream.
+- Preflight does not decode payload formats, mutate active runtime state or activate renderers. The next step is integrating the ready plan with actual layer readers and lifecycle management.

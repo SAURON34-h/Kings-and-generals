@@ -30,4 +30,4 @@ The verifier performs no heap allocation. The stream adapter owns the actual fil
 
 ## Integration boundary
 
-The verifier is implemented and tested, but STGLYR01 package activation does not yet call it. The future package loader must open each catalog path through a platform asset source, stream and verify the complete payload, then parse/activate the layer. A mismatch must prevent activation and remain isolated to that layer.
+A bounded preflight layer is now implemented on top of the verifier. It opens only safe catalog paths through a platform-supplied source, verifies complete streams before activation, aborts on required-layer failures and isolates missing/corrupt optional layers. It does not decode or activate layer payloads; the renderer/runtime must consume the returned ready plan and then load verified layers.
