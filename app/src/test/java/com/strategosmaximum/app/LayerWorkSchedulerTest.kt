@@ -35,6 +35,8 @@ class LayerWorkSchedulerTest {
   assertEquals(LayerWorkScheduler.Priority.HIGH,s.pollNext()!!.priority)
   assertEquals(LayerWorkScheduler.Priority.HIGH,s.pollNext()!!.priority)
   assertEquals(LayerWorkScheduler.Priority.NORMAL,s.pollNext()!!.priority)
+  assertEquals(LayerWorkScheduler.Priority.HIGH,s.pollNext()!!.priority)
+  assertEquals(LayerWorkScheduler.Priority.LOW,s.pollNext()!!.priority)
  }
  @Test fun retainOnlyCancelsObsoleteQueuedAndInFlightWork(){
   val s=LayerWorkScheduler();val l=LayerWorkScheduler.Layer.PROVINCE
