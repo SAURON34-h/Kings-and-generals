@@ -737,3 +737,12 @@ Branch: `feature/android-stgmap02-runtime-foundation`.
 - Under that lock, startup removes abandoned `.staging-*` directories and `.active-*.tmp` pointer files. The lock is released on commit, abort and every failed Begin path.
 - Active pointer temp files are created with O_CREAT|O_EXCL|O_NOFOLLOW and fsynced before the same-filesystem atomic rename.
 - Do not delete prior immutable generations until reader leases/refcounts or another safe reclamation protocol is implemented.
+
+
+## POSIX writer coordination and staging recovery — merged in PR #38
+
+- PR #38 was squash-merged into `main` as `201483d243f1738339d6d53de5dd846065e4bedf`.
+- A non-blocking exclusive flock serializes package publishers. The lock is held from staging through commit/abort.
+- Abandoned staging directories and temporary active-pointer files are cleaned only while holding the lock. Pointer temp files use exclusive no-follow creation and fsync.
+- Native CI passed (run `51400244014`); Android Kotlin tests and debug APK build/upload passed (run `51400243417`).
+- Old package generations are not garbage-collected until a reader lease/refcount design exists.

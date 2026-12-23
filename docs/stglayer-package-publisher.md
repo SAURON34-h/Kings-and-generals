@@ -54,3 +54,8 @@ The active package reader is now implemented for POSIX host builds. It validates
 The POSIX host sink obtains a non-blocking exclusive flock on `.publisher.lock` before staging. A second publisher cannot enter while the first transaction is active. After acquiring the lock, the sink removes abandoned `.staging-*` directories and `.active-*.tmp` pointer files left by interrupted attempts. Pointer temporaries are created exclusively with no-follow semantics and fsynced before atomic replacement.
 
 The sink intentionally does not delete old immutable package generations. Existing readers may still hold a generation ID; safe reclamation requires an explicit lease/refcount or reader-lifetime policy.
+
+
+## Writer concurrency and crash cleanup
+
+The POSIX host sink serializes publishers with a non-blocking flock. On startup under that lock, it removes abandoned staging directories and temporary active-pointer files. It intentionally retains old immutable generations because the code has no reader lease/refcount mechanism to prove that no process still uses them.
