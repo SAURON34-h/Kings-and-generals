@@ -10,6 +10,7 @@
 #include <fstream>
 #include <string>
 #include <system_error>
+#include <utility>
 
 #include <fcntl.h>
 #include <unistd.h>
@@ -21,7 +22,8 @@ std::atomic<std::uint64_t> g_generation_counter{0};
 std::string MakeGenerationId() {
     const auto ticks = std::chrono::steady_clock::now().time_since_epoch().count();
     const auto counter = g_generation_counter.fetch_add(1, std::memory_order_relaxed);
-    return std::to_string(static_cast<std::uint64_t>(ticks)) + "-" + std::to_string(counter);
+    return std::to_string(static_cast<std::uint64_t>(::getpid())) + "-" +
+           std::to_string(static_cast<std::uint64_t>(ticks)) + "-" + std::to_string(counter);
 }
 
 bool SyncFile(const std::filesystem::path& path) noexcept {
