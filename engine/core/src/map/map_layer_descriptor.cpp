@@ -7,9 +7,9 @@ namespace {
 bool Known(const MapLayerKind kind) noexcept {
     switch (kind) {
         case MapLayerKind::Province:
+        case MapLayerKind::Topology:
         case MapLayerKind::Elevation:
         case MapLayerKind::Terrain:
-        case MapLayerKind::Hydrography:
         case MapLayerKind::Political: return true;
     }
     return false;
