@@ -2,8 +2,8 @@
 
 **Status date:** 23 December 2026  
 **Repository:** [SAURON34-h/Kings-and-generals](https://github.com/SAURON34-h/Kings-and-generals)  
-**Current branch:** `feature/a0-layer-payload-verifier` (bounded streaming payload verifier under implementation; PR #31 is merged).
-**Current checkpoint:** PR #27 was squash-merged as `e07645067772e2f5f6403133b042e1b205dff474`; PR #28 as `f192150cf1645264a898c7156b52b11114bdc276`; and PR #30 as `b887a8b56a2d5264edaf5f46f2254c2992fd93a9`; and PR #31 as `307d8b1dce85704cd3706a1dfb5feac96919402d`. Native and Android CI passed for the five-layer descriptor contracts, STGLYR01 metadata reader and streaming SHA-256 primitive. The five independent layers are Province, Topology, Elevation, Terrain and Political, with per-layer format compatibility, memory-budget, visibility, render-order and lifecycle contracts. STGLYR01 validates bounded catalog metadata, safe paths, nonzero SHA-256 metadata and dependency graphs. A streaming SHA-256 primitive and bounded stream verifier are implemented; the verifier is not yet wired into STGLYR01 package activation. Android skips resident CPU-cache chunks and displays cache payload MiB/budget, cached/total chunk counts and cumulative successful loads. Fit-to-world still uses LOD0; genuine geometric LOD is not implemented. Physical 2 GB handset profiling and broader geometry validation remain open.
+**Current branch:** `main` (PR #32 merged; bounded streaming SHA-256 payload verifier passed native and Android CI).
+**Current checkpoint:** PR #27 was squash-merged as `e07645067772e2f5f6403133b042e1b205dff474`; PR #28 as `f192150cf1645264a898c7156b52b11114bdc276`; and PR #30 as `b887a8b56a2d5264edaf5f46f2254c2992fd93a9`; and PR #31 as `307d8b1dce85704cd3706a1dfb5feac96919402d`. Native and Android CI passed for the five-layer descriptor contracts, STGLYR01 metadata reader and streaming SHA-256 primitive. The five independent layers are Province, Topology, Elevation, Terrain and Political, with per-layer format compatibility, memory-budget, visibility, render-order and lifecycle contracts. STGLYR01 validates bounded catalog metadata, safe paths, nonzero SHA-256 metadata and dependency graphs. The streaming SHA-256 primitive and bounded stream verifier are implemented and merged; the verifier is not yet wired into STGLYR01 package activation. Android skips resident CPU-cache chunks and displays cache payload MiB/budget, cached/total chunk counts and cumulative successful loads. Fit-to-world still uses LOD0; genuine geometric LOD is not implemented. Physical 2 GB handset profiling and broader geometry validation remain open.
 
 This roadmap describes the intended path from the current foundation to a polished, release-ready Android grand-strategy game engine and a playable game built on it. It is a dependency-aware plan, not a promise of dates. A phase is not complete just because code exists: its acceptance criteria and tests must pass.
 
@@ -934,9 +934,18 @@ A completed checkbox means the described acceptance criterion is implemented and
 - Next A0 step: integrate the streaming verifier with bounded layer-payload reads, validate exact payload lengths, and reject digest mismatches before package activation.
 
 
-## Bounded layer payload verifier — current work
+## Bounded layer payload verifier — merged
 
 - Branch: `feature/a0-layer-payload-verifier`, based on PR #31 merged main commit `307d8b1dce85704cd3706a1dfb5feac96919402d`.
 - Adds a forward-only stream interface and verifier using an 8 KiB fixed buffer; it hashes incrementally, enforces a caller-supplied maximum payload size and rejects malformed reads, IO errors and digest mismatches.
 - Tests cover fragmented reads, valid digest, mismatch, byte-limit overflow, read errors, zero-progress reads and empty payloads.
 - This verifier is not yet wired to catalog paths or package activation. The package adapter must open only the already-validated relative path and verify the full stream before activation.
+
+
+## PR #32 — bounded layer payload verifier — merged 23 December 2026
+
+- PR #32 was squash-merged into `main` as `6a11379e62a261bfc49c4a397fa8e864f02e81c6`.
+- Added a forward-only `LayerPayloadStream` and 8 KiB fixed-buffer verifier that feeds incremental SHA-256, enforces a caller-supplied maximum payload size and rejects IO errors, malformed reads, over-limit payloads and digest mismatches.
+- Native CI passed all native tests, map compiler tests and map graph benchmark: https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51386847160
+- Android Kotlin tests and debug APK build/upload passed: https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51386847138
+- Next A0 work: connect STGLYR01 catalog entries to a platform payload source, open only validated relative paths, verify each complete stream before activation, and isolate a failed optional layer from the rest of the map. Catalog writer/compiler and atomic package publication also remain open.
