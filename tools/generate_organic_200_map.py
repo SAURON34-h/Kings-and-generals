@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate a deterministic 200-province two-landmass stress map with shared curved borders."""
+"""Generate deterministic organic two-landmass map fixtures with shared curved borders."""
 from __future__ import annotations
 import argparse, hashlib, json, math, random, sys
 from pathlib import Path
@@ -10,7 +10,7 @@ from map_compiler import compile_files
 from stgmap02_compiler import compile_package
 
 # One dominant continent and one smaller island/continent. Counts sum to 200.
-LANDMASSES=((22.0,25.0,19.5,20.5,150),(57.0,27.0,8.5,9.5,50))
+LANDMASSES=((22.0,25.0,19.5,20.5),(57.0,27.0,8.5,9.5))
 SEED=20261223
 POWER=2.5
 COAST_SAMPLES=256
@@ -38,11 +38,11 @@ def coast_radius(angle,seed):
         +0.031*math.sin(13*angle+phase*.63)
         +0.018*math.sin(19*angle-phase*.31))
 
-def sites_for(cx,cy,rx,ry,count,seed):
+def sites_for(cx,cy,rx,ry,count,seed,spacing_scale=1.0):
     rng=random.Random(seed)
     out=[]
     tries=0
-    while len(out)<count and tries<800000:
+    while len(out)<count and tries<1600000:
         tries+=1
         x=rng.uniform(cx-rx*1.08,cx+rx*1.08)
         y=rng.uniform(cy-ry*1.08,cy+ry*1.08)
@@ -52,7 +52,7 @@ def sites_for(cx,cy,rx,ry,count,seed):
         if radial>coast_radius(angle,seed)*.91:
             continue
         # A little uneven spacing creates a more varied province-size distribution.
-        min_dist=1.25+rng.random()*.95
+        min_dist=(1.25+rng.random()*.95)*spacing_scale
         if any((x-u)**2+(y-v)**2<min_dist**2 for u,v in out):
             continue
         out.append((x,y))
@@ -147,12 +147,18 @@ def _add_lake(features):
     hole.append(hole[0])
     features[index]["geometry"]["coordinates"].append(hole)
 
-def build_features():
+def build_features(province_count=200):
+    if province_count<8 or province_count>10000:
+        raise ValueError("province_count must be in [8, 10000]")
+    first=int(round(province_count*.75))
+    counts=(first,province_count-first)
+    spacing_scale=math.sqrt(200.0/province_count)
     features=[]
     pid=0
-    for land,(cx,cy,rx,ry,count) in enumerate(LANDMASSES):
+    for land,(cx,cy,rx,ry) in enumerate(LANDMASSES):
+        count=counts[land]
         seed=SEED+land*101
-        sites=sites_for(cx,cy,rx,ry,count,seed)
+        sites=sites_for(cx,cy,rx,ry,count,seed,spacing_scale)
         for local,((sx,sy),poly) in enumerate(zip(sites,cells(coast(cx,cy,rx,ry,seed),sites))):
             radial=min(1.0,((sx-cx)/rx)**2+((sy-cy)/ry)**2)
             elevation=max(0.0,1-radial)+.18*math.sin(sx*.71+sy*.43+land)
@@ -165,18 +171,21 @@ def build_features():
                 "terrain_id":terrain,"flags":0,"region":f"landmass_{land+1}"},
                 "geometry":{"type":"Polygon","coordinates":[ring]}})
             pid+=1
-    if pid!=200:raise RuntimeError("expected exactly 200 provinces")
+    if pid!=province_count:raise RuntimeError(f"expected exactly {province_count} provinces")
     _add_lake(features)
     return features
 
 def main():
     ap=argparse.ArgumentParser()
     ap.add_argument("--output-dir",type=Path,required=True)
+    ap.add_argument("--province-count",type=int,default=200)
     args=ap.parse_args()
     out=args.output_dir
     out.mkdir(parents=True,exist_ok=True)
-    features=build_features()
-    src=out/"organic_200.geojson"
+    count=args.province_count
+    features=build_features(count)
+    suffix=str(count)
+    src=out/f"organic_{suffix}.geojson"
     terr=out/"terrains.json"
     src.write_text(json.dumps({"type":"FeatureCollection","features":features},separators=(",",":")),encoding="utf-8")
     terr.write_text(json.dumps({"terrains":[
@@ -186,11 +195,11 @@ def main():
         {"id":4,"movement_cost":110,"elevation":20,"flags":0,"rgba":"B8B98AFF"}]},separators=(",",":")),encoding="utf-8")
     # Legacy STGMAP01 fixture lacks hole semantics; keep its outlines/count identical.
     legacy_features=[dict(f,geometry=dict(f["geometry"],coordinates=[f["geometry"]["coordinates"][0]])) for f in features]
-    legacy_src=out/"organic_200_stgmap01_legacy.geojson"
+    legacy_src=out/f"organic_{suffix}_stgmap01_legacy.geojson"
     legacy_src.write_text(json.dumps({"type":"FeatureCollection","features":legacy_features},separators=(",",":")),encoding="utf-8")
-    one=compile_files(legacy_src,terr,out/"organic_200.stgmap",precision=6)
-    two=compile_package(src,terr,out/"organic_200_stgmap02",cell_width=CELL,cell_height=CELL,precision=6)
-    if one["provinces"]!=200 or two["provinces"]!=200:
+    one=compile_files(legacy_src,terr,out/f"organic_{suffix}.stgmap",precision=6)
+    two=compile_package(src,terr,out/f"organic_{suffix}_stgmap02",cell_width=CELL,cell_height=CELL,precision=6)
+    if one["provinces"]!=count or two["provinces"]!=count:
         raise RuntimeError("compiler count mismatch")
     sizes=[len(f["geometry"]["coordinates"][0])-1 for f in features]
     print(json.dumps({"provinces":200,"landmasses":2,"province_counts":[150,50],

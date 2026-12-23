@@ -7,6 +7,14 @@ from stgmap02_compiler import CHUNK_HEADER,FRAGMENT_REC,RING_REC,VERTEX_REC,buil
 class OrganicMapTests(unittest.TestCase):
  def test_count_and_dense_ids(self):
   f=build_features();self.assertEqual(len(f),200);self.assertEqual([x["properties"]["province_id"] for x in f],list(range(200)))
+ def test_400_province_showcase_has_dense_ids_and_300_100_landmasses(self):
+  f=build_features(400)
+  self.assertEqual(len(f),400)
+  self.assertEqual([x["properties"]["province_id"] for x in f],list(range(400)))
+  counts={name:sum(x["properties"]["region"]==name for x in f) for name in {x["properties"]["region"] for x in f}}
+  self.assertEqual(counts,{"landmass_1":300,"landmass_2":100})
+  self.assertEqual(sum(len(x["geometry"]["coordinates"])>1 for x in f),1)
+  self.assertGreater(sum(len(x["geometry"]["coordinates"][0])>13 for x in f),350)
  def test_two_landmasses_with_unequal_sizes(self):
   f=build_features();counts={name:sum(x["properties"]["region"]==name for x in f) for name in {x["properties"]["region"] for x in f}}
   self.assertEqual(counts,{"landmass_1":150,"landmass_2":50})
