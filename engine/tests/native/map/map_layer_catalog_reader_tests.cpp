@@ -1,5 +1,7 @@
 #include "strategos/map/map_layer_catalog_reader.hpp"
 
+#include <algorithm>
+
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -59,5 +61,22 @@ bool Truncation(){
  b=Fixture();for(std::size_t i=52;i<56U;++i)b[i]=std::byte{0xFF};
  return Check(StgLayerCatalogReader::Read(b,Supports(),c).code==StgLayerCatalogCode::kInvalidSectionLayout,"overflowing record offset rejected");
 }
+bool MutationCorpus(){
+ const auto original=Fixture();
+ for(std::size_t offset=0;offset<original.size();++offset){
+  for(unsigned bit=0;bit<8U;++bit){
+   auto mutated=original;mutated[offset]^=static_cast<std::byte>(1U<<bit);
+   StgLayerCatalog destination;destination.map_set_id="sentinel";
+   const auto result=StgLayerCatalogReader::Read(mutated,Supports(),destination);
+   if(!result.ok()){
+    if(!Check(destination.map_set_id=="sentinel","failed mutation preserves destination"))return false;
+   }else{
+    const bool has_required_province=std::any_of(destination.layers.begin(),destination.layers.end(),[](const StgLayerCatalogEntry& e){return e.descriptor.kind==MapLayerKind::Province&&e.required;});
+    if(!Check(has_required_province,"accepted mutation retains required Province"))return false;
+   }
+  }
+ }
+ return true;
+}
 }  // namespace
-int main(){if(!Valid()||!Versions()||!Paths()||!DependenciesAndDigest()||!Truncation())return EXIT_FAILURE;std::cout<<"STGLYR01 catalog reader tests passed.\n";return EXIT_SUCCESS;}
+int main(){if(!Valid()||!Versions()||!Paths()||!DependenciesAndDigest()||!Truncation()||!MutationCorpus())return EXIT_FAILURE;std::cout<<"STGLYR01 catalog reader tests passed.\n";return EXIT_SUCCESS;}
