@@ -103,7 +103,8 @@ Every layer has its own descriptor, schema version, storage namespace, cache bud
 - [x] Keep STGMAP01 reader/compiler compatibility for host-side legacy fixtures only; the reader and legacy mesh builder are excluded from Android builds, and no STGMAP01 JNI loading path remains.
 - [x] Establish a 200-province organic synthetic fixture across two landmasses for current visual and integration testing.
 - [!] Validate the latest border precision/triangulation changes on the physical handset; CI is not a substitute for visual inspection.
-- [~] Define the five-layer taxonomy and independent ownership contract in docs/map-layer-contract.md; runtime implementation remains open.\n- [ ] Add independent runtime layer descriptors, schema/version compatibility rules and cross-layer reference validation.
+- [~] Define the five-layer taxonomy and independent ownership contract in docs/map-layer-contract.md; runtime implementation remains open.
+- [ ] Add independent runtime layer descriptors, schema/version compatibility rules and cross-layer reference validation.
 - [ ] Define enforceable per-layer memory budgets and shared renderer scheduling without merging layer ownership.
 - [ ] Add cross-layer render-order, visibility and lifecycle tests.
 
@@ -142,7 +143,7 @@ Every layer has its own descriptor, schema version, storage namespace, cache bud
 - [ ] Profile the province layer on the actual 2 GB target phone; tune chunk, CPU and GPU budgets from measured results.
 - [ ] Measure package size, startup time, visible-chunk count, worst-case geometry, frame time and memory use for the province layer.
 
-**Province layer exit gate:** Organic province polygons and borders render without critical seams; holes, islands and complex boundaries behave correctly; stable province IDs, picking and selection work; genuine LOD and fallback streaming are validated; memory/performance are measured on the 2 GB target device. Only then begin the topology/geography layer.
+**Province layer exit gate:** Organic province polygons and borders render without critical seams; holes, islands and complex boundaries behave correctly; stable province IDs, picking and selection work; genuine LOD and fallback streaming are validated; memory/performance are measured on the 2 GB target device. Only then begin the Topology layer.
 
 ### A2. Topology layer — SECOND
 
@@ -153,11 +154,9 @@ Every layer has its own descriptor, schema version, storage namespace, cache bud
 - [ ] Add geographic feature IDs and topology for connected rivers, tributaries, river mouths and lake connections.
 - [ ] Render rivers as continuous features across multiple provinces, with zoom-aware width and detail.
 - [ ] Add mountain-range connectivity and feature relationships that can cross multiple province boundaries.
-- [ ] Add elevation data and a 2.5D relief representation with configurable vertical exaggeration.
-- [ ] Add terrain shading, slope/height cues and consistent lighting.
 - [ ] Store water bodies, coastlines and inland lakes as geography features, with explicit references to province geometry where needed.
-- [ ] Add geography-layer chunking, streaming, cache budgets and LOD appropriate to feature types.
-- [ ] Add topology validation for disconnected river segments, invalid junctions, overlapping features and elevation gaps.
+- [ ] Add topology-layer chunking, streaming, cache budgets and LOD appropriate to feature types.
+- [ ] Add topology validation for disconnected river segments, invalid junctions and overlapping features.
 - [ ] Add topology visibility controls for river networks, mountain-range networks and water connectivity.
 - [ ] Ensure geographic features remain continuous across province and chunk boundaries.
 - [ ] Add automated cross-layer alignment tests against the province layer.
@@ -165,7 +164,38 @@ Every layer has its own descriptor, schema version, storage namespace, cache bud
 
 **Topology layer exit gate:** Feature networks remain continuous and correctly connected across provinces/chunks, independent storage/streaming works, and combined rendering stays within measured device budgets.
 
-### A3. Elevation layer — THIRD\n\n**Scope:** Height is a distinct physical dataset. It must not be embedded in province geometry or conflated with terrain categories.\n\n- [ ] Define an independently versioned elevation format, manifest and vertical datum/reference convention.\n- [ ] Define elevation sampling/tile resolution, interpolation and no-data semantics.\n- [ ] Add tiled elevation data with bounded streaming, cache budgets and LOD.\n- [ ] Add a 2.5D relief representation with configurable vertical exaggeration.\n- [ ] Add slope/height derivation as read-only products, without mutating source elevation.\n- [ ] Validate seams, voids, extrema, datum compatibility and alignment with the shared map coordinate descriptor.\n- [ ] Add elevation visibility/style controls and cross-layer alignment tests.\n- [ ] Profile elevation storage, decode, GPU upload and combined memory on the 2 GB target device.\n\n**Elevation layer exit gate:** Elevation tiles align without visible seams, datum/sampling semantics are explicit, independent streaming and caching work, and combined memory/frame-time budgets are measured.\n\n### A4. Terrain layer — FOURTH\n\n**Scope:** Terrain is an independently authored classification and presentation/rules dataset. It may reference elevation-derived slope/height but must not store duplicate elevation values.\n\n- [ ] Define an independently versioned terrain format, manifest and terrain-catalog schema.\n- [ ] Define stable terrain IDs, display metadata and configurable rule properties.\n- [ ] Support multiple terrain classifications per cell/feature where the schema requires it, without hard-coding a fixed era roster.\n- [ ] Add terrain styling/shading as a separate renderer pass over the elevation base.\n- [ ] Define explicit terrain-to-elevation/topology references and validate missing or incompatible references.\n- [ ] Add terrain chunking, streaming, cache budgets, LOD and visibility/style controls.\n- [ ] Keep terrain movement/rule modifiers data-driven and separate from visual colour values.\n- [ ] Test terrain transitions, province-boundary continuity and elevation alignment.\n- [ ] Profile terrain storage/rendering independently and combined with all preceding layers.\n\n**Terrain layer exit gate:** Terrain categories and rules can change independently of elevation/topology/province geometry, references validate, and combined rendering meets measured device budgets.\n\n### A5. Political layer — FIFTH
+### A3. Elevation layer — THIRD
+
+**Scope:** Height is a distinct physical dataset. It must not be embedded in province geometry or conflated with terrain categories.
+
+- [ ] Define an independently versioned elevation format, manifest and vertical datum/reference convention.
+- [ ] Define elevation sampling/tile resolution, interpolation and no-data semantics.
+- [ ] Add tiled elevation data with bounded streaming, cache budgets and LOD.
+- [ ] Add a 2.5D relief representation with configurable vertical exaggeration.
+- [ ] Add slope/height derivation as read-only products, without mutating source elevation.
+- [ ] Validate seams, voids, extrema, datum compatibility and alignment with the shared map coordinate descriptor.
+- [ ] Add elevation visibility/style controls and cross-layer alignment tests.
+- [ ] Profile elevation storage, decode, GPU upload and combined memory on the 2 GB target device.
+
+**Elevation layer exit gate:** Elevation tiles align without visible seams, datum/sampling semantics are explicit, independent streaming and caching work, and combined memory/frame-time budgets are measured.
+
+### A4. Terrain layer — FOURTH
+
+**Scope:** Terrain is an independently authored classification and presentation/rules dataset. It may reference elevation-derived slope/height but must not store duplicate elevation values.
+
+- [ ] Define an independently versioned terrain format, manifest and terrain-catalog schema.
+- [ ] Define stable terrain IDs, display metadata and configurable rule properties.
+- [ ] Support multiple terrain classifications per cell/feature where the schema requires it, without hard-coding a fixed era roster.
+- [ ] Add terrain styling/shading as a separate renderer pass over the elevation base.
+- [ ] Define explicit terrain-to-elevation/topology references and validate missing or incompatible references.
+- [ ] Add terrain chunking, streaming, cache budgets, LOD and visibility/style controls.
+- [ ] Keep terrain movement/rule modifiers data-driven and separate from visual colour values.
+- [ ] Test terrain transitions, province-boundary continuity and elevation alignment.
+- [ ] Profile terrain storage/rendering independently and combined with all preceding layers.
+
+**Terrain layer exit gate:** Terrain categories and rules can change independently of elevation/topology/province geometry, references validate, and combined rendering meets measured device budgets.
+
+### A5. Political layer — FIFTH
 
 **Scope:** Mutable political state and country colours, independently stored from immutable province and geography data.
 
