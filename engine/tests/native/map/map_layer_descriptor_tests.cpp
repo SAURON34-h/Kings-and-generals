@@ -20,6 +20,8 @@ bool Descriptors(){
  auto independent=v;auto independent_support=supported;
  for(std::size_t i=0;i<independent.size();++i){independent[i].data_format_major=static_cast<std::uint16_t>(i+2U);independent_support[i].major=static_cast<std::uint16_t>(i+2U);}
  if(!Check(ValidateMapLayerSet(independent,independent_support).ok(),"each layer has independent supported format version"))return false;
+ std::vector<MapLayerDataFormatSupport> incomplete_support(supported.begin(),supported.end());incomplete_support.pop_back();
+ if(!Check(ValidateMapLayerSet(v,incomplete_support).error==MapLayerValidationError::MissingDataFormatSupport,"missing layer format support rejected"))return false;
  auto duplicate_support=supported;duplicate_support[1].kind=MapLayerKind::Political;
  if(!Check(ValidateMapLayerSet(v,duplicate_support).error==MapLayerValidationError::DuplicateDataFormatSupport,"duplicate format support rejected"))return false;
  auto dup=ValidateMapLayerSet(std::vector<MapLayerDescriptor>{D(MapLayerKind::Province),D(MapLayerKind::Terrain),D(MapLayerKind::Terrain)},supported);

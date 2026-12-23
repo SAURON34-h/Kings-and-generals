@@ -41,7 +41,7 @@ These are design constraints, not optional future polish:
 - [x] Native, Python, Kotlin and Android CI passed for PR #27 cache diagnostics.
 - [x] STGMAP01 reader/compiler retained only for host-side legacy compatibility; no STGMAP01 Android runtime path.
 - [x] In-memory five-layer descriptors, per-layer budget validation, render-pass ordering, visibility and lifecycle contracts are implemented on PR #28.
-- [~] Per-layer data-format compatibility validation now rejects unsupported major/minor versions using an explicit reader support table; latest-head CI is pending.
+- [~] Per-layer data-format compatibility validation now rejects unsupported major/minor versions using an explicit reader support table; tests also reject missing and duplicate support entries. Latest-head CI is pending.
 
 ### Known limitations — do not describe these as complete
 
