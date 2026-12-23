@@ -1,6 +1,6 @@
 # Strategos Maximum — New Chat Handoff
 
-**Read this file before changing code.** Current main baseline is `180ac76ad75694e113e065db1b4e09950990e52f` (23 December 2026). PRs #34–#56 are merged. They add STGLYR01 writing/publication and POSIX host lifecycle, bounded fair per-layer IO scheduling, the STGMAP02 v1 migration boundary, organic fragment/area regression coverage, golden vectors/mutation coverage for the current binary formats, Android AAssetManager streaming/preflight, deterministic APK catalog generation and a startup gate that verifies the required Province manifest before creating the renderer.
+**Read this file before changing code.** Current main baseline is `180ac76ad75694e113e065db1b4e09950990e52f` (23 December 2026). PRs #34–#55 are merged; PR #56 adds the four-landmass showcase refinement. They add STGLYR01 writing/publication and POSIX host lifecycle, bounded fair per-layer IO scheduling, the STGMAP02 v1 migration boundary, organic fragment/area regression coverage, golden vectors/mutation coverage for the current binary formats, Android AAssetManager streaming/preflight, deterministic APK catalog generation and a startup gate that verifies the required Province manifest before creating the renderer.
 
 ## Project identity and constraints
 
@@ -896,5 +896,14 @@ Branch: foundation/a0-scheduler-fuzz-400-province-showcase
 - Native CI: https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51422850542 (23/23 CTest, 65 Python tests, benchmark passed).
 - Android CI: https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51422850597 (Kotlin tests, debug APK build and upload passed).
 - Fuzz CI: https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51422850600 (Clang libFuzzer, ASan/UBSan, valid seeds; PR fuzz window passed).
-- Organic showcase: 400 provinces, 300/100 across two landmasses, 16,902 curved-edge vertices, one lake hole, 82 STGMAP02 chunks, 370,664 package bytes. Android catalog identity organic-400-v1; catalog remains Province-only.
+- Organic showcase: 400 provinces, 180/100/70/50 across four landmasses, 19,728 curved-edge vertices, one lake hole, 185 STGMAP02 chunks, 446,632 package bytes. Android catalog identity organic-400-v1; catalog remains Province-only.
 - A0 scheduler and current-format fuzzing partials are complete. Remaining layer work is independent Province payload activation and the separate physical Topology/Elevation/Terrain/Political runtimes; the 400-map showcase does not claim those exist.
+
+
+## Latest map refinement — 23 December 2026
+
+- PR #55 already merged the shared five-layer scheduler foundation and seeded ASan/UBSan libFuzzer coverage for the four current binary readers. Do not duplicate those changes.
+- PR #56 refines the Android showcase from the existing two-landmass 300/100 map to a dedicated four-landmass 400-province map (180/100/70/50), with 19,728 curved-edge vertices, one lake hole, 185 chunks and 446,632 package bytes.
+- The dedicated generator is `tools/generate_organic_400_map.py`; retain `tools/generate_organic_200_map.py` and its exact 467/325 fragment regression unchanged.
+- Android Gradle, native CTest integration and the daily/PR fuzz seed generation all use the same new four-landmass package. The catalog identity is `organic-400-v1`.
+- Independent Topology/Elevation/Terrain/Political payload runtimes and geometric LOD simplification remain unimplemented.

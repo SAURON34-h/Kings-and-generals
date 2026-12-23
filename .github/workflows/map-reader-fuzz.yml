@@ -31,16 +31,16 @@ jobs:
 
       - name: Generate valid format corpus
         run: |
-          python3 tools/generate_organic_200_map.py --output-dir build/fuzz/package --province-count 200
-          python3 tools/generate_stglayer_catalog.py --package-dir build/fuzz/package/organic_200_stgmap02
+          python3 tools/generate_organic_400_map.py --output-dir build/fuzz/package
+          python3 tools/generate_stglayer_catalog.py --package-dir build/fuzz/package/organic_400_stgmap02 --era-map-id organic-400-v1
           python3 tools/prepare_map_fuzz_corpus.py \
-            --package-dir build/fuzz/package/organic_200_stgmap02 \
+            --package-dir build/fuzz/package/organic_400_stgmap02 \
             --output-dir build/fuzz/corpus
           mkdir -p build/fuzz/artifacts
 
       - name: Fuzz STGMAP02, STGTOP02, STGLYR01 and STGCHK02 readers
         env:
-          STRATEGOS_FUZZ_MANIFEST: build/fuzz/package/organic_200_stgmap02/map.stgmap2
+          STRATEGOS_FUZZ_MANIFEST: build/fuzz/package/organic_400_stgmap02/map.stgmap2
         run: |
           if [ "${{ github.event_name }}" = "schedule" ]; then duration=120; else duration=30; fi
           ./build/fuzz/tests/native/strategos_map_reader_fuzzer \
