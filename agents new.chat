@@ -61,7 +61,7 @@ The map consists of five independently stored/versioned layers composed at runti
 4. Topology — connected rivers, tributaries, lakes and other water features that cross provinces and chunks.
 5. Political — mutable ownership, country colours and political borders.
 
-Mountain ranges are represented primarily by elevation and terrain data; optional named feature metadata must not duplicate source surfaces. Province boundaries must not split rivers or other continuous physical features. Implementation order is strict: Province, then Topology, Elevation, Terrain and Political, with an exit gate between each. Keep formats, storage, caches, visibility and lifecycle independent, joined by shared map identity/coordinate metadata and explicit map-local province references. Back-to-front passes are Province base → Elevation → Terrain → Topology → Province borders → Political → interaction/UI markers.
+Elevation owns height and relief; Terrain owns surface classification. Topology owns connected physical-feature networks and metadata, including rivers, tributaries, junctions, lake connections and mountain-range connectivity. Province boundaries must not split these networks. Implementation order is strict: Province, then Topology, Elevation, Terrain and Political, with an exit gate between each. Keep formats, storage, caches, visibility and lifecycle independent, joined by shared map identity/coordinate metadata and explicit map-local province references. Back-to-front passes are Province base → Elevation → Terrain → Topology → Province borders → Political → interaction/UI markers.
 
 ### Phase A remaining work — categorized by layer
 
@@ -78,7 +78,7 @@ Mountain ranges are represented primarily by elevation and terrain data; optiona
 
 **Terrain layer (not started):** independent categorical surface classes/materials, stable terrain IDs, scenario-specific gameplay modifier mappings, elevation-derived slope, terrain streaming/LOD and alignment tests.
 
-**Topology layer (not started):** independent connected river/tributary/lake/water-body network, stable feature IDs, chunk continuity, topology validation, visibility/LOD and alignment tests.
+**Topology layer (not started):** independent connected physical-feature networks including rivers, tributaries, junctions, lake connections and mountain-range connectivity; stable feature IDs, junction identity, edge semantics, cross-province/chunk continuity, topology validation, visibility/LOD and alignment tests.
 
 **Political layer (not started):**
 - Independent versioned ownership/state model keyed by (era_map_id, province_id).

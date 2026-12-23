@@ -150,6 +150,23 @@ Province adjacency and movement-edge topology in STGTOP02 remain part of the Pro
 
 **Province layer exit gate:** Organic province polygons/borders render without critical seams; holes, islands and complex boundaries behave correctly; stable IDs, picking and selection work; genuine LOD and fallback streaming are validated; and memory/performance are measured on the 2 GB target device. Only then begin Elevation.
 
+### A2. Topology layer — SECOND
+
+**Scope:** Continuous rivers, lakes and other water features that cross province and chunk boundaries.
+
+- [ ] Define an independently versioned topology format and feature catalog.
+- [ ] Represent rivers as connected directed networks with stable node/edge IDs, tributaries, confluences, flow direction and river mouths.
+- [ ] Represent lakes and inland water bodies as polygon features with explicit connectivity to river networks.
+- [ ] Define ocean/coastline and water-boundary representation without duplicating province polygon ownership.
+- [ ] Preserve feature continuity across chunks; do not split semantic identity at chunk boundaries.
+- [ ] Add zoom-aware river width, simplification and detail selection.
+- [ ] Add topology-specific streaming, visibility, LOD and bounded caches.
+- [ ] Validate dangling river ends, invalid junctions, impossible flow links, duplicate segments and water-body overlaps.
+- [ ] Add alignment tests against Province and Elevation while preserving independent geometry.
+- [ ] Profile Topology independently and combined with earlier layers.
+
+**Topology exit gate:** River networks and water bodies remain connected and continuous across provinces/chunks/LODs; their data remains independent; combined memory and rendering are measured.
+
 ### A3. Elevation layer — THIRD
 
 **Scope:** Continuous physical height data and relief, independent of province partitions and terrain classes.
@@ -186,23 +203,6 @@ Province adjacency and movement-edge topology in STGTOP02 remain part of the Pro
 - [ ] Profile Terrain alone and combined Province+Elevation+Terrain memory/render cost.
 
 **Terrain exit gate:** Terrain classes render independently of elevation, terrain IDs are stable/data-driven, scenario modifiers are decoupled from visual materials, and combined rendering is measured.
-
-### A2. Topology layer — SECOND
-
-**Scope:** Continuous rivers, lakes and other water features that cross province and chunk boundaries.
-
-- [ ] Define an independently versioned topology format and feature catalog.
-- [ ] Represent rivers as connected directed networks with stable node/edge IDs, tributaries, confluences, flow direction and river mouths.
-- [ ] Represent lakes and inland water bodies as polygon features with explicit connectivity to river networks.
-- [ ] Define ocean/coastline and water-boundary representation without duplicating province polygon ownership.
-- [ ] Preserve feature continuity across chunks; do not split semantic identity at chunk boundaries.
-- [ ] Add zoom-aware river width, simplification and detail selection.
-- [ ] Add topology-specific streaming, visibility, LOD and bounded caches.
-- [ ] Validate dangling river ends, invalid junctions, impossible flow links, duplicate segments and water-body overlaps.
-- [ ] Add alignment tests against Province and Elevation while preserving independent geometry.
-- [ ] Profile Topology independently and combined with earlier layers.
-
-**Topology exit gate:** River networks and water bodies remain connected and continuous across provinces/chunks/LODs; their data remains independent; combined memory and rendering are measured.
 
 ### A5. Political layer — FIFTH
 
