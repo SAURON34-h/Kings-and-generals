@@ -74,6 +74,29 @@ std::vector<std::byte> Fixture() {
     return b;
 }
 
+
+bool Check(bool condition, std::string_view message);
+
+std::vector<std::byte> HexBytes(std::string_view hex) {
+    const auto nibble = [](const char c) -> unsigned {
+        if (c >= '0' && c <= '9') return static_cast<unsigned>(c - '0');
+        if (c >= 'a' && c <= 'f') return static_cast<unsigned>(c - 'a' + 10);
+        if (c >= 'A' && c <= 'F') return static_cast<unsigned>(c - 'A' + 10);
+        return 0U;
+    };
+    std::vector<std::byte> bytes;
+    if ((hex.size() & 1U) != 0U) return bytes;
+    bytes.reserve(hex.size() / 2U);
+    for (std::size_t i = 0; i < hex.size(); i += 2U) {
+        bytes.push_back(static_cast<std::byte>((nibble(hex[i]) << 4U) | nibble(hex[i + 1U])));
+    }
+    return bytes;
+}
+bool GoldenVector() {
+    constexpr std::string_view golden = "53544743484b303202000000000000000000000000000000000000000000803f0000803f010000000100000004000000000000000100000000000000010000000000000000000000040000000000000000000000000000000000803f000000000000803f0000803f000000000000803f";
+    return Check(Fixture() == HexBytes(golden), "STGCHK02 chunk matches fixed 112-byte golden vector");
+}
+
 StgMap02Manifest ManifestFor(const std::vector<std::byte>& bytes) {
     StgMap02Manifest manifest;
     manifest.province_count = 1;
@@ -207,7 +230,7 @@ bool DeterministicMutationCorpus() {
 }  // namespace
 
 int main() {
-    if (!ValidChunk() || !HoleRingRoundTrip() || !RejectsHoleAsFirstRing() || !RejectsChecksumAndManifestMismatch() ||
+    if (!ValidChunk() || !GoldenVector() || !HoleRingRoundTrip() || !RejectsHoleAsFirstRing() || !RejectsChecksumAndManifestMismatch() ||
         !RejectsMalformedRecords() || !FailedReadPreservesDestination() ||
         !DeterministicMutationCorpus())
         return EXIT_FAILURE;

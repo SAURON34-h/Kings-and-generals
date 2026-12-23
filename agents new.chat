@@ -828,3 +828,11 @@ Branch: `foundation/a0-stgmap-format-vectors`
 - Adds byte-exact fixed vectors for a minimal STGMAP02 v2 manifest (166 bytes) and STGTOP02 v2 topology (56 bytes).
 - Adds deterministic one-bit mutation corpora across every byte and all truncation lengths for both readers. Rejected parses must preserve the destination; accepted mutations must retain core structural invariants.
 - This does not complete the A0 format audit: STGCHK02 has mutation/truncation coverage already but still needs a separately frozen golden vector; additional package/layer formats and continuous fuzzing remain open.
+
+
+## Current format-conformance branch — STGCHK02 golden vector
+
+Branch: `foundation/a0-stgchk02-golden-vector`
+- Adds a fixed 112-byte STGCHK02 v2 chunk vector and compares it byte-for-byte against the existing chunk fixture.
+- The chunk reader already has deterministic single-bit mutation and every-prefix truncation coverage from its earlier tests.
+- Together with the merged STGLYR01 (185 bytes), STGMAP02 (166 bytes) and STGTOP02 (56 bytes) vectors, all four current binary map/package formats now have frozen basic vectors. This is not full fuzz/conformance completion: future independent layer payload formats and continuous fuzzing remain open.
