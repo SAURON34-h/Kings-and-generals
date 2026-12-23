@@ -29,43 +29,43 @@ These are design constraints, not optional future polish:
 
 ## 0. Current position — honest snapshot
 
-### Completed foundation
+### Implemented and verified
 
-- [x] Native Android application shell using Kotlin.
-- [x] C++20 engine core connected through a narrow JNI bridge.
-- [x] OpenGL ES 3.0 map renderer.
-- [x] Basic camera movement: drag pan and pinch zoom.
-- [x] Render-on-demand rather than an unconditional busy render loop.
-- [x] Initial 2.5D-styled map presentation: terrain colours, subtle shading/elevation cues and province outlines.
-- [x] STGMAP01 binary map format and native reader.
-- [x] Offline GeoJSON-to-STGMAP01 compiler.
-- [x] Terrain definitions and derived province adjacency in the compiler.
-- [x] Synthetic 180-province example region with 632 adjacency entries, four terrain types and four owners.
-- [x] Kotlin loads the bundled map asset and passes its bytes through JNI; the procedural three-province demo path was removed.
-- [x] Native integration test loads the exact bundled Android asset.
-- [x] CI workflows for native tests and Android debug APK builds on main.
-- [x] STGMAP02 architecture design documented in `docs/stgmap02-design.md`.
-- [x] Roadmap baseline recorded here.
+- [x] Native Android shell (Kotlin), C++20 core, JNI bridge and OpenGL ES 3.0 renderer.
+- [x] STGMAP02 is the only Android runtime map source for province rendering, picking and selection.
+- [x] Deterministic 200-province organic synthetic fixture across two separated landmasses, including curved shared borders and a lake hole.
+- [x] Strict STGMAP02 manifest, topology and chunk readers, compiler-generated package integration and bounded validation.
+- [x] Asynchronous province chunk loading, bounded CPU/GPU caches and incremental GL-thread uploads.
+- [x] Resident CPU chunks are skipped before scheduling asset reads, with a worker-side recheck and Kotlin regression tests.
+- [x] On-screen diagnostics for decoded CPU cache payload MiB/budget, cached/total chunks and cumulative successful loads.
+- [x] Native, Python, Kotlin and Android CI passed for PR #27 cache diagnostics.
+- [x] STGMAP01 reader/compiler retained only for host-side legacy compatibility; no STGMAP01 Android runtime path.
+- [x] In-memory five-layer descriptors, per-layer budget validation, render-pass ordering, visibility and lifecycle contracts are implemented on the current PR #28 branch. Merge/CI status is tracked separately below.
+
+### Known limitations — do not describe these as complete
+
+- [!] STGMAP02 v1 still embeds a terrain ID per province fragment and a terrain definition table with preset elevation/movement-cost fields. These are legacy compatibility fields, not the target Terrain/Elevation architecture. Preserve v1 compatibility while migrating to independent layer packages.
+- [!] Elevation, Terrain, Hydrography and Political have no runtime data readers/renderers yet. The five-layer work is currently architecture contracts only; Android still renders Province.
+- [!] Fit-to-world still requests LOD0 chunks. LOD1 changes spatial grouping only; it is not geometrically simplified.
+- [!] No measured memory, frame-time, thermal, battery or long-session result exists on the physical 2 GB Android handset.
+- [!] Arbitrary disconnected concave/multipolygon clipping, exhaustive reconstructed seam equivalence and continuous fuzzing remain open.
+- [!] The reported 467-piece compiler output has not yet been captured as a deterministic CI fixture with an area-conservation assertion.
+- [!] The active 200-province map is synthetic test geography, not licensed production geography.
 
 ### Current automated verification
 
-- [x] Native CI run 51015929584 passed: C++ configure/build, CTest and Python map compiler tests.
-- [x] Android CI run 51015929622 passed: Android SDK setup, Gradle setup and debug APK build.
-- [x] Earlier large-map native integration tests passed.
-- [!] CI success is not a physical-device test.
-- [!] No measured memory, frame-time, thermal, battery or long-session result on a 2 GB Android handset.
-- [!] The 180-province map is synthetic test geography, not production world geography.
-- [!] Current STGMAP01 path loads the full map and builds the full mesh. It is not yet the scalable world-map solution.
+- [x] PR #27 native/Python tests passed: [run 51374787643](https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51374787643).
+- [x] PR #27 Android Kotlin unit tests and debug build passed: [run 51374787748](https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51374787748).
+- [~] PR #28 five-layer foundation contract tests and Android build are being rerun against the latest branch head. Do not merge until both latest-head workflows pass.
 
-### Immediate next work
+### Remaining A0 priorities
 
-1. Align the STGMAP02 byte specification and status documentation with the implemented compiler.
-2. Define versioned era-map descriptors/catalog and explicit province-lineage data for splits, merges and changed partitions.
-3. Implement strict C++ manifest, topology and chunk readers with corruption and bounds tests. The STGCHK02 chunk reader is merged to `main` as part of PR #16; native and Android CI passed.
-4. Add a generated stress fixture around 7,000 provinces and measure geometry, package size, chunk distribution and memory. (Merged and CI-verified in PR #17; this is synthetic CI coverage, not a handset performance result.)
-5. Implement a bounded decoded CPU chunk cache with safe leases and deterministic LRU eviction. (Merged and CI-verified in PR #18.)
-6. Add camera-driven visibility, asynchronous loading, GL-thread uploads and genuine geometric LOD.
-7. Only then scale up to licensed, era-specific real-world geography.
+1. Finish a separately versioned layer catalog with strict parsing, per-package checksums and atomic publication. Do not repurpose reserved STGMAP02 v1 fields.
+2. Implement a real shared bounded IO/render scheduler with per-layer queues/quotas, fair priority and failure isolation; keep caches independently owned.
+3. Complete the STGMAP02 v1 migration plan so terrain IDs/table data are retired from the Province package only through a versioned format transition.
+4. Audit byte-level format conformance with fixed test vectors and add continuous property-based/fuzz tests for manifests, topology, chunks and layer catalogs.
+5. Turn the reported 467-fragment result into a deterministic fixture with fragment-count and source-to-output area-conservation checks.
+6. Complete physical 2 GB handset profiling and use measured results to tune the budgets; CI payload accounting is not process RSS.
 
 ---
 

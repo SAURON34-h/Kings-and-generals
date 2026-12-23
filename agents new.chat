@@ -27,19 +27,22 @@ Read `docs/era-map-identity.md`.
 - Save files must identify the exact era-map ID and revision.
 - Load only the active era map; do not preload every era. Retain bounded transition metadata and bounded active-map CPU/GPU caches.
 
-## Current implementation — main after PR #25 merge
+## Current implementation — main after PR #27 merge; PR #28 pending
 
 ### Android renderer and runtime
 - Kotlin Android shell with JNI into a C++20 core and OpenGL ES 3.0 renderer.
 - Android uses STGMAP02 as the only runtime map source for rendering, picking and selected-province outlines. STGMAP01 remains only as offline/legacy reader/compiler compatibility; do not restore it as a runtime underlay.
 - Current generated handset fixture: exactly 200 organic provinces across two separated landmasses (150 + 50), with curved shared borders and one lake hole. The former 180- and 7,000-province grid fixtures and their old generated assets are not active.
 - Chunks load on one Android worker with a bounded queue and an 8 MiB per-read limit; decoded CPU chunks use a 32 MiB lease-aware LRU, GPU geometry uses a 24 MiB LRU, and uploads are incremental on the GL thread.
-- CPU chunk-cache diagnostics are exposed through a JNI/Kotlin snapshot: entries, resident/budget/peak bytes, hits, misses and evictions. This does not yet include queue/load/mesh/GL timing, GPU-cache telemetry or process RSS.
+- CPU chunk-cache diagnostics are exposed in the app: decoded payload MiB/budget, cached/total chunks and cumulative successful loads. Native snapshots also expose entries, resident/budget/peak bytes, hits, misses and evictions. The byte figure is not process RSS; queue/load/mesh/GL timing and GPU-cache telemetry remain open.
+- The visible-chunk planner skips chunks already in CPU cache; the worker rechecks before file reads. Kotlin regression tests cover repeated overlapping pans, eviction and duplicate pending requests.
 - Visible-chunk taps retry while decoding. Selected province ID is saved/restored across Activity recreation; the user confirmed province rendering became visible after the three OpenGL vertex attributes were enabled.
 - User confirmed the visible black province-border artifacts are fully fixed. Broader complex-fixture/coastline seam validation remains open.
 - The pinch-zoom focus bug was fixed in commit `ad5161912f2239c293db306328f88abeb953d847`; the user confirmed it is gone. No measured 2 GB handset memory/frame-time result exists. CI is not a substitute for device profiling.
 
 ### STGMAP02 compiler and geometry
+
+- **Legacy terrain coupling:** STGMAP02 v1 still stores a terrain ID in each province fragment and a terrain table in the manifest, including preset elevation and movement-cost fields. Preserve v1 compatibility, but do not extend these fields. The target architecture moves continuous elevation and categorical terrain into independent layer packages; movement modifiers belong to scenario rules.
 
 - **Migration caveat:** STGMAP02 v1 currently serializes `terrain_id` on province fragments and a terrain table containing preset elevation and movement-cost fields. These are legacy prototype couplings. Preserve v1 reader compatibility, but do not add more elevation/terrain semantics to the Province package; the versioned layer catalog must point to independent Terrain, Elevation and scenario-rule data.
 - tools/generate_organic_200_map.py produces the active 200-province two-landmass fixture. Shared borders are curved deterministically and oppositely oriented between neighbours.
@@ -571,3 +574,13 @@ Branch: `feature/android-stgmap02-runtime-foundation`.
 
 - A 467-piece build with no reported area errors was reported during the current map work, but the exact generated input/output and assertion are not yet pinned in repository CI.
 - Before treating this as verified, add a deterministic fixture that asserts emitted fragment count, no missing/duplicate fragments and source-to-output area conservation across chunk boundaries and supported LODs.
+
+
+## PR #28 five-layer foundation — current branch
+
+- Branch: `foundation/map-layer-descriptor-contract`; PR: https://github.com/SAURON34-h/Kings-and-generals/pull/28.
+- Layer kinds are Province, Elevation, Terrain, Hydrography and Political. Province adjacency/STGTOP02 graph topology remains separate from physical elevation and terrain.
+- Native contracts define shared era-map identity, per-layer data-format versions, cross-layer province references, independent CPU/GPU/staging budgets under aggregate caps, render-pass ordering, visibility and lifecycle transitions.
+- Render passes are Province base → Elevation relief → Terrain surface → Hydrography → Province borders → Political overlay. The contract is not runtime integration: Android still renders Province only.
+- STGMAP02 v1 terrain coupling remains a migration task. A versioned catalog must externalize future layers without repurposing existing bytes.
+- The reported 467-fragment output still needs a deterministic CI fixture and area-conservation assertion.
