@@ -2,7 +2,7 @@
 
 **Status date:** 23 December 2026  
 **Repository:** [SAURON34-h/Kings-and-generals](https://github.com/SAURON34-h/Kings-and-generals)  
-**Current branch:** feature/organic-400-four-landmass-showcase from main at `15dba0afed816c72c0f5705a07c22e3665972394` (PR #58 in progress).
+**Current branch:** main at `38d3a17c97ceab5c6e285b4f01d58395776374b4` (PR #58 merged).
 **Current checkpoint:** PR #55 completed the shared scheduler foundation, added sanitizer-backed continuous fuzzing for the four current map/package readers, and switched Android to a 400-province organic showcase. Native CI passed 23/23 CTest tests and 72 Python tests; the 400-province STGMAP02 package integration passed. Android Kotlin tests and debug APK build/upload passed. The generated map has 400 provinces (180/100/70/50 across four landmasses), 19,728 curved-edge vertices, one lake hole and 185 STGMAP02 chunks (446,632 package bytes). Fuzz CI completed successfully with valid manifest/topology/catalog/chunk seeds. The catalog remains Province-only; independent Topology, Elevation, Terrain and Political runtime layers remain future work.
 
 This roadmap describes the intended path from the current foundation to a polished, release-ready Android grand-strategy game engine and a playable game built on it. It is a dependency-aware plan, not a promise of dates. A phase is not complete just because code exists: its acceptance criteria and tests must pass.
