@@ -2,8 +2,8 @@
 
 **Status date:** 23 December 2026  
 **Repository:** [SAURON34-h/Kings-and-generals](https://github.com/SAURON34-h/Kings-and-generals)  
-**Current branch:** `main` (PR #30 merged; STGLYR01 metadata reader verified by native and Android CI).
-**Current checkpoint:** PR #27 was squash-merged as `e07645067772e2f5f6403133b042e1b205dff474`; PR #28 as `f192150cf1645264a898c7156b52b11114bdc276`; and PR #30 as `b887a8b56a2d5264edaf5f46f2254c2992fd93a9`. Native and Android CI passed for the five-layer descriptor contracts and STGLYR01 metadata reader. The five independent layers are Province, Topology, Elevation, Terrain and Political, with per-layer format compatibility, memory-budget, visibility, render-order and lifecycle contracts. STGLYR01 validates bounded catalog metadata, safe paths, nonzero SHA-256 metadata and dependency graphs, but does not yet verify payload bytes or activate packages. Android skips resident CPU-cache chunks and displays cache payload MiB/budget, cached/total chunk counts and cumulative successful loads. Fit-to-world still uses LOD0; genuine geometric LOD is not implemented. Physical 2 GB handset profiling and broader geometry validation remain open.
+**Current branch:** `feature/a0-layer-payload-integrity` (streaming SHA-256 primitive and test vectors under implementation; PR #30 is merged).
+**Current checkpoint:** PR #27 was squash-merged as `e07645067772e2f5f6403133b042e1b205dff474`; PR #28 as `f192150cf1645264a898c7156b52b11114bdc276`; and PR #30 as `b887a8b56a2d5264edaf5f46f2254c2992fd93a9`. Native and Android CI passed for the five-layer descriptor contracts and STGLYR01 metadata reader. The five independent layers are Province, Topology, Elevation, Terrain and Political, with per-layer format compatibility, memory-budget, visibility, render-order and lifecycle contracts. STGLYR01 validates bounded catalog metadata, safe paths, nonzero SHA-256 metadata and dependency graphs. A streaming SHA-256 verification primitive is now being added; payload verification is not yet wired into package activation. Android skips resident CPU-cache chunks and displays cache payload MiB/budget, cached/total chunk counts and cumulative successful loads. Fit-to-world still uses LOD0; genuine geometric LOD is not implemented. Physical 2 GB handset profiling and broader geometry validation remain open.
 
 This roadmap describes the intended path from the current foundation to a polished, release-ready Android grand-strategy game engine and a playable game built on it. It is a dependency-aware plan, not a promise of dates. A phase is not complete just because code exists: its acceptance criteria and tests must pass.
 
@@ -63,11 +63,12 @@ These are design constraints, not optional future polish:
 ### Remaining A0 priorities
 
 1. [x] Implement the STGLYR01 serialized layer catalog and bounded metadata reader with safe paths, per-layer version checks, SHA-256 metadata and dependency validation. Payload digest verification, writer/compiler and atomic package publication remain open.
-2. Implement a real shared bounded IO/render scheduler with per-layer queues/quotas, fair priority and failure isolation; keep caches independently owned.
-3. Complete the STGMAP02 v1 migration plan so terrain IDs/table data are retired from the Province package only through a versioned format transition.
-4. Audit byte-level format conformance with fixed test vectors and add continuous property-based/fuzz tests for manifests, topology, chunks and layer catalogs.
-5. Turn the reported 467-fragment result into a deterministic fixture with fragment-count and source-to-output area-conservation checks.
-6. Complete physical 2 GB handset profiling and use measured results to tune the budgets; CI payload accounting is not process RSS.
+3. Implement a deterministic STGLYR01 writer/compiler and atomic package publication after payload digest verification is integrated.
+4. Implement a real shared bounded IO/render scheduler with per-layer queues/quotas, fair priority and failure isolation; keep caches independently owned.
+5. Complete the STGMAP02 v1 migration plan so terrain IDs/table data are retired from the Province package only through a versioned format transition.
+6. Audit byte-level format conformance with fixed test vectors and add continuous property-based/fuzz tests for manifests, topology, chunks and layer catalogs.
+7. Turn the reported 467-fragment result into a deterministic fixture with fragment-count and source-to-output area-conservation checks.
+8. Complete physical 2 GB handset profiling and use measured results to tune the budgets; CI payload accounting is not process RSS.
 
 ---
 
@@ -913,3 +914,11 @@ A completed checkbox means the described acceptance criterion is implemented and
 - Native CI passed all 14 tests plus map compiler tests and map graph benchmark: https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51384796510
 - Android Kotlin tests and debug APK build/upload passed: https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51384796553
 - The reader does not open layer payloads or verify their digests. Next A0 work is payload SHA-256 verification, catalog writing/compilation, atomic package publication and package activation.
+
+
+## Streaming SHA-256 primitive — current work
+
+- Branch: `feature/a0-layer-payload-integrity`, based on PR #30 merged main commit `2e463819f309d37f9eda8ba5b517c13b3bc11917`.
+- Adds an incremental SHA-256 implementation with fixed 64-byte buffering and no heap allocation; payloads can be hashed in bounded chunks.
+- Adds standard vectors for empty input, `abc`, a multi-block NIST message and one million `a` bytes, plus incremental-update and mismatch tests.
+- The primitive is not yet called by STGLYR01 package activation. Catalog payload verification, writer/compiler and atomic publication remain open.
