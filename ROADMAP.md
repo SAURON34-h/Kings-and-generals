@@ -903,5 +903,5 @@ A completed checkbox means the described acceptance criterion is implemented and
 - Branch: `feature/a0-layer-catalog-reader`, based on merged main commit `3a69b99bea55b664455efd6d53eec17ebe264a4c`.
 - Adds a separate 68-byte-header/64-byte-record binary catalog capped at 64 KiB; it does not change STGMAP02 v1 or reinterpret reserved bytes.
 - Reader validates shared identity and era-map revision, per-layer format compatibility, canonical records, safe relative paths, nonzero SHA-256 metadata, and present acyclic dependencies.
-- Native tests cover valid parsing, unsupported versions, traversal/duplicate paths, invalid dependencies, zero digest, truncation and destination preservation.
+- Native tests cover valid parsing, unsupported versions, traversal/duplicate paths, invalid dependencies, zero digest, truncation and destination preservation. The first CI run caught a fixture expectation mismatch for truncated string-table metadata; the fixture now updates total-size metadata to exercise the intended section-bound check.
 - Reader does not open paths or verify payload bytes yet; payload verification and package activation remain later A0 tasks.

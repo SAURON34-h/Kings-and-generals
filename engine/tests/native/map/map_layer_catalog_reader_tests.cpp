@@ -47,6 +47,17 @@ bool Paths(){
  return Check(StgLayerCatalogReader::Read(dup,Supports(),c).code==StgLayerCatalogCode::kInvalidPath,"duplicate path rejected");
 }
 bool DependenciesAndDigest(){StgLayerCatalog c;auto missing=Fixture({{1,1,2,0,0,"province.bin"},{2,0,1,0,4,"elevation.bin"}});if(!Check(StgLayerCatalogReader::Read(missing,Supports(),c).code==StgLayerCatalogCode::kInvalidDependencies,"missing dependency rejected"))return false;auto cycle=Fixture({{1,1,2,0,2,"province.bin"},{2,0,1,0,1,"elevation.bin"}});if(!Check(StgLayerCatalogReader::Read(cycle,Supports(),c).code==StgLayerCatalogCode::kInvalidDependencies,"dependency cycle rejected"))return false;auto zero=Fixture();const std::size_t digest=68U+22U;for(std::size_t i=0;i<32U;++i)zero[digest+i]=std::byte{0};return Check(StgLayerCatalogReader::Read(zero,Supports(),c).code==StgLayerCatalogCode::kInvalidDigest,"zero digest rejected");}
-bool Truncation(){auto b=Fixture();StgLayerCatalog c;c.map_set_id="sentinel";auto short_data=std::span<const std::byte>(b).first(b.size()-1U);if(!Check(StgLayerCatalogReader::Read(short_data,Supports(),c).code==StgLayerCatalogCode::kInvalidSectionLayout,"truncated string table rejected"))return false;if(!Check(c.map_set_id=="sentinel","failed parse preserves destination"))return false;b=Fixture();b[52]=std::byte{0xFF};if(!Check(StgLayerCatalogReader::Read(b,Supports(),c).code==StgLayerCatalogCode::kInvalidSectionLayout,"bad section offset rejected"))return false;b=Fixture();for(std::size_t i=52;i<56U;++i)b[i]=std::byte{0xFF};return Check(StgLayerCatalogReader::Read(b,Supports(),c).code==StgLayerCatalogCode::kInvalidSectionLayout,"overflowing record offset rejected");}
+bool Truncation(){
+ auto b=Fixture();StgLayerCatalog c;c.map_set_id="sentinel";
+ auto short_bytes=b;short_bytes.pop_back();const auto shorter=static_cast<std::uint32_t>(short_bytes.size());
+ for(unsigned i=0;i<4U;++i)short_bytes[64U+i]=static_cast<std::byte>(static_cast<std::uint8_t>(shorter>>(8U*i)));
+ auto short_data=std::span<const std::byte>(short_bytes);
+ if(!Check(StgLayerCatalogReader::Read(short_data,Supports(),c).code==StgLayerCatalogCode::kInvalidSectionLayout,"truncated string table rejected"))return false;
+ if(!Check(c.map_set_id=="sentinel","failed parse preserves destination"))return false;
+ b=Fixture();b[52]=std::byte{0xFF};
+ if(!Check(StgLayerCatalogReader::Read(b,Supports(),c).code==StgLayerCatalogCode::kInvalidSectionLayout,"bad section offset rejected"))return false;
+ b=Fixture();for(std::size_t i=52;i<56U;++i)b[i]=std::byte{0xFF};
+ return Check(StgLayerCatalogReader::Read(b,Supports(),c).code==StgLayerCatalogCode::kInvalidSectionLayout,"overflowing record offset rejected");
+}
 }  // namespace
 int main(){if(!Valid()||!Versions()||!Paths()||!DependenciesAndDigest()||!Truncation())return EXIT_FAILURE;std::cout<<"STGLYR01 catalog reader tests passed.\n";return EXIT_SUCCESS;}

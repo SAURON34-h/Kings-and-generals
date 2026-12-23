@@ -34,10 +34,21 @@ bool SafeRelativePath(const std::string& path) noexcept{
  std::size_t start=0;while(start<=path.size()){const std::size_t end=path.find('/',start);const std::string_view part(path.data()+start,(end==std::string::npos?path.size():end)-start);if(part.empty()||part=="."||part=="..")return false;if(end==std::string::npos)break;start=end+1U;}return true;
 }
 bool ReadString(std::span<const std::byte> bytes,std::size_t strings_offset,std::uint32_t rel,std::uint16_t len,std::uint32_t strings_size,std::string& out){
- if(len==0U||rel>strings_size||len>strings_size-rel)return false;const std::size_t begin=strings_offset+rel;if(begin>bytes.size()||len>bytes.size()-begin)return false;out.clear();out.reserve(len);for(std::size_t i=0;i<len;++i)out.push_back(static_cast<char>(std::to_integer<unsigned char>(bytes[begin+i])));return true;
+ if(len==0U||rel>strings_size||len>strings_size-rel)return false;
+ const std::size_t begin=strings_offset+rel;
+ if(begin>bytes.size()||len>bytes.size()-begin)return false;
+ out.clear();out.reserve(len);
+ for(std::size_t i=0;i<len;++i)out.push_back(static_cast<char>(std::to_integer<unsigned char>(bytes[begin+i])));
+ return true;
 }
 bool Visit(std::size_t index,const std::array<const StgLayerCatalogEntry*,kMapLayerCount>& by_kind,std::array<std::uint8_t,kMapLayerCount>& state) noexcept{
- if(state[index]==1U)return false;if(state[index]==2U)return true;state[index]=1U;const auto* entry=by_kind[index];if(entry!=nullptr)for(std::size_t dep=0;dep<kMapLayerCount;++dep)if((entry->dependencies&(1U<<dep))!=0U&&!Visit(dep,by_kind,state))return false;state[index]=2U;return true;
+ if(state[index]==1U)return false;
+ if(state[index]==2U)return true;
+ state[index]=1U;
+ const auto* entry=by_kind[index];
+ if(entry!=nullptr){for(std::size_t dep=0;dep<kMapLayerCount;++dep){if((entry->dependencies&(1U<<dep))!=0U&&!Visit(dep,by_kind,state))return false;}}
+ state[index]=2U;
+ return true;
 }
 StgLayerCatalogResult ValidateDependencies(const std::vector<StgLayerCatalogEntry>& layers) noexcept{
  std::array<const StgLayerCatalogEntry*,kMapLayerCount> by_kind{};std::uint32_t present=0;
@@ -66,12 +77,14 @@ StgLayerCatalogResult StgLayerCatalogReader::Read(std::span<const std::byte> byt
   if(!r.Seek(records_off+static_cast<std::size_t>(i)*kStgLayerCatalogRecordBytes))return {StgLayerCatalogCode::kInvalidSectionLayout,MapLayerValidationError::None,i};
   std::uint8_t kind=0,record_flags=0;std::uint16_t schema_major=0,schema_minor=0,data_major=0,data_minor=0,path_len=0,reserved=0;std::uint32_t deps=0,path_off=0;
   if(!r.U8(kind)||!r.U8(record_flags)||!r.U16(schema_major)||!r.U16(schema_minor)||!r.U16(data_major)||!r.U16(data_minor)||!r.U32(deps)||!r.U32(path_off)||!r.U16(path_len)||!r.U16(reserved))return {StgLayerCatalogCode::kTruncatedData,MapLayerValidationError::None,i};
-  if(kind<1U||kind>kMapLayerCount||kind<=previous_kind||(record_flags&0xFEU)!=0U||reserved!=0U||path_len==0U||path_len>kMaximumPathBytes)return {StgLayerCatalogCode::kInvalidLayerRecord,MapLayerValidationError::None,i};previous_kind=kind;
+  if(kind<1U||kind>kMapLayerCount||kind<=previous_kind||(record_flags&0xFEU)!=0U||reserved!=0U||path_len==0U||path_len>kMaximumPathBytes)return {StgLayerCatalogCode::kInvalidLayerRecord,MapLayerValidationError::None,i};
+  previous_kind=kind;
   StgLayerCatalogEntry entry;entry.descriptor.kind=static_cast<MapLayerKind>(kind);entry.descriptor.descriptor_schema_major=schema_major;entry.descriptor.descriptor_schema_minor=schema_minor;entry.descriptor.map_set_id=parsed.map_set_id;entry.descriptor.era_map_id=parsed.era_map_id;entry.descriptor.era_map_revision=era_revision;entry.descriptor.coordinate_reference_id=parsed.coordinate_reference_id;entry.descriptor.data_format_major=data_major;entry.descriptor.data_format_minor=data_minor;entry.descriptor.province_count=province_count;entry.required=(record_flags&1U)!=0U;entry.dependencies=deps;
   if(!ReadString(bytes,strings_off,path_off,path_len,strings_size,entry.manifest_path)||!SafeRelativePath(entry.manifest_path)||!paths.insert(entry.manifest_path).second)return {StgLayerCatalogCode::kInvalidPath,MapLayerValidationError::None,i};
   if(!r.Copy(entry.content_sha256))return {StgLayerCatalogCode::kTruncatedData,MapLayerValidationError::None,i};
   if(std::all_of(entry.content_sha256.begin(),entry.content_sha256.end(),[](const std::byte v){return v==std::byte{0};}))return {StgLayerCatalogCode::kInvalidDigest,MapLayerValidationError::None,i};
-  if(!r.ZeroBytes(10U))return {StgLayerCatalogCode::kInvalidLayerRecord,MapLayerValidationError::None,i};parsed.layers.push_back(std::move(entry));
+  if(!r.ZeroBytes(10U))return {StgLayerCatalogCode::kInvalidLayerRecord,MapLayerValidationError::None,i};
+  parsed.layers.push_back(std::move(entry));
  }
  if(parsed.layers.front().descriptor.kind!=MapLayerKind::Province||!parsed.layers.front().required)return {StgLayerCatalogCode::kInvalidLayerRecord,MapLayerValidationError::None,0};
  const auto dep_result=ValidateDependencies(parsed.layers);if(!dep_result.ok())return dep_result;
