@@ -52,3 +52,7 @@ target_compile_options(strategos_core PRIVATE
 set_target_properties(strategos_core PROPERTIES
     POSITION_INDEPENDENT_CODE ON
 )
+
+if(STRATEGOS_BUILD_FUZZERS)
+    target_compile_options(strategos_core PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
+endif()

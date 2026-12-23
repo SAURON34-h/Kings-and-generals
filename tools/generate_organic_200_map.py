@@ -202,7 +202,7 @@ def main():
     if one["provinces"]!=count or two["provinces"]!=count:
         raise RuntimeError("compiler count mismatch")
     sizes=[len(f["geometry"]["coordinates"][0])-1 for f in features]
-    print(json.dumps({"provinces":200,"landmasses":2,"province_counts":[150,50],
+    print(json.dumps({"provinces":count,"landmasses":2,"province_counts":list(counts),
         "curved_edge_vertices":sum(sizes),"min_vertices":min(sizes),
         "max_vertices":max(sizes),"hole_count":sum(len(f["geometry"]["coordinates"])>1 for f in features),
         "stgmap01_bytes":one["bytes"],"stgmap02_chunks":two["chunks"],
