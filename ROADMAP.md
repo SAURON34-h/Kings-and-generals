@@ -2,8 +2,8 @@
 
 **Status date:** 23 December 2026  
 **Repository:** [SAURON34-h/Kings-and-generals](https://github.com/SAURON34-h/Kings-and-generals)  
-**Current branch:** `feature/a0-layer-payload-integrity` (streaming SHA-256 primitive and test vectors under implementation; PR #30 is merged).
-**Current checkpoint:** PR #27 was squash-merged as `e07645067772e2f5f6403133b042e1b205dff474`; PR #28 as `f192150cf1645264a898c7156b52b11114bdc276`; and PR #30 as `b887a8b56a2d5264edaf5f46f2254c2992fd93a9`. Native and Android CI passed for the five-layer descriptor contracts and STGLYR01 metadata reader. The five independent layers are Province, Topology, Elevation, Terrain and Political, with per-layer format compatibility, memory-budget, visibility, render-order and lifecycle contracts. STGLYR01 validates bounded catalog metadata, safe paths, nonzero SHA-256 metadata and dependency graphs. A streaming SHA-256 verification primitive is now being added; payload verification is not yet wired into package activation. Android skips resident CPU-cache chunks and displays cache payload MiB/budget, cached/total chunk counts and cumulative successful loads. Fit-to-world still uses LOD0; genuine geometric LOD is not implemented. Physical 2 GB handset profiling and broader geometry validation remain open.
+**Current branch:** `main` (PR #31 merged; streaming SHA-256 primitive and standard-vector tests are verified by native and Android CI).
+**Current checkpoint:** PR #27 was squash-merged as `e07645067772e2f5f6403133b042e1b205dff474`; PR #28 as `f192150cf1645264a898c7156b52b11114bdc276`; and PR #30 as `b887a8b56a2d5264edaf5f46f2254c2992fd93a9`; and PR #31 as `307d8b1dce85704cd3706a1dfb5feac96919402d`. Native and Android CI passed for the five-layer descriptor contracts, STGLYR01 metadata reader and streaming SHA-256 primitive. The five independent layers are Province, Topology, Elevation, Terrain and Political, with per-layer format compatibility, memory-budget, visibility, render-order and lifecycle contracts. STGLYR01 validates bounded catalog metadata, safe paths, nonzero SHA-256 metadata and dependency graphs. A streaming SHA-256 verification primitive is implemented and tested; payload verification is not yet wired into package activation. Android skips resident CPU-cache chunks and displays cache payload MiB/budget, cached/total chunk counts and cumulative successful loads. Fit-to-world still uses LOD0; genuine geometric LOD is not implemented. Physical 2 GB handset profiling and broader geometry validation remain open.
 
 This roadmap describes the intended path from the current foundation to a polished, release-ready Android grand-strategy game engine and a playable game built on it. It is a dependency-aware plan, not a promise of dates. A phase is not complete just because code exists: its acceptance criteria and tests must pass.
 
@@ -916,9 +916,19 @@ A completed checkbox means the described acceptance criterion is implemented and
 - The reader does not open layer payloads or verify their digests. Next A0 work is payload SHA-256 verification, catalog writing/compilation, atomic package publication and package activation.
 
 
-## Streaming SHA-256 primitive — current work
+## Streaming SHA-256 primitive — merged
 
 - Branch: `feature/a0-layer-payload-integrity`, based on PR #30 merged main commit `2e463819f309d37f9eda8ba5b517c13b3bc11917`.
 - Adds an incremental SHA-256 implementation with fixed 64-byte buffering and no heap allocation; payloads can be hashed in bounded chunks.
 - Adds standard vectors for empty input, `abc`, a multi-block NIST message and one million `a` bytes, plus incremental-update and mismatch tests.
 - The primitive is not yet called by STGLYR01 package activation. Catalog payload verification, writer/compiler and atomic publication remain open.
+
+
+## PR #31 — streaming SHA-256 primitive — merged 23 December 2026
+
+- PR #31 was squash-merged into `main` as `307d8b1dce85704cd3706a1dfb5feac96919402d`.
+- Added an incremental SHA-256 implementation with a fixed 64-byte buffer and no heap allocation, plus one-shot hashing and non-early-exit digest comparison helpers.
+- Native tests passed standard vectors for empty input, `abc`, a multi-block NIST message and one million `a` bytes, plus incremental update and mismatch tests.
+- Native CI passed all 15 native tests, map compiler tests and map graph benchmark: https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51385790374
+- Android Kotlin tests and debug APK build/upload passed: https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51385790260
+- Next A0 step: integrate the streaming verifier with bounded layer-payload reads, validate exact payload lengths, and reject digest mismatches before package activation.
