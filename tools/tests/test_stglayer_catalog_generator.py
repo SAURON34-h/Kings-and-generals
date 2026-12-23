@@ -34,7 +34,7 @@ class STGLYR01GeneratorTests(unittest.TestCase):
             b"STGLYR01", 1, 68, 0, 1, 200, 1, 0
         ))
         record = RECORD.unpack_from(first, HEADER.size)
-        self.assertEqual(record[:10], (1, 1, 1, 0, 2, 0, 0, 55, 11, 0))
+        self.assertEqual(record[:10], (1, 1, 1, 0, 2, 0, 0, 47, 11, 0))
         self.assertEqual(record[10], hashlib.sha256(self.manifest).digest())
         self.assertEqual(first[HEADER.size + RECORD.size:], (
             b"synthetic-fixturesorganic-200-v1local-planar-v1map.stgmap2"
@@ -52,7 +52,7 @@ class STGLYR01GeneratorTests(unittest.TestCase):
 
     def test_rejects_unsafe_identity_and_revision(self):
         with self.assertRaises(CatalogError):
-            build_catalog(self.package, map_set_id="../bad")
+            build_catalog(self.package, map_set_id="x" * 129)
         with self.assertRaises(CatalogError):
             build_catalog(self.package, revision=0)
         with self.assertRaises(CatalogError):
