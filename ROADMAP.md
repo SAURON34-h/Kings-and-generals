@@ -939,7 +939,7 @@ A completed checkbox means the described acceptance criterion is implemented and
 
 - Branch: `feature/a0-layer-payload-verifier`, based on PR #31 merged main commit `307d8b1dce85704cd3706a1dfb5feac96919402d`.
 - Adds a forward-only stream interface and verifier using an 8 KiB fixed buffer; it hashes incrementally, enforces a caller-supplied maximum payload size and rejects malformed reads, IO errors and digest mismatches.
-- Tests cover fragmented reads, valid digest, mismatch, byte-limit overflow, read errors, zero-progress reads and empty payloads.
+- Tests cover fragmented reads, valid digest, mismatch, byte-limit overflow, read errors, zero-progress reads and empty payloads. Package preflight tests also cover duplicate paths, safe-path rejection before open and optional IO-failure isolation.
 - This verifier is not yet wired to catalog paths or package activation. The package adapter must open only the already-validated relative path and verify the full stream before activation.
 
 
