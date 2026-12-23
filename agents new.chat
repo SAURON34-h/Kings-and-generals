@@ -1,11 +1,11 @@
 # Strategos Maximum — New Chat Handoff
 
-**Read this file before changing code.** Current main baseline before this branch is `a8f253969f973fbaddc797ff7b14862610e8b9e0` (23 December 2026). PRs #34–#53 are merged. They add STGLYR01 writing/publication and POSIX host lifecycle, bounded fair per-layer IO scheduling, the STGMAP02 v1 migration boundary, organic fragment/area regression coverage, golden vectors/mutation coverage for the current binary formats, Android AAssetManager streaming/preflight, deterministic APK catalog generation and a startup gate that verifies the required Province manifest before creating the renderer.
+**Read this file before changing code.** Current main baseline is `44604c56b3ef66b35afc3b96d70a878dcc012697` (23 December 2026). PRs #34–#55 are merged. They add STGLYR01 writing/publication and POSIX host lifecycle, bounded fair per-layer IO scheduling, the STGMAP02 v1 migration boundary, organic fragment/area regression coverage, golden vectors/mutation coverage for the current binary formats, Android AAssetManager streaming/preflight, deterministic APK catalog generation and a startup gate that verifies the required Province manifest before creating the renderer.
 
 ## Project identity and constraints
 
 - Repository: https://github.com/SAURON34-h/Kings-and-generals
-- Main baseline before current branch: `a8f253969f973fbaddc797ff7b14862610e8b9e0`.
+- Main baseline: `44604c56b3ef66b35afc3b96d70a878dcc012697`.
 - PR #38 merge commit: `201483d243f1738339d6d53de5dd846065e4bedf`; PR #39 scheduler merge commit: `f1eaf265e2ce55a7564f1dbee140c4655d638198`.
 - Engine: **Strategos Maximum**
 - Native Android: Kotlin shell, C++20 core, JNI, OpenGL ES 3.0.
@@ -887,3 +887,14 @@ Branch: foundation/a0-scheduler-fuzz-400-province-showcase
 - Android app switches to organic_400_stgmap02: 400 dense province IDs, 300/100 split across two organic landmasses, curved shared borders and one lake hole. The 200-province fixture remains for regression. Catalog identity is organic-400-v1.
 - Current catalog remains Province-only; STGMAP02 also carries current province adjacency/topology payload and legacy terrain metadata. Do not describe this as independent physical Topology/Elevation/Terrain/Political runtime layers.
 - Physical-device profiling is not part of the roadmap at the user's request.
+
+
+## PR #55 merged and verified — 23 December 2026
+
+- Main: `44604c56b3ef66b35afc3b96d70a878dcc012697`.
+- PR #55: https://github.com/SAURON34-h/Kings-and-generals/pull/55.
+- Native CI: https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51422850542 (23/23 CTest, 65 Python tests, benchmark passed).
+- Android CI: https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51422850597 (Kotlin tests, debug APK build and upload passed).
+- Fuzz CI: https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51422850600 (Clang libFuzzer, ASan/UBSan, valid seeds; PR fuzz window passed).
+- Organic showcase: 400 provinces, 300/100 across two landmasses, 16,902 curved-edge vertices, one lake hole, 82 STGMAP02 chunks, 370,664 package bytes. Android catalog identity organic-400-v1; catalog remains Province-only.
+- A0 scheduler and current-format fuzzing partials are complete. Remaining layer work is independent Province payload activation and the separate physical Topology/Elevation/Terrain/Political runtimes; the 400-map showcase does not claim those exist.
