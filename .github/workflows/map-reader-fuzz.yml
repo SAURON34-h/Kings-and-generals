@@ -1,0 +1,58 @@
+name: Map reader fuzzing
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main, "foundation/**"]
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  libfuzzer:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v5
+
+      - name: Configure Clang sanitizer target
+        run: |
+          CC=clang CXX=clang++ cmake -S engine -B build/fuzz \
+            -DSTRATEGOS_BUILD_TESTS=OFF \
+            -DSTRATEGOS_BUILD_FUZZERS=ON \
+            -DCMAKE_BUILD_TYPE=RelWithDebInfo
+
+      - name: Build map reader fuzzer
+        run: cmake --build build/fuzz --target strategos_map_reader_fuzzer --parallel 2
+
+      - name: Generate valid format corpus
+        run: |
+          python3 tools/generate_organic_400_map.py --output-dir build/fuzz/package
+          python3 tools/generate_stglayer_catalog.py --package-dir build/fuzz/package/organic_400_stgmap02
+          python3 tools/prepare_map_fuzz_corpus.py \
+            --package-dir build/fuzz/package/organic_400_stgmap02 \
+            --output-dir build/fuzz/corpus
+          mkdir -p build/fuzz/artifacts
+
+      - name: Fuzz STGMAP02, STGTOP02, STGLYR01 and STGCHK02 readers
+        env:
+          STRATEGOS_FUZZ_MANIFEST: build/fuzz/package/organic_400_stgmap02/map.stgmap2
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ]; then duration=120; else duration=30; fi
+          ./build/fuzz/tests/native/strategos_map_reader_fuzzer \
+            -max_total_time=$duration -timeout=2 -max_len=65536 \
+            -print_final_stats=1 -artifact_prefix=build/fuzz/artifacts/ \
+            build/fuzz/corpus
+
+      - name: Upload sanitizer crash artifacts
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: map-reader-fuzz-artifacts
+          path: build/fuzz/artifacts/
+          if-no-files-found: ignore
+          retention-days: 14

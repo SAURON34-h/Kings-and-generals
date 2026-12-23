@@ -361,6 +361,7 @@ private class NativeMapSurfaceRenderer(
     private val layerWorkScheduler = LayerWorkScheduler(maximumPending = 64, maximumPendingPerLayer = 32)
     private val schedulerLock = Any()
     private var layerWorkerActive = false
+    @Volatile private var released = false
     private val totalChunkLoads = AtomicLong(0L)
     private val chunkLoader = ThreadPoolExecutor(
         1, 1, 0L, TimeUnit.MILLISECONDS, ArrayBlockingQueue(1)
@@ -487,12 +488,18 @@ private class NativeMapSurfaceRenderer(
     }
 
     private fun scheduleVisibleChunkLoads(indices: IntArray, retryFailures: Boolean = true) {
+        if (released) return
+        val retained = indices.toHashSet()
+        layerWorkScheduler.retainOnly(LayerWorkScheduler.Layer.PROVINCE, retained)
+        pendingChunkLoads.removeAll { it !in retained }
         if (retryFailures) failedChunkLoads.clear()
         for (chunkIndex in indices) {
             if (chunkIndex < 0 || chunkIndex in failedChunkLoads || isChunkCached(chunkIndex)) continue
             val accepted = layerWorkScheduler.enqueue(
-                LayerWorkScheduler.Layer.PROVINCE, chunkIndex
-            ) {
+                LayerWorkScheduler.Layer.PROVINCE, chunkIndex,
+                LayerWorkScheduler.Priority.HIGH
+            ) { cancellation ->
+                cancellation.throwIfCancelled()
                 // Recheck because another request may have populated the cache.
                 if (!isChunkCached(chunkIndex)) {
                     val relativePath = synchronized(stgMap02Lock) {
@@ -505,9 +512,11 @@ private class NativeMapSurfaceRenderer(
                     }
                     val bytes = assets.open(
                         "maps/organic_400_stgmap02/" + relativePath
-                    ).use { readBounded(it, 8 * 1024 * 1024) }
+                    ).use { readBounded(it, 8 * 1024 * 1024, cancellation) }
                         ?: throw IllegalStateException("chunk exceeds the 8 MiB read limit")
+                    cancellation.throwIfCancelled()
                     synchronized(stgMap02Lock) {
+                        cancellation.throwIfCancelled()
                         val handle = stgMap02IndexHandle
                         if (handle != 0L) {
                             if (NativeBridge.nativeCacheStgMap02Chunk(handle, chunkIndex, bytes)) {
@@ -531,6 +540,7 @@ private class NativeMapSurfaceRenderer(
      * exceptions release its quota and do not stop other layers from progressing.
      */
     private fun dispatchNextLayerWork() {
+        if (released) return
         val request = synchronized(schedulerLock) {
             if (layerWorkerActive) null
             else layerWorkScheduler.pollNext()?.also { layerWorkerActive = true }
@@ -539,7 +549,10 @@ private class NativeMapSurfaceRenderer(
         try {
             chunkLoader.execute {
                 try {
-                    request.action()
+                    request.cancellation.throwIfCancelled()
+                    request.action(request.cancellation)
+                } catch (_: java.util.concurrent.CancellationException) {
+                    // Obsolete viewport work is cancelled without a load-failure report.
                 } catch (error: Exception) {
                     if (request.layer == LayerWorkScheduler.Layer.PROVINCE) {
                         failedChunkLoads.add(request.key)
@@ -552,9 +565,11 @@ private class NativeMapSurfaceRenderer(
                         pendingChunkLoads.remove(request.key)
                     }
                     // Refill any quota-limited visible work before selecting the next layer.
-                    scheduleVisibleChunkLoads(visibleChunkIndices, retryFailures = false)
-                    refreshDiagnostics()
-                    completePendingTapIfReady()
+                    if (!released) {
+                        scheduleVisibleChunkLoads(visibleChunkIndices, retryFailures = false)
+                        refreshDiagnostics()
+                        completePendingTapIfReady()
+                    }
                     synchronized(schedulerLock) { layerWorkerActive = false }
                     dispatchNextLayerWork()
                 }
@@ -590,11 +605,12 @@ private class NativeMapSurfaceRenderer(
             )
         }
     }
-    private fun readBounded(input: InputStream, maxBytes: Int): ByteArray? {
+    private fun readBounded(input: InputStream, maxBytes: Int, cancellation: LayerWorkScheduler.CancellationToken? = null): ByteArray? {
         val output = ByteArrayOutputStream(minOf(maxBytes, 64 * 1024))
         val buffer = ByteArray(8192)
         var total = 0
         while (true) {
+            cancellation?.throwIfCancelled()
             val count = input.read(buffer)
             if (count < 0) break
             if (count == 0) continue
@@ -640,6 +656,9 @@ private class NativeMapSurfaceRenderer(
         }
     }
     fun release() {
+        released = true
+        layerWorkScheduler.shutdown()
+        pendingChunkLoads.clear()
         chunkLoader.shutdownNow()
         synchronized(stgMap02Lock) {
             if (stgMap02IndexHandle != 0L) {
