@@ -1,4 +1,8 @@
 #include "map_renderer.hpp"
+#include "android_asset_layer_payload_source.hpp"
+
+#include "strategos/map/layer_package_preflight.hpp"
+#include "strategos/map/map_layer_catalog_reader.hpp"
 
 #include "strategos/map/stgmap02_manifest_reader.hpp"
 #include "strategos/map/stgmap02_chunk_selector.hpp"
@@ -7,6 +11,7 @@
 #include "strategos/map/map_camera.hpp"
 
 #include <jni.h>
+#include <android/asset_manager_jni.h>
 
 #include <cstddef>
 #include <cstdint>
@@ -16,6 +21,8 @@
 #include <span>
 #include <utility>
 #include <string>
+#include <array>
+#include <exception>
 
 namespace {
 constexpr char kEngineVersion[] = "Strategos Maximum native core v0.4.0";
@@ -25,6 +32,96 @@ struct StgMap02RuntimeIndex final {
     strategos::map::StgMap02ChunkSelector selector;
     strategos::map::StgMap02ChunkCache cache{32U * 1024U * 1024U};
 };
+}
+
+
+extern "C" JNIEXPORT jintArray JNICALL
+Java_com_strategosmaximum_app_NativeBridge_nativePreflightStgLayerPackage(
+    JNIEnv* env, jobject, jobject java_assets, jbyteArray catalog_data, jstring java_asset_root) {
+    constexpr jsize kResultLength = 4 + static_cast<jsize>(strategos::map::kMapLayerCount) * 5;
+    const auto make_result = [env](const std::array<jint, 4 + strategos::map::kMapLayerCount * 5>& values) {
+        jintArray result = env->NewIntArray(static_cast<jsize>(values.size()));
+        if (result != nullptr) {
+            env->SetIntArrayRegion(result, 0, static_cast<jsize>(values.size()), values.data());
+        }
+        return result;
+    };
+    std::array<jint, 4 + strategos::map::kMapLayerCount * 5> values{};
+    values[0] = -1; // Catalog reader result; -1 means JNI input validation failed.
+    values[1] = static_cast<jint>(strategos::map::LayerPackagePreflightCode::kInvalidCatalog);
+    if (java_assets == nullptr || catalog_data == nullptr || java_asset_root == nullptr) {
+        return make_result(values);
+    }
+    const jsize catalog_size = env->GetArrayLength(catalog_data);
+    if (catalog_size <= 0 || static_cast<std::size_t>(catalog_size) >
+            strategos::map::kStgLayerCatalogMaximumBytes) {
+        return make_result(values);
+    }
+    const char* root_chars = env->GetStringUTFChars(java_asset_root, nullptr);
+    if (root_chars == nullptr) {
+        return make_result(values);
+    }
+    std::string asset_root;
+    try {
+        asset_root.assign(root_chars);
+    } catch (...) {
+        env->ReleaseStringUTFChars(java_asset_root, root_chars);
+        return make_result(values);
+    }
+    env->ReleaseStringUTFChars(java_asset_root, root_chars);
+    if (!strategos::map::IsSafeLayerRelativePath(asset_root)) {
+        return make_result(values);
+    }
+    jbyte* raw_catalog = env->GetByteArrayElements(catalog_data, nullptr);
+    if (raw_catalog == nullptr) {
+        return make_result(values);
+    }
+    strategos::map::StgLayerCatalog catalog;
+    const std::array<strategos::map::MapLayerDataFormatSupport, 1> supported_formats{{
+        {strategos::map::MapLayerKind::Province, 2U, 0U}
+    }};
+    const auto catalog_bytes = std::span<const std::byte>(
+        reinterpret_cast<const std::byte*>(raw_catalog), static_cast<std::size_t>(catalog_size));
+    strategos::map::StgLayerCatalogResult catalog_result;
+    try {
+        catalog_result = strategos::map::StgLayerCatalogReader::Read(
+            catalog_bytes, supported_formats, catalog);
+    } catch (...) {
+        env->ReleaseByteArrayElements(catalog_data, raw_catalog, JNI_ABORT);
+        return make_result(values);
+    }
+    env->ReleaseByteArrayElements(catalog_data, raw_catalog, JNI_ABORT);
+    values[0] = static_cast<jint>(catalog_result.code);
+    values[3] = static_cast<jint>(catalog_result.element_index);
+    if (!catalog_result.ok()) {
+        return make_result(values);
+    }
+    AAssetManager* manager = AAssetManager_fromJava(env, java_assets);
+    if (manager == nullptr) {
+        return make_result(values);
+    }
+    const std::array<strategos::map::LayerPayloadLimit, 1> limits{{
+        {strategos::map::MapLayerKind::Province, 8U * 1024U * 1024U}
+    }};
+    try {
+        strategos::android::AndroidAssetLayerPayloadSource source(manager, std::move(asset_root));
+        const auto preflight = strategos::map::PreflightLayerPackage(catalog, limits, source);
+        values[1] = static_cast<jint>(preflight.code);
+        values[2] = static_cast<jint>(preflight.layer_count);
+        for (std::size_t i = 0; i < preflight.layer_count && i < strategos::map::kMapLayerCount; ++i) {
+            const std::size_t offset = 4U + i * 5U;
+            values[offset] = static_cast<jint>(preflight.layers[i].kind);
+            values[offset + 1U] = static_cast<jint>(preflight.layers[i].status);
+            values[offset + 2U] = static_cast<jint>(preflight.layers[i].verification_code);
+            const std::uint64_t bytes = preflight.layers[i].bytes_verified;
+            values[offset + 3U] = static_cast<jint>(static_cast<std::uint32_t>(bytes));
+            values[offset + 4U] = static_cast<jint>(static_cast<std::uint32_t>(bytes >> 32U));
+        }
+    } catch (...) {
+        values[1] = static_cast<jint>(strategos::map::LayerPackagePreflightCode::kInvalidCatalog);
+    }
+    (void)kResultLength;
+    return make_result(values);
 }
 
 extern "C" JNIEXPORT jstring JNICALL
