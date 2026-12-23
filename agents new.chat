@@ -761,10 +761,14 @@ Branch: `feature/android-stgmap02-runtime-foundation`.
 
 
 
+
+
 ## Latest verified A0 update — 23 December 2026
 
-- PR #39 scheduler merge commit: f1eaf265e2ce55a7564f1dbee140c4655d638198. Native CI: https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51403437160. Android Kotlin tests and APK build/upload: https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51403437154.
-- PR #40 migration-boundary merge commit: 734c03a15459ea946f52dd964b7c1a25f762a0f4. Native CI: https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51404634687. Android Kotlin tests and APK build/upload: https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51404634673.
-- The STGMAP02 v1 migration boundary is documented in docs/stgmap02-v1-layer-migration.md. It preserves the legacy reader, assigns terrain class/coverage and base movement modifiers to Terrain, leaves effective movement-cost calculation to scenario policy, and forbids converting legacy elevation presets into physical elevation samples.
-- Current branch foundation/a0-467-fragment-area-fixture now confirms 467 LOD0 and 325 LOD1 province fragment records. The native CI run 51405573240 passed all 61 Python compiler tests, including per-province source-to-output area conservation for both LODs. The expected counts are now locked into the fixture.
-- Remaining A0 work includes Android AAssetManager package source/preflight/activation, real Topology/Elevation/Terrain/Political producers and decoders, IO-to-GL back-pressure, complete format conformance/fuzz coverage, and physical 2 GB device profiling. A0 is not complete yet.
+- PR #39 scheduler merge: f1eaf265e2ce55a7564f1dbee140c4655d638198. Native CI https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51403437160 and Android CI https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51403437154 passed.
+- PR #40 migration-boundary merge: 734c03a15459ea946f52dd964b7c1a25f762a0f4. Native CI https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51404634687 and Android CI https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51404634673 passed.
+- PR #41 fragment-fixture merge: e3f97dbb0a4b8fe9765e79a5516a5e51e443bc74. Native/compiler CI https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51405809859 and Android CI https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51405809865 passed.
+- The organic 200-province fixture now locks 467 LOD0 and 325 LOD1 fragment records. It verifies all 200 province IDs are present and reconstructed area per province matches source area in both LODs. All 61 Python compiler tests passed on the initial fixture run.
+- The STGMAP02 v1 migration ownership boundary is documented in docs/stgmap02-v1-layer-migration.md. Do not reinterpret legacy fields or remove v1 read compatibility.
+- The Province chunk loader uses a bounded round-robin per-layer IO queue (64 global, 32 per layer) with in-flight deduplication and request-level failure isolation. It is not yet a unified IO/GL scheduler.
+- Remaining A0 work: Android AAssetManager-backed STGLYR01 source and preflight/activation; real Topology/Elevation/Terrain/Political data producers/readers; explicit IO-to-GL back-pressure; complete fixed-vector/fuzz/conformance audit; and physical 2 GB device profiling. A0 is not complete.
