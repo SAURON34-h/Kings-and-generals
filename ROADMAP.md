@@ -974,5 +974,5 @@ A completed checkbox means the described acceptance criterion is implemented and
 
 - Branch: `feature/a0-stglayer-catalog-writer`, based on PR #33 merged main commit `d4df8f468a9f81fe773812f64568562e950bf086`.
 - Adds an offline writer that validates catalog identity, per-layer format support, required Province, safe unique paths, nonzero digests and acyclic dependencies.
-- Input layer order is normalized by stable layer kind; output is deterministic and round-trips through the strict reader. Sparse layer sets are supported.
+- Input layer order is normalized by stable layer kind; output is deterministic and round-trips through the strict reader. Sparse layer sets are supported and explicitly tested.
 - Writer serializes bytes only. It does not write files, publish packages or perform atomic replacement.

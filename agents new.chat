@@ -672,5 +672,5 @@ Branch: `feature/android-stgmap02-runtime-foundation`.
 
 - Active branch: `feature/a0-stglayer-catalog-writer`, based on main after PR #33.
 - `StgLayerCatalogWriter::Write` validates identity/revision, required Province, descriptor identity, per-layer data-format compatibility, safe unique paths, nonzero SHA-256 metadata and present acyclic dependencies.
-- Writer normalizes layer order by stable kind and emits deterministic STGLYR01 v1 bytes. Sparse layer sets are supported; failed writes preserve the caller's output buffer.
+- Writer normalizes layer order by stable kind and emits deterministic STGLYR01 v1 bytes. Sparse layer sets are supported; failed writes preserve the caller's output buffer. Native tests cover deterministic reverse-order serialization, sparse round-trips, invalid paths, unsupported per-layer formats, zero digests, dependency cycles and required Province.
 - Writer is offline serialization only. It does not write to disk, publish a package or provide atomic replacement.

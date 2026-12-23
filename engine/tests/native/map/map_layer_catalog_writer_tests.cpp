@@ -1,4 +1,5 @@
 #include "strategos/map/map_layer_catalog_reader.hpp"
+#include "strategos/map/sha256.hpp"
 
 #include <algorithm>
 #include <array>
