@@ -893,7 +893,7 @@ Branch: foundation/a0-scheduler-fuzz-400-province-showcase
 
 - Main: `15dba0afed816c72c0f5705a07c22e3665972394`.
 - PR #55: https://github.com/SAURON34-h/Kings-and-generals/pull/55.
-- Native CI: https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51422850542 (23/23 CTest, 71 Python tests, benchmark passed).
+- Native CI: https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51422850542 (23/23 CTest, 72 Python tests, benchmark passed).
 - Android CI: https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51422850597 (Kotlin tests, debug APK build and upload passed).
 - Fuzz CI: https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51422850600 (Clang libFuzzer, ASan/UBSan, valid seeds; PR fuzz window passed).
 - Organic showcase: 400 provinces, 180/100/70/50 across four landmasses, 19,728 curved-edge vertices, one lake hole, 185 STGMAP02 chunks, 446,632 package bytes. Android catalog identity organic-400-v1; catalog remains Province-only.
