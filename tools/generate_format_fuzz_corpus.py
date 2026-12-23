@@ -11,7 +11,7 @@ SOURCES = {
     "chunk": ROOT / "engine/tests/native/map/stgmap02_chunk_reader_tests.cpp",
     "catalog": ROOT / "engine/tests/native/map/map_layer_catalog_reader_tests.cpp",
 }
-PATTERN = re.compile(r'golden\\s*=\\s*"([0-9a-fA-F]+)"')
+PATTERN = re.compile(r'golden\s*=\s*"([0-9a-fA-F]+)"')
 
 def main() -> int:
     output = ROOT / "build/fuzz/corpus"
