@@ -68,6 +68,7 @@ bool RejectsDuplicateAndUnsafePaths() {
 bool EnforcesCompatibilityAndBudgets() {
     auto layers = Layers();
     const auto compatibility = Compatibility();
+    layers[1].required = true;
     layers[1].version.major = 9;
     if (!Check(ValidateMapDescriptor(Descriptor(layers), compatibility, kTotals).code ==
                MapDescriptorCode::kUnsupportedMajorVersion, "unsupported required major rejected")) return false;
