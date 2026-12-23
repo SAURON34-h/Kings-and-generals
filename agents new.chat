@@ -1,11 +1,11 @@
 # Strategos Maximum — New Chat Handoff
 
-**Read this file before changing code.** Current main baseline is `44604c56b3ef66b35afc3b96d70a878dcc012697` (23 December 2026). PRs #34–#55 are merged. They add STGLYR01 writing/publication and POSIX host lifecycle, bounded fair per-layer IO scheduling, the STGMAP02 v1 migration boundary, organic fragment/area regression coverage, golden vectors/mutation coverage for the current binary formats, Android AAssetManager streaming/preflight, deterministic APK catalog generation and a startup gate that verifies the required Province manifest before creating the renderer.
+**Read this file before changing code.** Current main baseline is `180ac76ad75694e113e065db1b4e09950990e52f` (23 December 2026). PRs #34–#56 are merged. They add STGLYR01 writing/publication and POSIX host lifecycle, bounded fair per-layer IO scheduling, the STGMAP02 v1 migration boundary, organic fragment/area regression coverage, golden vectors/mutation coverage for the current binary formats, Android AAssetManager streaming/preflight, deterministic APK catalog generation and a startup gate that verifies the required Province manifest before creating the renderer.
 
 ## Project identity and constraints
 
 - Repository: https://github.com/SAURON34-h/Kings-and-generals
-- Main baseline: `44604c56b3ef66b35afc3b96d70a878dcc012697`.
+- Main baseline: `180ac76ad75694e113e065db1b4e09950990e52f`.
 - PR #38 merge commit: `201483d243f1738339d6d53de5dd846065e4bedf`; PR #39 scheduler merge commit: `f1eaf265e2ce55a7564f1dbee140c4655d638198`.
 - Engine: **Strategos Maximum**
 - Native Android: Kotlin shell, C++20 core, JNI, OpenGL ES 3.0.
@@ -889,9 +889,9 @@ Branch: foundation/a0-scheduler-fuzz-400-province-showcase
 - Physical-device profiling is not part of the roadmap at the user's request.
 
 
-## PR #55 merged and verified — 23 December 2026
+## PRs #55–#56 merged and verified — 23 December 2026
 
-- Main: `44604c56b3ef66b35afc3b96d70a878dcc012697`.
+- Main: `180ac76ad75694e113e065db1b4e09950990e52f`.
 - PR #55: https://github.com/SAURON34-h/Kings-and-generals/pull/55.
 - Native CI: https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51422850542 (23/23 CTest, 65 Python tests, benchmark passed).
 - Android CI: https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51422850597 (Kotlin tests, debug APK build and upload passed).
