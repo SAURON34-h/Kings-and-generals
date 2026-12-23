@@ -563,3 +563,14 @@ Branch: `feature/android-stgmap02-runtime-foundation`.
 - Updated ROADMAP.md to sequence Province → Topology → Elevation → Terrain → Political, followed by shared five-layer integration. Real-world geography remains deferred.
 - This is a contract/documentation checkpoint only. Runtime descriptors, compatibility enforcement, cross-layer validation, memory-budget enforcement and tests remain open; do not mark A0 complete until implemented and CI-verified.
 - Current branch: feature/a0-independent-map-layer-contracts; baseline main: a199fa5c390d355577f4dff00756b6ee43437441.
+
+
+## A0 runtime descriptor implementation — 23 December 2026
+
+- Branch: `feature/a0-independent-map-layer-contracts`; PR #29 is the active review.
+- Added `engine/core/include/strategos/map/map_layer_descriptor.hpp` and `engine/core/src/map/map_layer_descriptor.cpp`.
+- The typed in-memory `MapDescriptor` validates five canonical layer IDs, required Province presence, duplicate layer IDs/manifest paths, safe package-relative paths, supported required major versions, required feature flags, per-layer CPU/GPU/staging budgets and aggregate budgets.
+- `ValidateProvinceReference` enforces exact era-map ID, immutable revision and map-local province bounds.
+- Added native target `strategos_map_layer_descriptor_tests` for valid descriptor, duplicates, path traversal, schema/features, optional unknown major, per-layer/aggregate budget and cross-map/stale/out-of-range reference cases.
+- This is not a serialized descriptor reader and is not wired into STGMAP02 package activation yet. Minor/patch compatibility, content digests, dependency-graph validation, runtime layer-failure isolation, cache admission/back-pressure and render lifecycle tests remain open.
+- Run native CI and Android CI for the current PR head before claiming verification. Do not mark A0 complete based on the documentation or this validator alone.
