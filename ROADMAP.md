@@ -2,8 +2,8 @@
 
 **Status date:** 23 December 2026  
 **Repository:** [SAURON34-h/Kings-and-generals](https://github.com/SAURON34-h/Kings-and-generals)  
-**Current branch:** foundation/a0-scheduler-fuzz-400-province-showcase (implementation and CI pending).
-**Current checkpoint:** PRs #34–#51 added STGLYR01 deterministic serialization/publication and POSIX host package lifecycle, bounded fair per-layer IO scheduling, the STGMAP02 v1 migration boundary, the 467/325 organic-map fragment fixture with per-province area checks, fixed vectors for all four current map/package binary formats, Android AAssetManager streaming/preflight, deterministic APK catalog generation and a startup gate. PR #46 generated and packaged a 190-byte Province-only catalog; PR #50 verifies those exact bytes with the native reader. PR #51 gates GL renderer construction on successful background preflight of the catalog and required Province manifest digest. PR #51 native CI passed (run 51417539629; 21/21 native CTest tests and 64 Python tests); Android Kotlin tests and debug APK build/upload passed (run 51417539578). Android still renders through the existing STGMAP02 runtime after preflight; no independent Province payload decoder/activation exists yet. Topology/Elevation/Terrain/Political producers/readers/renderers, continuous fuzzing and scheduler work are being completed in the current branch.
+**Current branch:** main at `44604c56b3ef66b35afc3b96d70a878dcc012697` (PR #55 merged; scheduler/fuzzing/400-province showcase verified).
+**Current checkpoint:** PR #55 completed the shared scheduler foundation, added sanitizer-backed continuous fuzzing for the four current map/package readers, and switched Android to a 400-province organic showcase. Native CI passed 23/23 CTest tests and 65 Python tests; the 400-province STGMAP02 package integration passed. Android Kotlin tests and debug APK build/upload passed. The generated map has 400 provinces (300/100 across two landmasses), 16,902 curved-edge vertices, one lake hole and 82 STGMAP02 chunks (370,664 package bytes). Fuzz CI completed successfully with valid manifest/topology/catalog/chunk seeds. The catalog remains Province-only; independent physical Topology, Elevation, Terrain and Political runtime layers remain future work.
 
 This roadmap describes the intended path from the current foundation to a polished, release-ready Android grand-strategy game engine and a playable game built on it. It is a dependency-aware plan, not a promise of dates. A phase is not complete just because code exists: its acceptance criteria and tests must pass.
 
@@ -1053,3 +1053,12 @@ A completed checkbox means the described acceptance criterion is implemented and
 - Clang libFuzzer exercises the STGMAP02 manifest, STGTOP02 topology, STGLYR01 catalog and STGCHK02 chunk readers. CI runs valid-seed sanitizer fuzzing on PRs/pushes and a longer nightly session.
 - Android's synthetic showcase is a separate 400-province organic map: 300 provinces on the main landmass and 100 on the smaller one, curved shared borders, one lake hole, chunked STGMAP02 data and Province-only STGLYR01 startup verification. The 200-province fixture remains for regression.
 - This does not add independent Elevation/Terrain/Political runtime layers. Those remain later work; legacy terrain colouring/elevation fields remain STGMAP02 v1 compatibility data.
+
+
+## PR #55 verified completion — 23 December 2026
+
+- PR #55 merged into main as `44604c56b3ef66b35afc3b96d70a878dcc012697`.
+- Native CI: https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51422850542 — 23/23 CTest tests, 65 Python tests and the map graph benchmark passed.
+- Android CI: https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51422850597 — Kotlin tests passed; debug APK built and uploaded.
+- Continuous fuzz CI: https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51422850600 — Clang libFuzzer with ASan/UBSan built, generated valid seeds and completed the PR fuzz window without sanitizer findings.
+- The Android app now packages the 400-province organic showcase; the 200-province fixture remains a regression baseline. The map's catalog is still Province-only, and legacy STGMAP02 terrain data is not an independent Terrain/Elevation layer.
