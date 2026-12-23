@@ -780,3 +780,11 @@ Branch: `feature/android-stgmap02-runtime-foundation`.
 - Existing SHA-256 tests already cover empty, abc, multi-block and million-a known vectors. This PR does not claim complete format conformance or continuous fuzzing across STGMAP02, STGTOP02 and every layer payload format.
 
 - PR #43's first native build exposed a missing <algorithm> include for std::any_of in the new mutation corpus; the follow-up commit adds it before rerunning CI.
+
+
+## Latest A0 checkpoint — 23 December 2026
+
+- PR #39 scheduler, #40 migration boundary, #41 organic fragment fixture, #42 checkpoint and #43 STGLYR01 golden-vector/mutation tests are merged.
+- Organic 200-province compiler fixture: exactly 467 LOD0 and 325 LOD1 fragments, with all 200 province IDs retained and per-province area conservation verified in both LODs.
+- STGLYR01 catalog: byte-exact 185-byte golden vector and deterministic single-bit mutation corpus pass; SHA-256 known vectors pass. Broader binary-format vectors and fuzzing remain incomplete.
+- A0 remains open because Android AAssetManager-backed package loading/preflight/activation, actual independent Topology/Elevation/Terrain/Political runtime producers/decoders, explicit IO-to-GL back-pressure and physical 2 GB device profiling are not implemented/verified.
