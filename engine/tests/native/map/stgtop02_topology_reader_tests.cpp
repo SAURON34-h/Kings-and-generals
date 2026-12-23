@@ -43,6 +43,8 @@ std::vector<std::byte> Fixture() {
     return b;
 }
 
+bool Check(bool ok, const char* message);
+
 std::vector<std::byte> HexBytes(std::string_view hex) {
     const auto nibble = [](const char c) -> unsigned {
         if (c >= '0' && c <= '9') return static_cast<unsigned>(c - '0');
