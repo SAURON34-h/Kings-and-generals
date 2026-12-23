@@ -34,6 +34,38 @@ std::vector<std::byte> Fixture(const std::vector<Layer>& layers={
  out.insert(out.end(),strings.begin(),strings.end());return out;
 }
 std::array<MapLayerDataFormatSupport,kMapLayerCount> Supports(){return {{{MapLayerKind::Province,2,0},{MapLayerKind::Topology,1,0},{MapLayerKind::Elevation,1,0},{MapLayerKind::Terrain,1,0},{MapLayerKind::Political,1,0}}};}
+
+std::vector<std::byte> HexBytes(std::string_view hex) {
+ const auto nibble=[](const char c)->unsigned {
+  if(c>='0'&&c<='9')return static_cast<unsigned>(c-'0');
+  if(c>='a'&&c<='f')return static_cast<unsigned>(c-'a'+10);
+  if(c>='A'&&c<='F')return static_cast<unsigned>(c-'A'+10);
+  return 0U;
+ };
+ std::vector<std::byte> bytes;
+ if((hex.size()&1U)!=0U)return bytes;
+ bytes.reserve(hex.size()/2U);
+ for(std::size_t i=0;i<hex.size();i+=2U)
+  bytes.push_back(static_cast<std::byte>((nibble(hex[i])<<4U)|nibble(hex[i+1U])));
+ return bytes;
+}
+bool GeneratedProvinceCatalogVector(){
+ constexpr std::string_view golden="5354474c59523031010044000000000001000000c8000000010000000000000012000000120000000e000000200000000f00000044000000840000003a000000be00000001010100000002000000000000002f0000000b0000004bcef5bb3375829ae8c433e9c30b1f1dea9d3d7c2d21b27a83d8014022e3f99e0000000000000000000073796e7468657469632d66697874757265736f7267616e69632d3230302d76316c6f63616c2d706c616e61722d76316d61702e7374676d617032";
+ const auto bytes=HexBytes(golden);
+ const std::array<MapLayerDataFormatSupport,1> support{{{MapLayerKind::Province,2,0}}};
+ StgLayerCatalog catalog;
+ const auto result=StgLayerCatalogReader::Read(bytes,support,catalog);
+ if(!Check(bytes.size()==190U,"generated Province catalog golden vector is 190 bytes"))return false;
+ if(!Check(result.ok(),"catalog generator golden bytes parse in native reader"))return false;
+ return Check(catalog.map_set_id=="synthetic-fixtures"&&
+  catalog.era_map_id=="organic-200-v1"&&catalog.era_map_revision==1U&&
+  catalog.coordinate_reference_id=="local-planar-v1"&&catalog.province_count==200U&&
+  catalog.layers.size()==1U&&catalog.layers[0].required&&
+  catalog.layers[0].manifest_path=="map.stgmap2"&&
+  catalog.layers[0].descriptor.data_format_major==2U,
+  "generated catalog identity and Province descriptor retained");
+}
+
 bool Valid(){auto bytes=Fixture();StgLayerCatalog c;const auto r=StgLayerCatalogReader::Read(bytes,Supports(),c);return Check(r.ok(),"valid catalog loads")&&Check(c.layers.size()==5,"five descriptors parsed")&&Check(c.era_map_revision==3,"era-map revision parsed")&&Check(c.layers[1].manifest_path=="topology/manifest.bin","Topology layer path parsed")&&Check(c.layers[3].dependencies==4U,"Terrain depends on Elevation")&&Check(c.layers[0].required,"Province is required");}
 bool Versions(){auto bytes=Fixture();bytes[68U+3U*64U+6U]=std::byte{2};StgLayerCatalog c;auto r=StgLayerCatalogReader::Read(bytes,Supports(),c);if(!Check(r.code==StgLayerCatalogCode::kLayerSetRejected,"unsupported layer major rejected"))return false;if(!Check(r.layer_error==MapLayerValidationError::UnsupportedDataFormatVersion,"layer version error returned"))return false;bytes=Fixture();bytes[8]=std::byte{2};return Check(StgLayerCatalogReader::Read(bytes,Supports(),c).code==StgLayerCatalogCode::kUnsupportedVersion,"unsupported catalog version rejected");}
 bool Paths(){
@@ -79,4 +111,4 @@ bool MutationCorpus(){
  return true;
 }
 }  // namespace
-int main(){if(!Valid()||!Versions()||!Paths()||!DependenciesAndDigest()||!Truncation()||!MutationCorpus())return EXIT_FAILURE;std::cout<<"STGLYR01 catalog reader tests passed.\n";return EXIT_SUCCESS;}
+int main(){if(!GeneratedProvinceCatalogVector()||!Valid()||!Versions()||!Paths()||!DependenciesAndDigest()||!Truncation()||!MutationCorpus())return EXIT_FAILURE;std::cout<<"STGLYR01 catalog reader tests passed.\n";return EXIT_SUCCESS;}
