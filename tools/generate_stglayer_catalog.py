@@ -12,7 +12,7 @@ RECORD = struct.Struct("<BBHHHHIIHH32s10s")
 MAX_CATALOG_BYTES = 64 * 1024
 MAX_PROVINCE_PAYLOAD_BYTES = 8 * 1024 * 1024
 MAP_SET_ID = "synthetic-fixtures"
-ERA_MAP_ID = "organic-200-v1"
+ERA_MAP_ID = "organic-400-v1"
 COORDINATE_REFERENCE_ID = "local-planar-v1"
 
 

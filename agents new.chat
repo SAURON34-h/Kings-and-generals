@@ -876,3 +876,13 @@ Branch: `foundation/a0-gate-map-startup-on-preflight`
 - A0 priority 5 (Android asset integration) is now complete: AAssetManager read-only source, bounded catalog generation/loading, native digest preflight and a startup gate are merged in PRs #45, #46, #50 and #51.
 - This does not complete A0 overall. Priorities 6 and 8 remain partial (scheduler still needs all layer producers and explicit GL-stage coordination; continuous fuzzing remains open), and priority 10 requires physical 2 GB handset profiling.
 - The existing renderer still decodes STGMAP02 Province manifests/chunks. Independent layer-specific Province payload decoding/activation and the Topology/Elevation/Terrain/Political runtime layers remain future implementation work.
+
+
+## Current handoff — 23 December 2026 (400-province map work)
+
+- Working branch: `feature/a0-completion-and-organic-400-map`, based on main `a8f253969f973fbaddc797ff7b14862610e8b9e0`.
+- User direction: finish the two remaining A0 partials (shared IO/GL scheduling and binary conformance/fuzzing), remove profiling from the roadmap, and add a new 400-organic-province showcase map.
+- The two A0 partials must not be marked complete merely because of documentation changes: scheduler completion requires bounded IO-to-GL handoff/back-pressure and appropriate tests; conformance completion requires current-format golden vectors/mutation coverage plus a continuous fuzz workflow. New future layer formats need their own vectors/fuzz targets when defined.
+- 400-map design: four synthetic landmasses with 180/100/70/50 provinces, curved canonical shared borders, organic coastlines and an interior lake hole. Preserve the 200-province fixture and its 467/325 fragment area-conservation regression.
+- The 400-province fixture is intended to become the Android showcase asset. Existing Topology/Elevation/Terrain/Political runtime readers/renderers are still not implemented; do not claim otherwise.
+- Physical profiling is removed from the roadmap at the user's request. Keep correctness/build/device compatibility checks distinct from profiling tasks.

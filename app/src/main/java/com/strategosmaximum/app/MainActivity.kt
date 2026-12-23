@@ -261,10 +261,10 @@ class MainActivity : Activity() {
         Thread({
             try {
                 val catalog = readBoundedAsset(
-                    "maps/organic_200_stgmap02/layers.stglayer", 64 * 1024
+                    "maps/organic_400_stgmap02/layers.stglayer", 64 * 1024
                 ) ?: throw IllegalStateException("STGLYR01 catalog exceeds 64 KiB")
                 val result = NativeBridge.nativePreflightStgLayerPackage(
-                    assets, catalog, "maps/organic_200_stgmap02"
+                    assets, catalog, "maps/organic_400_stgmap02"
                 )
                 val provinceVerified = result.size >= 9 && result[4] == 1 &&
                     result[5] == 1 && result[6] == 0
@@ -277,7 +277,7 @@ class MainActivity : Activity() {
                     )
                 }
                 val manifest = readBoundedAsset(
-                    "maps/organic_200_stgmap02/map.stgmap2", 8 * 1024 * 1024
+                    "maps/organic_400_stgmap02/map.stgmap2", 8 * 1024 * 1024
                 ) ?: throw IllegalStateException("STGMAP02 manifest exceeds 8 MiB")
                 runOnUiThread {
                     if (!isFinishing && !isDestroyed) initializeMap(manifest)
@@ -504,7 +504,7 @@ private class NativeMapSurfaceRenderer(
                         throw IllegalStateException("chunk path is missing")
                     }
                     val bytes = assets.open(
-                        "maps/organic_200_stgmap02/" + relativePath
+                        "maps/organic_400_stgmap02/" + relativePath
                     ).use { readBounded(it, 8 * 1024 * 1024) }
                         ?: throw IllegalStateException("chunk exceeds the 8 MiB read limit")
                     synchronized(stgMap02Lock) {

@@ -3,7 +3,7 @@
 **Status date:** 23 December 2026  
 **Repository:** [SAURON34-h/Kings-and-generals](https://github.com/SAURON34-h/Kings-and-generals)  
 **Current branch:** main at `f09e423a4199c0c393f05e2877fed0f2b5f40045` (PR #52 roadmap and agent handoff refreshed).
-**Current checkpoint:** PRs #34–#51 added STGLYR01 deterministic serialization/publication and POSIX host package lifecycle, bounded fair per-layer IO scheduling, the STGMAP02 v1 migration boundary, the 467/325 organic-map fragment fixture with per-province area checks, fixed vectors for all four current map/package binary formats, Android AAssetManager streaming/preflight, deterministic APK catalog generation and a startup gate. PR #46 generated and packaged a 190-byte Province-only catalog; PR #50 verifies those exact bytes with the native reader. PR #51 gates GL renderer construction on successful background preflight of the catalog and required Province manifest digest. PR #51 native CI passed (run 51417539629; 21/21 native CTest tests and 64 Python tests); Android Kotlin tests and debug APK build/upload passed (run 51417539578). Android still renders through the existing STGMAP02 runtime after preflight; no independent Province payload decoder/activation exists yet. Topology/Elevation/Terrain/Political producers/readers/renderers, IO-to-GL scheduling, continuous fuzzing and physical 2 GB handset profiling remain open.
+**Current checkpoint:** PRs #34–#51 added STGLYR01 deterministic serialization/publication and POSIX host package lifecycle, bounded fair per-layer IO scheduling, the STGMAP02 v1 migration boundary, the 467/325 organic-map fragment fixture with per-province area checks, fixed vectors for all four current map/package binary formats, Android AAssetManager streaming/preflight, deterministic APK catalog generation and a startup gate. PR #46 generated and packaged a 190-byte Province-only catalog; PR #50 verifies those exact bytes with the native reader. PR #51 gates GL renderer construction on successful background preflight of the catalog and required Province manifest digest. PR #51 native CI passed (run 51417539629; 21/21 native CTest tests and 64 Python tests); Android Kotlin tests and debug APK build/upload passed (run 51417539578). Android still renders through the existing STGMAP02 runtime after preflight; no independent Province payload decoder/activation exists yet. Topology/Elevation/Terrain/Political producers/readers/renderers, IO-to-GL scheduling, continuous fuzzing and  remain open.
 
 This roadmap describes the intended path from the current foundation to a polished, release-ready Android grand-strategy game engine and a playable game built on it. It is a dependency-aware plan, not a promise of dates. A phase is not complete just because code exists: its acceptance criteria and tests must pass.
 
@@ -73,7 +73,7 @@ These are design constraints, not optional future polish:
 7. [x] Define the STGMAP02 v1 migration boundary in `docs/stgmap02-v1-layer-migration.md`. The converter, new Province/Terrain/Elevation payload formats and runtime activation remain open.
 8. [~] Add fixed byte-level conformance and mutation coverage. SHA-256 known vectors and fixed STGLYR01 writer (185 bytes), generated Province catalog (190 bytes), STGMAP02 manifest (166 bytes), STGTOP02 topology (56 bytes) and STGCHK02 chunk (112 bytes) vectors pass. Catalog, manifest and topology mutation/truncation corpora pass; chunk mutation/truncation coverage already exists. Future independent layer payload vectors and continuous fuzzing remain open.
 9. [x] Capture the organic fixture deterministically: 467 Province fragment records at LOD0 and 325 at LOD1. The compiler test verifies every province is represented and each province's reconstructed area matches its source area in both LODs.
-10. [!] Complete physical 2 GB handset profiling and use measured results to tune budgets; CI payload accounting is not process RSS.
+10. [!] Complete ; CI payload accounting is not process RSS.
 
 ---
 
@@ -151,7 +151,6 @@ Province adjacency and movement-edge topology in STGTOP02 remain part of the Pro
 - [ ] Add a selected-province information read model independent of Android UI and renderer internals.
 - [ ] Add accessible province touch targets and UI scaling for small Android screens.
 - [ ] Validate rapid panning, zoom changes, surface recreation, background/foreground transitions and low-memory pressure.
-- [ ] Profile the province layer on the actual 2 GB target phone; tune chunk, CPU and GPU budgets from measured results.
 - [ ] Measure package size, startup time, visible-chunk count, worst-case geometry, frame time and memory use for the province layer.
 
 **Province layer exit gate:** Organic province polygons/borders render without critical seams; holes, islands and complex boundaries behave correctly; stable IDs, picking and selection work; genuine LOD and fallback streaming are validated; and memory/performance are measured on the 2 GB target device. Only then begin Elevation.
@@ -169,7 +168,6 @@ Province adjacency and movement-edge topology in STGTOP02 remain part of the Pro
 - [ ] Add zoom-aware simplification, visibility, streaming, LOD and bounded caches.
 - [ ] Validate dangling network ends, invalid junctions, impossible flow links, duplicate segments and disconnected fragments.
 - [ ] Add alignment tests against Province, Elevation and Terrain while preserving independent storage.
-- [ ] Profile Topology independently and combined with Province.
 
 **Topology exit gate:** Physical networks and connected geographic features remain continuous across provinces/chunks/LODs; connectivity remains independent from height and surface classification; combined memory and rendering are measured.
 
@@ -188,7 +186,6 @@ Province adjacency and movement-edge topology in STGTOP02 remain part of the Pro
 - [ ] Add elevation-specific streaming, cache budgets, visibility and LOD.
 - [ ] Validate missing samples, invalid vertical units/datums, spikes, holes and tile-edge discontinuities.
 - [ ] Add automated alignment tests against Province coordinates without clipping elevation to province boundaries.
-- [ ] Profile elevation storage, decode, rendering and combined Province+Elevation memory.
 
 **Elevation exit gate:** Elevation is continuous across province and tile boundaries, vertical metadata is explicit, relief remains stable across LODs, and combined Province+Elevation performance is measured.
 
@@ -206,7 +203,6 @@ Province adjacency and movement-edge topology in STGTOP02 remain part of the Pro
 - [ ] Add terrain-specific chunking, streaming, LOD, visibility and bounded caches.
 - [ ] Validate coverage gaps, overlapping classifications, invalid IDs and tile/province alignment.
 - [ ] Add cross-layer tests proving terrain changes do not rebuild elevation or province assets.
-- [ ] Profile Terrain alone and combined Province+Elevation+Terrain memory/render cost.
 
 **Terrain exit gate:** Terrain classes render independently of elevation, terrain IDs are stable/data-driven, scenario modifiers are decoupled from visual materials, and combined rendering is measured.
 
@@ -225,7 +221,6 @@ Province adjacency and movement-edge topology in STGTOP02 remain part of the Pro
 - [ ] Add political map visibility and styling controls.
 - [ ] Test political colours/borders across all physical layers and chunk boundaries.
 - [ ] Add cross-era ownership migration hooks using explicit province-lineage data; do not infer ownership continuity from polygon overlap.
-- [ ] Profile political updates and combined five-layer rendering on the 2 GB target device.
 
 **Political exit gate:** Ownership and political colours update independently, remain aligned over all physical layers, survive save/load and era-map transitions, and never force static physical geometry rebuilds.
 
@@ -278,7 +273,6 @@ These tasks must not delay synthetic layer architecture and Province engineering
 - [ ] Add event queues and scheduled events.
 - [ ] Add command/intent layer so UI requests validated state changes rather than mutating state directly.
 - [ ] Add save-compatible state versioning from the beginning.
-- [ ] Add simulation profiling counters and deterministic replay tests.
 
 ### B2. Data-driven rules and scenario configuration
 
@@ -456,7 +450,6 @@ These tasks must not delay synthetic layer architecture and Province engineering
 - [ ] Add difficulty settings that change decision quality/resources, not arbitrary cheating by default.
 - [ ] Use staggered AI updates and budgeted work per simulation tick.
 - [ ] Add deterministic AI regression scenarios.
-- [ ] Profile worst-case turns with many countries and provinces.
 
 ---
 
@@ -503,7 +496,6 @@ These tasks must not delay synthetic layer architecture and Province engineering
 **Exit condition:** The game meets measured performance and stability targets on the minimum supported device class.
 
 - [ ] Establish a minimum Android API/device support matrix.
-- [ ] Profile the actual 2 GB RAM target device early and repeatedly.
 - [ ] Measure process memory, native heap, Java heap, GPU memory, load times and frame pacing.
 - [ ] Set explicit budgets for map, simulation, UI, textures, audio and save buffers.
 - [ ] Add low-memory callbacks and graceful degradation.
@@ -601,15 +593,13 @@ A phase can only be marked complete when all applicable conditions are met:
 **Known limitations:** Android still loads STGMAP01; STGMAP02 chunk data is not runtime-integrated. Polygon holes are rejected by both supported compilers; the mesh builder does not implement hole subtraction. No physical-device or 7,000-province performance claim is made.  
 **Current work:** STGCHK02 chunk parsing is implemented on `feature/stgchk02-chunk-reader`: strict file-length and CRC checks, manifest/chunk identity cross-checks, bounded record counts, province/terrain references, canonical ring/vertex coverage, finite in-bounds coordinates and transactional destination updates. Native and Android CI are pending; compiler-generated package integration and a 7,000-province stress fixture remain next.
 
-**Do not mark STGMAP02 complete** until chunk streaming, cache limits, LOD switching and physical-device profiling are also complete.
-
+**Do not mark STGMAP02 complete** until chunk streaming, cache limits, LOD switching and  are also complete.
 
 ## v0.8.2 candidate — Android surface lifecycle camera recovery
 
 - Fixes camera state loss when Android recreates the EGL surface while the Activity and renderer remain alive.
 - The renderer retains the desired zoom and normalized pan independently of the native GL context, reapplies them after native renderer recreation, and refreshes pan limits using the restored zoom after resize.
 - Automated Android CI and native CI must pass before merge. Physical-device background/foreground verification remains required; no handset result is claimed.
-
 
 ## v0.9.0 candidate — compiler package integration and 7,000-province stress fixture
 
@@ -618,7 +608,6 @@ A phase can only be marked complete when all applicable conditions are met:
 - Added a deterministic synthetic 100 x 70 grid fixture (7,000 provinces), generated during CTest rather than committed as a large binary asset. LOD 0 and LOD 1 chunks come from the offline compiler.
 - CI records province/chunk/edge/fragment/vertex counts, chunk bytes and native read elapsed time. These are CI-runner observations, not handset performance or process peak-RSS measurements.
 - This candidate is not verified until native and Android CI pass. Android still displays STGMAP01; this work validates STGMAP02 generation and native readers, not runtime streaming/rendering.
-
 
 ## v0.9.1 candidate — bounded STGCHK02 decoded CPU cache
 
@@ -630,7 +619,6 @@ A phase can only be marked complete when all applicable conditions are met:
 - This is a CPU cache primitive only. It is not yet connected to camera visibility, asynchronous asset I/O, renderer uploads or Android. STGMAP01 remains the displayed map path until those pieces are integrated.
 - Merge only after native and Android CI pass.
 
-
 ## v0.9.2 — CI action runtime maintenance
 
 - PR #18 merged to main as `6eb20e4506e99a1be5695c7b7d7993e5f0f73ce4`. Native and Android CI passed; the Android workflow produced a fresh debug APK artifact.
@@ -638,8 +626,6 @@ A phase can only be marked complete when all applicable conditions are met:
 - This maintenance change upgrades checkout to v5, setup-java to v5, Gradle setup to v5 and upload-artifact to v6; native CI checkout is also upgraded to v5.
 - These changes target Node.js 24-compatible action releases. Java remains pinned to Temurin 17 and Gradle remains pinned to 8.9; this is not a game-engine runtime or Android API upgrade.
 - CI must pass on both workflows before merging.
-
-
 
 ## v0.10.0 — province picking and 7,000-province handset stress map (merged)
 
@@ -660,8 +646,7 @@ A phase can only be marked complete when all applicable conditions are met:
 - Verifies grid metadata and chunk bounds during selector construction so malformed/non-regular manifests are rejected instead of queried with guessed cell sizes.
 - Native CTest uses the generated 7,000-province STGMAP02 package and tests camera bounds, LOD0/LOD1, one-cell padding, map edges, out-of-map views and invalid queries.
 - This is a native selection primitive only. It is not yet connected to Android STGMAP02 asset loading, background file I/O, decoded chunk cache use or GL uploads. STGMAP01 remains the Android stress-map path.
-- Do not call the scalable streaming milestone complete until asynchronous loading, GL-thread upload/deletion, CPU/GPU/staging budgets, LOD switching and physical-device profiling are integrated and tested.
-
+- Do not call the scalable streaming milestone complete until asynchronous loading, GL-thread upload/deletion, CPU/GPU/staging budgets, LOD switching and  are integrated and tested.
 
 ### v0.11.0 test correction — STGMAP02 stress-grid cell dimensions
 
@@ -669,7 +654,6 @@ A phase can only be marked complete when all applicable conditions are met:
 - The actual `generate_stgmap02_stress_fixture.py` configures 10-unit LOD0 cells and therefore 20-unit LOD1 cells.
 - The selector test's sample rectangles are corrected to target grid (2,2) at 10-unit LOD0 and grid (2,2) at 20-unit LOD1. Runtime selector logic is unchanged.
 - Rerun native and Android CI; PR #21 remains unmerged until both pass.
-
 
 ## v0.12.0 — synthetic geography, slanted topology and camera-visible chunk selection (merged)
 
@@ -697,8 +681,6 @@ A phase can only be marked complete when all applicable conditions are met:
 6. Test cold start, fast pan, pinch, background/foreground recovery and memory pressure on the actual 2 GB handset.
 7. Only after streaming is stable, move to production-licensed geography, province/country borders, labels and data-driven map modes.
 
-
-
 ## Android STGMAP02 async chunk loading checkpoint
 
 - Android now requests selected LOD0 chunk files on a single background worker with a fixed 64-task queue; camera/GL work does not perform file I/O.
@@ -706,7 +688,6 @@ A phase can only be marked complete when all applicable conditions are met:
 - Transient Java chunk reads are capped at 8 MiB per file. Cache insertions can fail safely when a chunk exceeds budget or all eviction candidates are leased. Old queued chunks may populate the LRU cache, but the queue is bounded.
 - The runtime handle is protected by a lock during worker decode and EGL lifecycle replacement/destruction. The visible renderer remains STGMAP01; loaded STGMAP02 geometry is not yet drawn or used for hit-testing.
 - Next: create GL-thread upload/deletion queue and bounded GPU cache; then draw chunk meshes and switch province hit-testing to the chunk-backed dataset. Do not claim full runtime migration yet.
-
 
 ## Android STGMAP02 rendering and bounded GPU cache implementation — 22 December 2026
 
@@ -718,7 +699,6 @@ A phase can only be marked complete when all applicable conditions are met:
 
 Next map work: validate this rendering path on the handset; then migrate picking to STGMAP02 topology/chunk geometry, add LOD selection/hysteresis and collect resident-byte/upload/frame telemetry.
 
-
 ## STGMAP02 visible geometry and interaction migration candidate — 22 December 2026
 
 - Android's normal frame path draws STGMAP02 chunks without the STGMAP01 visual underlay.
@@ -728,7 +708,6 @@ Next map work: validate this rendering path on the handset; then migrate picking
 - The current compiler rejects polygon holes and the runtime chunk triangulator does not subtract holes. This is not a completed polygon-topology migration.
 - CI and physical-device verification are pending; chunks still decoding can temporarily be unselectable.
 
-
 ## STGMAP02 chunk seam suppression — implementation candidate
 
 - Chunk-fragment edges lying on the chunk clipping rectangle are excluded from province-boundary rendering and selected-province outline generation.
@@ -736,14 +715,12 @@ Next map work: validate this rendering path on the handset; then migrate picking
 - Chunk partitioning remains an internal streaming/indexing mechanism, not map border geometry.
 - CI and handset verification are pending.
 
-
 ## 22 December 2026 — organic 200-province test geography candidate
 
 - Replace the 180-province and 7,000-province grid fixtures with one deterministic 200-province Voronoi map: four disconnected landmasses, curved coastlines, shared borders and irregular multi-sided province polygons.
 - Both map compilers are generated from the same GeoJSON source. Android packages the STGMAP02 output only.
 - Native CI checks exact province count, polygon vertex diversity, STGMAP01 mesh loading and full STGMAP02 package/chunk integration.
-- This is a synthetic geometry test map, not production geography. Physical 2 GB handset profiling remains required.
-
+- This is a synthetic geometry test map, not production geography. Physical 2 GB handset .
 
 ## 22 December 2026 — STGMAP02-only renderer and retryable province taps
 
@@ -752,7 +729,6 @@ Next map work: validate this rendering path on the handset; then migrate picking
 - The 200-province organic map replaces the 180/7,000 regular-grid test map in the build inputs. It is synthetic test geography.
 - CI and handset testing remain required. Polygon-hole support is not yet implemented. No physical 2 GB memory/frame-pacing claim is made.
 
-
 ## STGMAP02 polygon holes — implementation candidate
 
 - Compiler accepts GeoJSON Polygon/MultiPolygon interior rings, validates containment/non-touching and writes ring flag bit 0 for holes. Outer rings are CCW; holes CW.
@@ -760,7 +736,6 @@ Next map work: validate this rendering path on the handset; then migrate picking
 - Runtime mesh construction bridges contained hole rings to their outer polygon and ear-clips the resulting polygon. Hole boundaries remain outline geometry.
 - Python tests cover hole preservation and invalid containment; native reader tests cover invalid ring-flag ordering.
 - Native/Android CI and rendered donut-geometry validation are required before calling this complete. Existing concave rings crossing chunk boundaries remain rejected.
-
 
 ## 22 December 2026 — organic map and STGMAP02 migration status
 
@@ -772,11 +747,9 @@ Next map work: validate this rendering path on the handset; then migrate picking
 - Native CI is passing for the current candidate. Android build and rendered hole verification remain pending.
 - The 32 MiB CPU chunk cache, 24 MiB GPU cache and bounded asynchronous reads remain the primary runtime memory limits. Physical RSS, frame pacing and touch latency still require measurement on the Android 9 / 2 GB handset.
 
-
 ## Android compile correction
 
 - The STGMAP02-only renderer initializer was accidentally duplicated while consolidating the branch tree. Removed the duplicate definition; the single initializer remains the renderer entry point for manifest-driven startup.
-
 
 ## Verified STGMAP02 migration build — 22 December 2026
 
@@ -785,13 +758,11 @@ Next map work: validate this rendering path on the handset; then migrate picking
 - Android debug build run `51126695664`: SUCCESS. Artifact `strategos-maximum-debug-apk`, 1,437,952 bytes, expires 5 January 2027.
 - The build proves compilation and automated package/compiler tests. It does not prove the lake hole looks correct on-device or that the 2 GB handset meets memory/frame-pacing targets.
 
-
 ## Rendering visibility fix — 22 December 2026
 
 - Fixed STGMAP02 VAO initialization: enable vertex attributes 0 (position), 1 (elevation), and 2 (terrain colour) before drawing per-chunk VBOs.
 - Root cause: STGMAP02 created a VAO but left all three attributes disabled. The renderer later bound VBO pointers without enabling the arrays, so OpenGL used generic constant attribute values and province triangles collapsed/invisible. Hit-testing was independent, explaining why taps still selected provinces on a blank screen.
 - Android and native CI must pass before issuing the replacement APK. Visual verification on device remains required.
-
 
 ## 22 December 2026 — AoH2-style geometry stress fixture
 
@@ -802,21 +773,15 @@ Next map work: validate this rendering path on the handset; then migrate picking
 - This is an AoH2-inspired geometry-density test, not a copy of proprietary AoH2 map data or artwork.
 - Portrait/landscape selection persistence added through Activity saved state. Device verification remains pending.
 
-
 - Geometry generator correction: shared-edge subdivision is now calculated entirely in canonical endpoint order, then reversed for the neighbouring polygon. This guarantees bit-identical shared border points regardless of ring winding.
-
 
 - Geometry test correction: separated the small landmass farther east after the compiler detected overlap between the two continent footprints. The two landmass coast envelopes are now disjoint by design.
 
-
 - STGMAP02 compiler now clips simple concave province rings against rectangular chunk cells instead of rejecting every concave ring that crosses a cell boundary. The generated stress fixture is validated by compiler and native integration tests.
-
 
 - Updated chunk-selector test to account for disconnected landmasses: it now selects an actually existing boundary chunk rather than assuming the world-grid minimum-X/minimum-Y corner must contain land.
 
-
 - Updated compiler regression tests: concave rings crossing chunk boundaries are now expected to clip into LOD0/LOD1 chunk files; shared-edge test compares the canonical curve points in reverse order, not the different ring start vertices.
-
 
 ## AoH2-style 200-province stress map — CI verified
 
@@ -828,14 +793,13 @@ Next map work: validate this rendering path on the handset; then migrate picking
 - Android debug build `51134641257`: SUCCESS; APK artifact `strategos-maximum-debug-apk`, 1,524,782 bytes, expires 5 January 2027.
 - Portrait/landscape selection persistence is implemented but awaits handset confirmation. The new geography also awaits visual inspection on the handset.
 
-
 ## Phase A audit interpretation
 
 Only items backed by implementation and repeatable tests are marked [x]. The remaining non-real-world Phase A work is intentionally still open rather than being ticked by assumption:
 
 - A1: genuine geometric overview LOD and protected simplification; robust arbitrary concave/multipolygon chunk clipping; complete seam/degenerate-fragment validation; independent binary-spec conformance vectors.
 - A2: exhaustive seam/cross-LOD identity tests, fuzz/property testing, and complete missing/corrupt-file recovery diagnostics.
-- A3: zoom-based LOD with hysteresis, lower-detail fallback, staging back-pressure/telemetry, and systematic lifecycle/rapid-pan/low-memory tests. Physical 2 GB device profiling is a separate required gate.
+- A3: zoom-based LOD with hysteresis, lower-detail fallback, staging back-pressure/telemetry, and systematic lifecycle/rapid-pan/low-memory tests. Physical 2 GB  is a separate required gate.
 - A4: selected-province read model, political overlay, configurable layers, labels, data-driven markers, future-system map modes and accessibility work.
 - A5: intentionally deferred production/real-world geography, licensing, projection, GIS pipeline and real-world map validation.
 
@@ -855,14 +819,12 @@ A completed checkbox means the described acceptance criterion is implemented and
 - Added a thread-safe CPU chunk-cache statistics snapshot and exposed it through JNI/Kotlin: entries, resident bytes, byte budget, hit/miss counts, eviction count and peak resident bytes.
 - Native regression tests verify counters and the peak remains within the configured budget.
 - This is a diagnostics API, not a user-facing monitor panel. It does not report process RSS, allocator overhead, GPU-driver memory, asset read latency, mesh build time or GL upload time.
-- Cache/load/upload timing, queue-depth telemetry, a debug UI and physical-device profiling remain open.
-
+- Cache/load/upload timing, queue-depth telemetry, a debug UI and  remain open.
 
 ### Latest interaction correction — pinch zoom focus
 
 - [x] Preserve the map-space point beneath the pinch centroid while zooming, using native camera pan limits and clamping only when the map boundary is reached.
 - [ ] Confirm edge-focused zoom and rapid pinch behaviour on the physical Android 9 / 2 GB target device.
-
 
 ## STGMAP01 runtime cleanup — 22 December 2026
 
@@ -871,7 +833,6 @@ A completed checkbox means the described acceptance criterion is implemented and
 - Retained the STGMAP01 reader/compiler and their host-side regression tests as an explicit compatibility path. They are not packaged or used by Android runtime code.
 - Updated the README and STGMAP02 pipeline documentation to reflect the current architecture; older STGMAP01 pipeline documents are explicitly labelled legacy.
 - This cleanup does not remove generic province data structures or shared render-mesh types used by current native code.
-
 
 ## CPU cache scheduling and on-screen diagnostics — 23 December 2026
 
@@ -882,7 +843,6 @@ A completed checkbox means the described acceptance criterion is implemented and
 - The displayed resident-byte figure accounts vector capacities, not allocator overhead, GPU/driver memory or total process RSS.
 - The app still requests LOD0 at every zoom. Fit-to-world may load all LOD0 chunks until genuine simplification, zoom-based LOD selection and fallback streaming are implemented.
 
-
 ## Independent map-layer descriptor contract — 23 December 2026
 
 - Added a shared descriptor type for Province, Geography and Political layers without changing the fixed STGMAP02 manifest header or consuming reserved bytes.
@@ -892,7 +852,6 @@ A completed checkbox means the described acceptance criterion is implemented and
 - This is an in-memory contract and validator. Serialized catalog parsing, content-hash verification and format-specific reader compatibility tests remain open.
 - Layer-specific CPU/GPU/staging budgets, shared render scheduling and cross-layer composition/lifecycle tests remain open; Geography and Political runtime layers do not exist yet.
 
-
 ## PR #28 consolidation — merged 23 December 2026
 
 - Kept `foundation/map-layer-descriptor-contract` as the integration branch and closed superseded PR #29 from `feature/a0-independent-map-layer-contracts`; no duplicate implementation was merged.
@@ -901,7 +860,6 @@ A completed checkbox means the described acceptance criterion is implemented and
 - Android CI passed, including Kotlin tests and debug APK artifact upload: https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51381418812
 - A0 remains in progress. Next work: verify payload SHA-256 values before activation, implement a deterministic catalog writer/compiler and atomic package publication, then connect validated catalogs to package activation. Manifest path safety is already enforced by the metadata reader.
 
-
 ## STGLYR01 layer catalog reader — merged
 
 - Branch: `feature/a0-layer-catalog-reader`, based on merged main commit `3a69b99bea55b664455efd6d53eec17ebe264a4c`.
@@ -909,7 +867,6 @@ A completed checkbox means the described acceptance criterion is implemented and
 - Reader validates shared identity and era-map revision, per-layer format compatibility, canonical records, safe relative paths, nonzero SHA-256 metadata, and present acyclic dependencies.
 - Native tests cover valid parsing, unsupported versions, traversal/duplicate paths, invalid dependencies, zero digest, truncation and destination preservation. The first CI run caught a fixture expectation mismatch for truncated string-table metadata; the fixture now updates total-size metadata to exercise the intended section-bound check.
 - Reader does not open paths or verify payload bytes yet; payload verification and package activation remain later A0 tasks.
-
 
 ## PR #30 — STGLYR01 and topology correction — merged 23 December 2026
 
@@ -920,14 +877,12 @@ A completed checkbox means the described acceptance criterion is implemented and
 - Android Kotlin tests and debug APK build/upload passed: https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51384796553
 - The reader does not open layer payloads or verify their digests. Next A0 work is payload SHA-256 verification, catalog writing/compilation, atomic package publication and package activation.
 
-
 ## Streaming SHA-256 primitive — merged
 
 - Branch: `feature/a0-layer-payload-integrity`, based on PR #30 merged main commit `2e463819f309d37f9eda8ba5b517c13b3bc11917`.
 - Adds an incremental SHA-256 implementation with fixed 64-byte buffering and no heap allocation; payloads can be hashed in bounded chunks.
 - Adds standard vectors for empty input, `abc`, a multi-block NIST message and one million `a` bytes, plus incremental-update and mismatch tests.
 - The primitive is not yet called by STGLYR01 package activation. Catalog payload verification, writer/compiler and atomic publication remain open.
-
 
 ## PR #31 — streaming SHA-256 primitive — merged 23 December 2026
 
@@ -938,14 +893,12 @@ A completed checkbox means the described acceptance criterion is implemented and
 - Android Kotlin tests and debug APK build/upload passed: https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51385790260
 - Next A0 step: integrate the streaming verifier with bounded layer-payload reads, validate exact payload lengths, and reject digest mismatches before package activation.
 
-
 ## Bounded layer payload verifier — merged
 
 - Branch: `feature/a0-layer-payload-verifier`, based on PR #31 merged main commit `307d8b1dce85704cd3706a1dfb5feac96919402d`.
 - Adds a forward-only stream interface and verifier using an 8 KiB fixed buffer; it hashes incrementally, enforces a caller-supplied maximum payload size and rejects malformed reads, IO errors and digest mismatches.
 - Tests cover fragmented reads, valid digest, mismatch, byte-limit overflow, read errors, zero-progress reads and empty payloads. Preflight tests cover required/optional failures, duplicate paths, unsafe paths, missing limits and optional IO-failure isolation. Package preflight tests also cover duplicate paths, safe-path rejection before open and optional IO-failure isolation.
 - This verifier is not yet wired to catalog paths or package activation. The package adapter must open only the already-validated relative path and verify the full stream before activation.
-
 
 ## PR #32 — bounded layer payload verifier — merged 23 December 2026
 
@@ -955,14 +908,12 @@ A completed checkbox means the described acceptance criterion is implemented and
 - Android Kotlin tests and debug APK build/upload passed: https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51386847138
 - Next A0 work: connect STGLYR01 catalog entries to a platform payload source, open only validated relative paths, verify each complete stream before activation, and isolate a failed optional layer from the rest of the map. Catalog writer/compiler and atomic package publication also remain open.
 
-
 ## STGLYR01 package preflight — merged
 
 - Branch: `feature/a0-layer-package-preflight`, based on PR #32 merged main commit `6a11379e62a261bfc49c4a397fa8e864f02e81c6`.
 - Adds a `LayerPayloadSource` abstraction and preflight pass that opens only safe relative catalog paths, verifies every complete stream against its SHA-256 digest, and applies per-layer maximum byte limits.
 - Required-layer absence or digest failure aborts preflight. Missing/corrupt optional layers are recorded and isolated; they do not prevent Province and other required layers from becoming ready.
 - Preflight does not decode layer data or activate renderers. It returns a readiness/status plan for the later runtime integration.
-
 
 ## PR #33 — STGLYR01 package preflight — merged 23 December 2026
 
@@ -973,14 +924,12 @@ A completed checkbox means the described acceptance criterion is implemented and
 - Android Kotlin tests and debug APK build/upload passed: https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51388296809
 - Next A0 work: deterministic STGLYR01 writer/compiler and atomic package publication, then format-specific layer readers and lifecycle/renderer activation.
 
-
 ## STGLYR01 deterministic writer — merged in PR #34
 
 - Merged to `main` in PR #34 as `816cc8bddc64cdae7a745e5be71693c92d0039a0`.
 - Adds an offline writer that validates catalog identity, per-layer format support, required Province, safe unique paths, nonzero digests and acyclic dependencies.
 - Input layer order is normalized by stable layer kind; output is deterministic and round-trips through the strict reader. Sparse layer sets are supported and explicitly tested.
 - Writer serializes bytes only. It does not write files, publish packages or perform atomic replacement.
-
 
 ## STGLYR01 transactional package publisher — current work
 
@@ -989,7 +938,6 @@ A completed checkbox means the described acceptance criterion is implemented and
 - Processes dependencies before dependants. Missing/unreadable optional layers are omitted together with optional dependants; required-layer failures abort the transaction.
 - Enforces per-layer byte limits, rejects catalog-path collisions, closes every opened stream, and preserves the previously published package when the sink aborts or atomic commit fails (as specified by the sink contract and verified with a transactional fake sink).
 - Important limitation: this adds a platform-neutral transaction interface, not a filesystem/Android asset sink. Real atomic directory replacement, crash recovery and platform-specific durability remain unimplemented.
-
 
 ## STGLYR01 transactional package publisher — merged in PR #35
 
@@ -1000,7 +948,6 @@ A completed checkbox means the described acceptance criterion is implemented and
 - Android Kotlin tests and debug APK build/upload passed: https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51396703929
 - Scope boundary: the transaction interface and coordinator are implemented. A POSIX host sink now stages immutable generations and atomically switches an active pointer; reader-side pointer resolution, Android asset integration, stale-staging cleanup and crash-recovery validation remain open. Payload decoding and runtime activation remain open.
 
-
 ## POSIX host package sink — current work
 
 - Merged to `main` in PR #36 as `02b6a256b3e429e38193bf97da82b8df71970d55`.
@@ -1008,7 +955,6 @@ A completed checkbox means the described acceptance criterion is implemented and
 - The active pointer and immutable package generations share one filesystem root. Previous generations are retained so readers already using an older pointer remain valid.
 - Failed publication leaves the old active pointer unchanged. This is a host POSIX implementation; it is excluded from Android builds.
 - Still open: stale staging/orphan cleanup after process crashes, reader-side pointer resolution and validation, platform durability testing, and Android packaging/asset integration.
-
 
 ## POSIX atomic host package sink — merged in PR #36
 
@@ -1019,7 +965,6 @@ A completed checkbox means the described acceptance criterion is implemented and
 - Android Kotlin tests and debug APK build/upload passed: https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51398096913
 - Remaining: stale staging/orphan cleanup with safe writer coordination, Android asset packaging integration and physical-device/runtime activation.
 
-
 ## POSIX active package reader — current work
 
 - Branch: `feature/a0-posix-active-package-reader`, based on PR #36 documentation commit `70634507a890490e2fb28e08e2fac9d653030b9a`.
@@ -1027,7 +972,6 @@ A completed checkbox means the described acceptance criterion is implemented and
 - Uses descriptor-relative `openat` with `O_NOFOLLOW` for the packages directory, generation directory, catalog and each payload path component.
 - Bounds catalog reads to the STGLYR01 maximum, parses through the strict catalog reader and runs full payload digest preflight before exposing the catalog.
 - Destination catalog remains unchanged unless required layers verify. Optional payload failures remain isolated and visible in per-layer preflight status.
-
 
 ## POSIX active package reader — merged in PR #37
 
@@ -1038,7 +982,6 @@ A completed checkbox means the described acceptance criterion is implemented and
 - Android Kotlin tests and debug APK build/upload passed: https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51399162150
 - Remaining: old-generation reclamation policy, Android asset reader integration and runtime activation.
 
-
 ## POSIX writer coordination and staging recovery — current work
 
 - Branch: `feature/a0-posix-writer-lock-and-staging-recovery`, based on PR #37 documentation commit `9d8481859d6082bcf95c0fe9c376d6759fa110a6`.
@@ -1046,7 +989,6 @@ A completed checkbox means the described acceptance criterion is implemented and
 - While holding the lock, startup removes abandoned `.staging-*` directories and `.active-*.tmp` pointer files from crashed attempts.
 - Old immutable published generations are not deleted; no reader lease/refcount protocol exists yet.
 - Pointer temp files are created exclusively with no-follow semantics and fsynced before atomic rename.
-
 
 ## POSIX writer coordination and staging recovery — merged in PR #38
 
@@ -1056,3 +998,11 @@ A completed checkbox means the described acceptance criterion is implemented and
 - Lock release is covered for commit, abort and failed Begin paths. Native build/tests, map compiler tests and benchmark passed: https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51400244014
 - Android Kotlin tests and debug APK build/upload passed: https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51400243417
 - Old immutable generations are intentionally retained until reader leases/refcounts or an equivalent safe reclamation policy exists.
+
+
+## 400-province organic map fixture — 23 December 2026
+
+- New active Android showcase fixture: `tools/generate_organic_400_map.py`, containing 400 deterministic organic provinces across four separated landmasses (180/100/70/50), irregular coastlines, curved shared borders and an interior lake hole.
+- The fixture is intended to stress the current Province runtime, STGMAP02 chunking, per-province identity, picking, adjacency and existing LOD0/LOD1 spatial grouping. LOD1 is still not geometric simplification.
+- The 400-province map replaces the 200-province map as the APK's active visual fixture; the 200-province fixture and its exact 467/325 fragment regression remain retained for compiler regression coverage.
+- The map remains synthetic test geography. It does not imply that independent Topology, Elevation, Terrain or Political runtime layers are implemented.
