@@ -772,3 +772,11 @@ Branch: `feature/android-stgmap02-runtime-foundation`.
 - The STGMAP02 v1 migration ownership boundary is documented in docs/stgmap02-v1-layer-migration.md. Do not reinterpret legacy fields or remove v1 read compatibility.
 - The Province chunk loader uses a bounded round-robin per-layer IO queue (64 global, 32 per layer) with in-flight deduplication and request-level failure isolation. It is not yet a unified IO/GL scheduler.
 - Remaining A0 work: Android AAssetManager-backed STGLYR01 source and preflight/activation; real Topology/Elevation/Terrain/Political data producers/readers; explicit IO-to-GL back-pressure; complete fixed-vector/fuzz/conformance audit; and physical 2 GB device profiling. A0 is not complete.
+
+
+## A0 format conformance work — 23 December 2026
+
+- Current branch foundation/a0-stglayer-golden-vector adds a byte-exact STGLYR01 v1 writer golden vector (single required Province layer) and a deterministic bit-mutation corpus for the STGLYR01 catalog reader. It checks that rejected parses preserve the destination and accepted mutations retain the required Province invariant.
+- Existing SHA-256 tests already cover empty, abc, multi-block and million-a known vectors. This PR does not claim complete format conformance or continuous fuzzing across STGMAP02, STGTOP02 and every layer payload format.
+
+- PR #43's first native build exposed a missing <algorithm> include for std::any_of in the new mutation corpus; the follow-up commit adds it before rerunning CI.
