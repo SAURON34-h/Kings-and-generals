@@ -1,12 +1,12 @@
 # Strategos Maximum — New Chat Handoff
 
-**Read this file before changing code.** Current implementation baseline is `main` at `33229cc6bfbd2ceeaac3bcb65b03c0a94cdbc715` (23 December 2026). PRs #34–#38 are merged and add the deterministic STGLYR01 writer, streaming transactional publisher, POSIX atomic sink, POSIX active-package reader, writer lock and stale-staging recovery. The current work branch is `foundation/a0-fair-layer-io-scheduler`.
+**Read this file before changing code.** Current implementation baseline is `main` at `f1eaf265e2ce55a7564f1dbee140c4655d638198` (23 December 2026). PRs #34–#39 are merged and add the STGLYR01 writer/publisher, POSIX atomic sink/reader, writer coordination and bounded fair per-layer IO scheduler. The latest A0 architecture note defines the STGMAP02 v1 migration boundary in `docs/stgmap02-v1-layer-migration.md`.
 
 ## Project identity and constraints
 
 - Repository: https://github.com/SAURON34-h/Kings-and-generals
-- Main baseline: `33229cc6bfbd2ceeaac3bcb65b03c0a94cdbc715`.
-- Latest merged package work: PR #38, merge commit `201483d243f1738339d6d53de5dd846065e4bedf`; documentation checkpoint `33229cc6bfbd2ceeaac3bcb65b03c0a94cdbc715`.
+- Main baseline: `f1eaf265e2ce55a7564f1dbee140c4655d638198`.
+- PR #38 merge commit: `201483d243f1738339d6d53de5dd846065e4bedf`; PR #39 scheduler merge commit: `f1eaf265e2ce55a7564f1dbee140c4655d638198`.
 - Engine: **Strategos Maximum**
 - Native Android: Kotlin shell, C++20 core, JNI, OpenGL ES 3.0.
 - Design target: deep, modular grand strategy; 2 GB RAM is the minimum design target, not yet a verified performance claim.
@@ -757,3 +757,13 @@ Branch: `feature/android-stgmap02-runtime-foundation`.
 - The scheduler is not yet a unified IO/GL scheduler. OpenGL rendering remains on GLSurfaceView's GL thread; later layer producers and explicit IO-to-GL back-pressure are still required.
 - A0 still has open work: Android packaged-asset preflight/activation, the STGMAP02 v1 terrain migration boundary, independent format conformance/fuzz coverage, a reproducible 467-fragment area-conservation fixture, and physical 2 GB handset profiling.
 - Do not mark A0 complete until its agreed exit criteria are implemented and verified. Do not claim 2 GB device performance from CI results.
+
+
+## Latest verified A0 update — 23 December 2026
+
+- PR #39 is merged to main as f1eaf265e2ce55a7564f1dbee140c4655d638198.
+- Native core tests, map compiler tests and benchmark passed: https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51403437160.
+- Android Kotlin unit tests and debug APK build/upload passed: https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51403437154.
+- The Province chunk loader now uses a bounded fair per-layer IO scheduler. It has a global pending limit of 64 and per-layer limit of 32, includes in-flight requests in quotas, prevents duplicate pending keys and isolates request failures. Failed Province chunks are retried only on a fresh viewport scheduling pass.
+- The STGMAP02 v1 migration ownership boundary is documented. It explicitly preserves v1 compatibility, moves terrain class/coverage and base movement modifiers to Terrain (with effective costs resolved by scenario rules), and prohibits treating legacy terrain elevation presets as physical Elevation samples.
+- Migration conversion, Android AAssetManager package source, independent layer decoders/activation, IO-to-GL back-pressure, conformance/fuzz tests, the reproducible 467-fragment area fixture and physical 2 GB device profiling remain open.
