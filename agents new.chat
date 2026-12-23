@@ -683,3 +683,12 @@ Branch: `feature/android-stgmap02-runtime-foundation`.
 - It validates metadata before opening a sink transaction, processes dependencies before dependants, prunes optional layers whose optional prerequisites fail, and aborts if a required layer or required dependency fails.
 - It enforces per-layer limits, rejects catalog-path collisions, closes every opened stream, and relies on `LayerPackageTransactionSink::CommitAtomically` to replace a package as one unit. Fake-sink tests exercise rollback, old-package preservation and optional-dependant pruning.
 - Do not claim a real filesystem atomic implementation exists. The platform sink adapter, atomic directory/package replacement, crash recovery and Android asset integration remain open.
+
+
+## STGLYR01 transactional package publisher — merged in PR #35
+
+- PR #35 was squash-merged into `main` as `2f5df26846980df995fb41d020bfd1bd27ec182e`.
+- Publisher streams layer payloads through a fixed 8 KiB buffer, computes SHA-256 during copy, and writes the catalog last.
+- It processes dependencies first and isolates optional failures by omitting optional dependants. Required-layer/dependency failures abort the whole transaction.
+- Native CI passed all tests, map compiler tests and benchmark (run `51396703928`). Android Kotlin tests and debug APK build/upload passed (run `51396703929`).
+- The merged code defines the transaction sink contract and publisher coordinator only. There is no filesystem-backed sink yet; real atomic replacement and crash recovery must be implemented by a platform adapter. Runtime decode/activation remains open.
