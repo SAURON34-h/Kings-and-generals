@@ -2,8 +2,8 @@
 
 **Status date:** 23 December 2026  
 **Repository:** [SAURON34-h/Kings-and-generals](https://github.com/SAURON34-h/Kings-and-generals)  
-**Current branch:** `feature/a0-posix-atomic-package-sink` (POSIX host sink under implementation; PR #35 publisher coordinator is merged).
-**Current checkpoint:** PR #27 was squash-merged as `e07645067772e2f5f6403133b042e1b205dff474`; PR #28 as `f192150cf1645264a898c7156b52b11114bdc276`; and PR #30 as `b887a8b56a2d5264edaf5f46f2254c2992fd93a9`; PR #31 as `307d8b1dce85704cd3706a1dfb5feac96919402d`; PR #33 as `d4df8f468a9f81fe773812f64568562e950bf086`; PR #34 as `816cc8bddc64cdae7a745e5be71693c92d0039a0`; and PR #35 as `2f5df26846980df995fb41d020bfd1bd27ec182e`. Native and Android CI passed for the five-layer descriptor contracts, STGLYR01 metadata reader and streaming SHA-256 primitive. The five independent layers are Province, Topology, Elevation, Terrain and Political, with per-layer format compatibility, memory-budget, visibility, render-order and lifecycle contracts. STGLYR01 validates bounded catalog metadata, safe paths, nonzero SHA-256 metadata and dependency graphs. The streaming SHA-256 primitive and bounded stream verifier are implemented and merged; the bounded preflight verifies packaged payloads, and the deterministic writer is merged. A transactional publisher now streams payloads, computes digests, prunes optional dependants and stages the catalog last. Its transaction contract is merged; a real filesystem-backed atomic sink adapter remains open. Full decode/activation and renderer integration remain open. Android skips resident CPU-cache chunks and displays cache payload MiB/budget, cached/total chunk counts and cumulative successful loads. Fit-to-world still uses LOD0; genuine geometric LOD is not implemented. Physical 2 GB handset profiling and broader geometry validation remain open.
+**Current branch:** `main` (PR #36 POSIX atomic host sink merged; reader-side active-pointer resolution remains open).
+**Current checkpoint:** PR #27 was squash-merged as `e07645067772e2f5f6403133b042e1b205dff474`; PR #28 as `f192150cf1645264a898c7156b52b11114bdc276`; and PR #30 as `b887a8b56a2d5264edaf5f46f2254c2992fd93a9`; PR #31 as `307d8b1dce85704cd3706a1dfb5feac96919402d`; PR #33 as `d4df8f468a9f81fe773812f64568562e950bf086`; PR #34 as `816cc8bddc64cdae7a745e5be71693c92d0039a0`; PR #35 as `2f5df26846980df995fb41d020bfd1bd27ec182e`; and PR #36 as `02b6a256b3e429e38193bf97da82b8df71970d55`. Native and Android CI passed for the five-layer descriptor contracts, STGLYR01 metadata reader and streaming SHA-256 primitive. The five independent layers are Province, Topology, Elevation, Terrain and Political, with per-layer format compatibility, memory-budget, visibility, render-order and lifecycle contracts. STGLYR01 validates bounded catalog metadata, safe paths, nonzero SHA-256 metadata and dependency graphs. The streaming SHA-256 primitive and bounded stream verifier are implemented and merged; the bounded preflight verifies packaged payloads, and the deterministic writer is merged. A transactional publisher now streams payloads, computes digests, prunes optional dependants and stages the catalog last. Its transaction contract is merged; a real filesystem-backed atomic sink adapter remains open. Full decode/activation and renderer integration remain open. Android skips resident CPU-cache chunks and displays cache payload MiB/budget, cached/total chunk counts and cumulative successful loads. Fit-to-world still uses LOD0; genuine geometric LOD is not implemented. Physical 2 GB handset profiling and broader geometry validation remain open.
 
 This roadmap describes the intended path from the current foundation to a polished, release-ready Android grand-strategy game engine and a playable game built on it. It is a dependency-aware plan, not a promise of dates. A phase is not complete just because code exists: its acceptance criteria and tests must pass.
 
@@ -996,13 +996,23 @@ A completed checkbox means the described acceptance criterion is implemented and
 - Layers are processed dependency-first. Missing/unreadable/invalid/over-limit optional layers and their optional dependants are omitted. Required failures abort the transaction.
 - Native build/tests, map compiler tests and benchmark passed: https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51396703928
 - Android Kotlin tests and debug APK build/upload passed: https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51396703929
-- Scope boundary: the transaction interface and coordinator are implemented. A POSIX host sink now stages immutable generations and atomically switches an active pointer; Android asset integration, stale-staging cleanup and crash-recovery validation remain open. Payload decoding and runtime activation remain open.
+- Scope boundary: the transaction interface and coordinator are implemented. A POSIX host sink now stages immutable generations and atomically switches an active pointer; reader-side pointer resolution, Android asset integration, stale-staging cleanup and crash-recovery validation remain open. Payload decoding and runtime activation remain open.
 
 
 ## POSIX host package sink — current work
 
-- Branch: `feature/a0-posix-atomic-package-sink`, based on PR #35 merge documentation commit `0fe7aa4a1647180aacdf4dc92ebe5c30327e4091`.
+- Merged to `main` in PR #36 as `02b6a256b3e429e38193bf97da82b8df71970d55`.
 - Writes to a private staging directory, fsyncs completed files through writable file descriptors, renames the complete directory into an immutable generation directory, then atomically replaces `active.stglayer` with a process/time/counter-qualified generation ID.
 - The active pointer and immutable package generations share one filesystem root. Previous generations are retained so readers already using an older pointer remain valid.
 - Failed publication leaves the old active pointer unchanged. This is a host POSIX implementation; it is excluded from Android builds.
 - Still open: stale staging/orphan cleanup after process crashes, reader-side pointer resolution and validation, platform durability testing, and Android packaging/asset integration.
+
+
+## POSIX atomic host package sink — merged in PR #36
+
+- PR #36 was squash-merged into `main` as `02b6a256b3e429e38193bf97da82b8df71970d55`.
+- The host-only sink writes into a private staging directory, fsyncs completed files, renames the complete package into an immutable generation directory, then atomically replaces `active.stglayer` with the generation ID.
+- Prior generations remain available for readers that already resolved an earlier pointer. Failed publication leaves the old pointer unchanged.
+- Native build/tests, map compiler tests and benchmark passed: https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51398096923
+- Android Kotlin tests and debug APK build/upload passed: https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51398096913
+- Remaining: reader-side pointer validation and package preflight, stale staging/orphan cleanup with safe writer coordination, Android asset packaging integration and physical-device/runtime activation.

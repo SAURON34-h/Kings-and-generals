@@ -701,3 +701,12 @@ Branch: `feature/android-stgmap02-runtime-foundation`.
 - Old generations remain on disk so readers holding an older generation ID remain valid. Failed transactions must leave the previous pointer unchanged.
 - The source is compiled only for UNIX non-Android builds. Android runtime assets are read-only and should consume prebuilt packages; do not compile this POSIX sink into Android.
 - Remaining: pointer reader/resolver, stale staging/orphan cleanup, durability/crash recovery validation, and Android asset packaging integration.
+
+
+## POSIX atomic host package sink — merged in PR #36
+
+- PR #36 was squash-merged to `main` as `02b6a256b3e429e38193bf97da82b8df71970d55`.
+- Host-only sink stages a complete package, fsyncs files, renames to an immutable generation and atomically replaces `active.stglayer` with the generation ID.
+- Previous generations are intentionally retained so existing readers remain valid. Failed required-layer publication preserves the old active pointer.
+- Native CI passed (run `51398096923`); Android Kotlin tests and debug APK build/upload passed (run `51398096913`). POSIX sink is excluded from Android builds.
+- Next: reader-side pointer validation, catalog parsing and payload preflight for the active generation; then safe stale-staging cleanup with writer coordination.
