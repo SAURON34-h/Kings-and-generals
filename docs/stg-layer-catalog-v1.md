@@ -4,7 +4,7 @@
 
 ## Purpose
 
-STGLYR01 binds independently stored map layers to one immutable map-set/era-map identity. It is metadata only: the reader does not open or decode layer payloads. Province is required; Elevation, Terrain, Hydrography and Political entries may be optional until their runtime readers exist.
+STGLYR01 binds independently stored map layers to one immutable map-set/era-map identity. It is metadata only: the reader does not open or decode layer payloads. Province is required; Elevation, Terrain, Topology and Political entries may be optional until their runtime readers exist.
 
 ## Binary layout
 
@@ -33,7 +33,7 @@ Identity strings are non-empty, at most 128 bytes, and contain no control bytes 
 
 | Field | Type | Meaning |
 |---|---:|---|
-| Layer kind | u8 | 1 Province, 2 Elevation, 3 Terrain, 4 Hydrography, 5 Political |
+| Layer kind | u8 | 1 Province, 2 Topology, 3 Elevation, 4 Terrain, 5 Political |
 | Flags | u8 | Bit 0 = required; all other bits zero |
 | Descriptor schema major/minor | u16/u16 | Descriptor schema version |
 | Data format major/minor | u16/u16 | Independent version for this layer payload |
