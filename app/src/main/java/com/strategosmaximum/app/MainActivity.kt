@@ -19,6 +19,7 @@ import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicLong
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
 
@@ -36,6 +37,7 @@ class MainActivity : Activity() {
     private var multiTouchOccurred = false
     private lateinit var mapErrorView: TextView
     private lateinit var mapStatusView: TextView
+    private lateinit var mapDiagnosticsView: TextView
 
     private companion object {
         const val MAX_CAMERA_ZOOM = 32.0F
@@ -74,6 +76,11 @@ class MainActivity : Activity() {
                     cameraZoom = zoom
                     cameraPanX = panX
                     cameraPanY = panY
+                }
+            },
+            { diagnostics ->
+                runOnUiThread {
+                    if (::mapDiagnosticsView.isInitialized) mapDiagnosticsView.text = diagnostics
                 }
             }
         ) { message ->
@@ -213,6 +220,18 @@ class MainActivity : Activity() {
             ViewGroup.LayoutParams.WRAP_CONTENT,
             Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
         ).apply { bottomMargin = 20 })
+        mapDiagnosticsView = TextView(this).apply {
+            text = "CPU cache: waiting for renderer"
+            setTextColor(Color.WHITE)
+            textSize = 11.0F
+            setBackgroundColor(Color.argb(205, 12, 20, 28))
+            setPadding(12, 8, 12, 8)
+        }
+        root.addView(mapDiagnosticsView, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+            Gravity.TOP or Gravity.START
+        ).apply { topMargin = 12; leftMargin = 12 })
         setContentView(root)
     }
 
@@ -273,12 +292,14 @@ private class NativeMapSurfaceRenderer(
     initialSelectedProvince: Int,
     private val requestFrame: () -> Unit,
     private val onCameraChanged: (Float, Float, Float) -> Unit,
+    private val onDiagnosticsChanged: (String) -> Unit,
     private val onMapError: (String) -> Unit
 ) : GLSurfaceView.Renderer {
     private var nativeHandle = 0L
     private var stgMap02IndexHandle = 0L
     private val stgMap02Lock = Any()
     private val pendingChunkLoads = ConcurrentHashMap.newKeySet<Int>()
+    private val totalChunkLoads = AtomicLong(0L)
     private val chunkLoader = ThreadPoolExecutor(
         1, 1, 0L, TimeUnit.MILLISECONDS, ArrayBlockingQueue(64)
     )
@@ -398,35 +419,44 @@ private class NativeMapSurfaceRenderer(
         }
         scheduleVisibleChunkLoads(visibleChunkIndices)
     }
+    private fun isChunkCached(chunkIndex: Int): Boolean = synchronized(stgMap02Lock) {
+        val handle = stgMap02IndexHandle
+        handle != 0L && NativeBridge.nativeIsStgMap02ChunkCached(handle, chunkIndex)
+    }
+
     private fun scheduleVisibleChunkLoads(indices: IntArray) {
-        for (chunkIndex in indices) {
-            if (!pendingChunkLoads.add(chunkIndex)) continue
+        val candidates = ChunkLoadPlanner.scheduleCandidates(
+            indices, ::isChunkCached, pendingChunkLoads
+        )
+        for (chunkIndex in candidates) {
             try {
                 chunkLoader.execute {
                     try {
-                        val relativePath = synchronized(stgMap02Lock) {
-                            val handle = stgMap02IndexHandle
-                            if (handle == 0L) null
-                            else NativeBridge.nativeGetStgMap02ChunkPath(handle, chunkIndex)
-                        }
-                        if (!relativePath.isNullOrBlank()) {
-                            // Do file I/O without holding the native-handle lock, so
-                            // camera updates and rendering are not blocked by asset reads.
-                            val bytes = assets.open(
-                                "maps/organic_200_stgmap02/" + relativePath
-                            ).use { readBounded(it, 8 * 1024 * 1024) }
-                            if (bytes != null) {
-                                synchronized(stgMap02Lock) {
-                                    val handle = stgMap02IndexHandle
-                                    if (handle != 0L &&
-                                        NativeBridge.nativeCacheStgMap02Chunk(
-                                            handle, chunkIndex, bytes
-                                        )) {
-                                        requestFrame()
+                        // Recheck because a queued request may have populated the cache.
+                        if (!isChunkCached(chunkIndex)) {
+                            val relativePath = synchronized(stgMap02Lock) {
+                                val handle = stgMap02IndexHandle
+                                if (handle == 0L) null
+                                else NativeBridge.nativeGetStgMap02ChunkPath(handle, chunkIndex)
+                            }
+                            if (!relativePath.isNullOrBlank()) {
+                                val bytes = assets.open(
+                                    "maps/organic_200_stgmap02/" + relativePath
+                                ).use { readBounded(it, 8 * 1024 * 1024) }
+                                if (bytes != null) {
+                                    synchronized(stgMap02Lock) {
+                                        val handle = stgMap02IndexHandle
+                                        if (handle != 0L &&
+                                            NativeBridge.nativeCacheStgMap02Chunk(
+                                                handle, chunkIndex, bytes
+                                            )) {
+                                            totalChunkLoads.incrementAndGet()
+                                            requestFrame()
+                                        }
                                     }
+                                } else {
+                                    onMapError("STGMAP02 chunk $chunkIndex exceeds the 8 MiB read limit.")
                                 }
-                            } else {
-                                onMapError("STGMAP02 chunk $chunkIndex exceeds the 8 MiB read limit.")
                             }
                         }
                     } catch (error: Exception) {
@@ -434,12 +464,36 @@ private class NativeMapSurfaceRenderer(
                             (error.message ?: "unknown error"))
                     } finally {
                         pendingChunkLoads.remove(chunkIndex)
+                        refreshDiagnostics()
                         completePendingTapIfReady()
                     }
                 }
             } catch (_: RejectedExecutionException) {
                 pendingChunkLoads.remove(chunkIndex)
             }
+        }
+        refreshDiagnostics()
+    }
+
+    private fun refreshDiagnostics() {
+        val snapshot = synchronized(stgMap02Lock) {
+            val handle = stgMap02IndexHandle
+            if (handle == 0L) null else {
+                val stats = NativeBridge.nativeGetStgMap02CacheStats(handle)
+                val total = NativeBridge.nativeGetStgMap02ChunkTotalCount(handle)
+                if (stats.size >= 7) Pair(stats, total) else null
+            }
+        }
+        if (snapshot != null) {
+            val stats = snapshot.first
+            val residentMiB = stats[1].toDouble() / (1024.0 * 1024.0)
+            val budgetMiB = stats[2].toDouble() / (1024.0 * 1024.0)
+            onDiagnosticsChanged(
+                "CPU cache: %.1f / %.1f MiB\nChunks: %d / %d  •  Total loads: %d".format(
+                    java.util.Locale.US, residentMiB, budgetMiB, stats[0], snapshot.second,
+                    totalChunkLoads.get()
+                )
+            )
         }
     }
     private fun readBounded(input: InputStream, maxBytes: Int): ByteArray? {

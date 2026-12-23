@@ -1,11 +1,12 @@
 # Strategos Maximum — New Chat Handoff
 
-**Read this file before changing code.** Current baseline is `main`; PR #25 has been merged. Inspect the latest main HEAD and CI before editing.
+**Read this file before changing code.** Current baseline is PR #26 merge `7201b160f4ea3ee980627849ae22e5eef4eba3f0`; current implementation branch is `fix/a0-cache-residency-diagnostics`. Inspect CI before merging.
 
 ## Project identity and constraints
 
 - Repository: https://github.com/SAURON34-h/Kings-and-generals
-- Active branch: `main`. PR #25 merged as `fdab40f0d320efc1a272ab8151c38332ceafd34d`.
+- Main baseline: PR #26 merged as `7201b160f4ea3ee980627849ae22e5eef4eba3f0`.
+- Current branch: `fix/a0-cache-residency-diagnostics`.
 - Engine: **Strategos Maximum**
 - Native Android: Kotlin shell, C++20 core, JNI, OpenGL ES 3.0.
 - Design target: deep, modular grand strategy; 2 GB RAM is the minimum design target, not yet a verified performance claim.
@@ -520,3 +521,15 @@ Branch: `feature/android-stgmap02-runtime-foundation`.
 - Keep the old compiler/reader and old-format tests only as a deliberate host-side compatibility path. Do not reintroduce STGMAP01 into Android runtime loading.
 - README and current STGMAP02 pipeline docs were corrected. The older STGMAP01 pipeline and low-memory docs are marked as legacy references.
 - Cleanup branch: `chore/stgmap01-runtime-cleanup`; run native and Android CI before merging.
+
+
+## CPU cache scheduling and on-screen diagnostics — 23 December 2026
+
+- Verified the reported issue in `scheduleVisibleChunkLoads`: it previously checked only the pending set, not native CPU-cache residency.
+- Added a thread-safe native `Contains` query and JNI bridge. It does not acquire a chunk lease or distort cache hit/miss counters.
+- Kotlin planner filters cached and pending chunks; the worker performs a second residency check before asset reads.
+- Added Kotlin unit tests for overlapping/repeated pans, evicted-chunk reload and duplicate pending requests.
+- Added an on-map overlay for decoded CPU cache payload MiB / budget, cached chunk count / total chunk count and cumulative successful loads.
+- Resident-byte metrics are payload capacity estimates, not process RSS or total app memory.
+- LOD remains incomplete: all zoom levels request LOD0. Fit-to-world may select all LOD0 chunks; LOD1 is spatial grouping only, not simplified geometry. Do not claim otherwise.
+- Android CI now runs Kotlin unit tests before building the debug APK.

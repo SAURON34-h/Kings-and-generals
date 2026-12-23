@@ -1,9 +1,9 @@
 # Strategos Maximum — Development Roadmap
 
-**Status date:** 22 December 2026  
+**Status date:** 23 December 2026  
 **Repository:** [SAURON34-h/Kings-and-generals](https://github.com/SAURON34-h/Kings-and-generals)  
-**Current branch:** `main` (PR #25 merged).
-**Current checkpoint:** PR #25 was merged to `main` as `fdab40f0d320efc1a272ab8151c38332ceafd34d`. Android uses STGMAP02 as the sole runtime map source for rendering, picking and selection, with a 200-province organic two-landmass synthetic fixture. The user confirmed the visible black province-border artifacts and pinch-zoom focus bug are fixed. The three independently stored map layers remain Province first, Geography second, Political third. Real-world geography is deferred; physical 2 GB handset profiling and broader geometry validation remain open.
+**Current branch:** `fix/a0-cache-residency-diagnostics` (CI pending).
+**Current checkpoint:** PR #26 cleanup is merged to `main` as `7201b160f4ea3ee980627849ae22e5eef4eba3f0`. STGMAP02 is the sole Android runtime map source. Current work filters already-cached chunks before scheduling, displays CPU cache payload residency, loaded/total chunk counts and cumulative successful loads. Fit-to-world still uses LOD0; genuine geometric LOD is not implemented. Physical 2 GB handset profiling and broader geometry validation remain open.
 
 This roadmap describes the intended path from the current foundation to a polished, release-ready Android grand-strategy game engine and a playable game built on it. It is a dependency-aware plan, not a promise of dates. A phase is not complete just because code exists: its acceptance criteria and tests must pass.
 
@@ -97,7 +97,8 @@ All three layers are rendered together at runtime, but their source data, compil
 - [x] Emit a manifest index and independent chunk files with CRC-32 checksums, lengths and bounds.
 - [x] Implement strict native manifest, topology and chunk readers with bounded input validation.
 - [x] Implement asynchronous chunk loading, bounded CPU/GPU caches and GL-thread uploads.
-- [~] Expose CPU cache entry, resident/budget/peak-byte, hit, miss and eviction statistics. Full queue, load, mesh, upload and GPU telemetry remains open.
+- [x] Skip visible chunks already resident in the CPU cache before scheduling asset reads, with a worker-side recheck. Kotlin regression tests cover repeated overlapping pans and cache eviction.
+- [~] Expose CPU cache entry, resident/budget/peak-byte, hit, miss and eviction statistics on screen, including loaded/total chunks and cumulative successful loads. Full queue, load, mesh, upload and GPU telemetry remains open. Displayed bytes are decoded CPU payload capacity, not process RSS.
 - [~] Add deterministic mutation/truncation tests; continuous property-based/libFuzzer coverage remains open.
 - [x] Keep STGMAP01 reader/compiler compatibility for host-side legacy fixtures only; the reader and legacy mesh builder are excluded from Android builds, and no STGMAP01 JNI loading path remains.
 - [x] Establish a 200-province organic synthetic fixture across two landmasses for current visual and integration testing.
@@ -122,6 +123,8 @@ All three layers are rendered together at runtime, but their source data, compil
 - [ ] Simplify coarse LOD geometry while protecting narrow provinces, islands and important borders.
 - [ ] Add zoom-based LOD selection with hysteresis.
 - [ ] Keep lower-detail province geometry visible while higher-detail chunks load.
+
+**Current limitation:** Android requests LOD0 at every zoom. Fit-to-world can therefore select every LOD0 chunk. LOD1 currently changes spatial chunk grouping only; it is not simplified geometry and cannot yet serve as a genuine overview LOD.
 - [ ] Complete arbitrary concave and disconnected multipolygon clipping.
 - [ ] Add continuous fuzz/property tests for province geometry and binary inputs.
 - [ ] Add robust recovery and diagnostics for missing/corrupt province chunks without blanking unrelated regions.
@@ -822,3 +825,13 @@ A completed checkbox means the described acceptance criterion is implemented and
 - Retained the STGMAP01 reader/compiler and their host-side regression tests as an explicit compatibility path. They are not packaged or used by Android runtime code.
 - Updated the README and STGMAP02 pipeline documentation to reflect the current architecture; older STGMAP01 pipeline documents are explicitly labelled legacy.
 - This cleanup does not remove generic province data structures or shared render-mesh types used by current native code.
+
+
+## CPU cache scheduling and on-screen diagnostics — 23 December 2026
+
+- Added a thread-safe native cache-membership query that does not acquire a lease or alter LRU hit/miss counters.
+- Kotlin load planning filters resident and pending chunks; the worker checks residency again before file I/O.
+- Added repeated-overlapping-pan unit tests and a test that confirms an evicted chunk can be loaded again.
+- Added a compact overlay showing decoded CPU cache payload MiB / budget, cached chunks / total chunks and cumulative successful chunk loads.
+- The displayed resident-byte figure accounts vector capacities, not allocator overhead, GPU/driver memory or total process RSS.
+- The app still requests LOD0 at every zoom. Fit-to-world may load all LOD0 chunks until genuine simplification, zoom-based LOD selection and fallback streaming are implemented.
