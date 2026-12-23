@@ -27,7 +27,7 @@ std::string MakeGenerationId() {
 }
 
 bool SyncFile(const std::filesystem::path& path) noexcept {
-    const int fd = ::open(path.c_str(), O_RDONLY | O_CLOEXEC | O_NOFOLLOW);
+    const int fd = ::open(path.c_str(), O_WRONLY | O_CLOEXEC | O_NOFOLLOW);
     if (fd < 0) return false;
     const bool ok = ::fsync(fd) == 0;
     (void)::close(fd);
