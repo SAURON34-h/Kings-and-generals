@@ -72,7 +72,7 @@ These are design constraints, not optional future polish:
 6. [~] Implement shared bounded per-layer IO scheduling. This branch adds round-robin queues, global/per-layer pending quotas and per-request failure isolation for the Province loader. Topology/Elevation/Terrain/Political producers and GL-stage scheduling remain open.
 7. [x] Define the STGMAP02 v1 migration boundary in `docs/stgmap02-v1-layer-migration.md`. The converter, new Province/Terrain/Elevation payload formats and runtime activation remain open.
 8. [~] Audit byte-level format conformance with fixed test vectors and add continuous property-based/fuzz tests for manifests, topology, chunks and layer catalogs.
-9. [~] Add deterministic fragment-count and per-province source-to-output area-conservation checks for the organic 200-province fixture. CI will establish exact per-LOD counts before they are locked as expected values.
+9. [x] Capture the organic fixture deterministically: 467 Province fragment records at LOD0 and 325 at LOD1. The compiler test verifies every province is represented and each province's reconstructed area matches its source area in both LODs.
 10. [!] Complete physical 2 GB handset profiling and use measured results to tune budgets; CI payload accounting is not process RSS.
 
 ---
