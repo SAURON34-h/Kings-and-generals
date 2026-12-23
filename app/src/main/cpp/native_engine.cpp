@@ -222,6 +222,29 @@ Java_com_strategosmaximum_app_NativeBridge_nativeStgMap02CachedChunkCount(
     return runtime == nullptr ? 0 : static_cast<jint>(runtime->cache.size());
 }
 
+extern "C" JNIEXPORT jboolean JNICALL
+Java_com_strategosmaximum_app_NativeBridge_nativeIsStgMap02ChunkCached(
+    JNIEnv*, jobject, jlong handle, jint chunk_index) {
+    auto* runtime = reinterpret_cast<StgMap02RuntimeIndex*>(handle);
+    if (runtime == nullptr || chunk_index < 0 ||
+        static_cast<std::size_t>(chunk_index) >= runtime->manifest.chunks.size()) {
+        return JNI_FALSE;
+    }
+    return runtime->cache.Contains(static_cast<std::uint32_t>(chunk_index))
+        ? JNI_TRUE : JNI_FALSE;
+}
+
+extern "C" JNIEXPORT jint JNICALL
+Java_com_strategosmaximum_app_NativeBridge_nativeGetStgMap02ChunkTotalCount(
+    JNIEnv*, jobject, jlong handle) {
+    auto* runtime = reinterpret_cast<StgMap02RuntimeIndex*>(handle);
+    if (runtime == nullptr ||
+        runtime->manifest.chunks.size() > static_cast<std::size_t>(std::numeric_limits<jint>::max())) {
+        return 0;
+    }
+    return static_cast<jint>(runtime->manifest.chunks.size());
+}
+
 extern "C" JNIEXPORT jlongArray JNICALL
 Java_com_strategosmaximum_app_NativeBridge_nativeGetStgMap02CacheStats(
     JNIEnv* env, jobject, jlong handle) {

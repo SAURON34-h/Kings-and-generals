@@ -78,6 +78,11 @@ StgMap02ChunkCache::ChunkPtr StgMap02ChunkCache::Get(
     return found->second.chunk;
 }
 
+bool StgMap02ChunkCache::Contains(const std::uint32_t chunk_index) const noexcept {
+    std::lock_guard lock(mutex_);
+    return entries_.find(chunk_index) != entries_.end();
+}
+
 bool StgMap02ChunkCache::Erase(const std::uint32_t chunk_index) {
     std::lock_guard lock(mutex_);
     const auto found = entries_.find(chunk_index);

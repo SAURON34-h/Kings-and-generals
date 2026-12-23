@@ -12,6 +12,8 @@ internal object NativeBridge {
     external fun nativeGetStgMap02ChunkPath(handle: Long, chunkIndex: Int): String?
     external fun nativeCacheStgMap02Chunk(handle: Long, chunkIndex: Int, bytes: ByteArray): Boolean
     external fun nativeStgMap02CachedChunkCount(handle: Long): Int
+    external fun nativeIsStgMap02ChunkCached(handle: Long, chunkIndex: Int): Boolean
+    external fun nativeGetStgMap02ChunkTotalCount(handle: Long): Int
     // [entries, residentBytes, budgetBytes, hits, misses, evictions, peakResidentBytes]
     external fun nativeGetStgMap02CacheStats(handle: Long): LongArray
     external fun nativeDestroyStgMap02Index(handle: Long)

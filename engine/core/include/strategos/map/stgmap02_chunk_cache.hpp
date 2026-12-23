@@ -36,6 +36,7 @@ public:
     [[nodiscard]] Stats GetStats() const noexcept;
     [[nodiscard]] bool Insert(std::uint32_t chunk_index, StgMap02ChunkData chunk);
     [[nodiscard]] ChunkPtr Get(std::uint32_t chunk_index);
+    [[nodiscard]] bool Contains(std::uint32_t chunk_index) const noexcept;
     [[nodiscard]] bool Erase(std::uint32_t chunk_index);
     void ClearUnleased() noexcept;
 

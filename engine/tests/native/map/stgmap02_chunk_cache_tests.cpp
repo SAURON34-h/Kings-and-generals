@@ -28,6 +28,8 @@ bool BoundedLruEviction() {
     StgMap02ChunkCache cache(bytes * 2U);
     if (!Check(cache.Insert(1, Chunk(4)), "first chunk inserted") ||
         !Check(cache.Insert(2, Chunk(4)), "second chunk inserted")) return false;
+    if (!Check(cache.Contains(1), "resident entry detected") ||
+        !Check(!cache.Contains(99), "missing entry not reported cached")) return false;
     auto first = cache.Get(1);
     first.reset();
     if (!Check(cache.Insert(3, Chunk(4)), "third chunk inserted after LRU eviction") ||
@@ -36,7 +38,9 @@ bool BoundedLruEviction() {
         !Check(cache.resident_bytes() <= cache.budget_bytes(), "resident payload stays within budget"))
         return false;
     const auto stats = cache.GetStats();
-    return Check(stats.hits == 2, "cache hit counter") &&
+    return Check(!cache.Contains(2) && cache.Contains(1) && cache.Contains(3),
+                 "membership follows eviction") &&
+           Check(stats.hits == 2, "cache hit counter") &&
            Check(stats.misses == 1, "cache miss counter") &&
            Check(stats.evictions == 1, "cache eviction counter") &&
            Check(stats.entries == 2, "cache entry count") &&
