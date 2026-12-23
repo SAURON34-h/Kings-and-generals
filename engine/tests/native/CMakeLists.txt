@@ -88,7 +88,7 @@ set_tests_properties(strategos_organic_200_stgmap01_integration PROPERTIES FIXTU
 set(STRATEGOS_ORGANIC_400_WORK "${CMAKE_CURRENT_BINARY_DIR}/fixtures/organic_400")
 set(STRATEGOS_ORGANIC_400_STGMAP02 "${STRATEGOS_ORGANIC_400_WORK}/organic_400_stgmap02")
 add_test(NAME strategos_generate_organic_400_map
- COMMAND "${Python3_EXECUTABLE}" "${STRATEGOS_REPOSITORY_ROOT}/tools/generate_organic_200_map.py"
+ COMMAND "${Python3_EXECUTABLE}" "${STRATEGOS_REPOSITORY_ROOT}/tools/generate_organic_400_map.py"
  --output-dir "${STRATEGOS_ORGANIC_400_WORK}")
 set_tests_properties(strategos_generate_organic_400_map PROPERTIES FIXTURES_SETUP strategos_organic_400_map)
 add_test(NAME strategos_organic_400_stgmap02_integration
