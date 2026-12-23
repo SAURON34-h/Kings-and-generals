@@ -59,7 +59,8 @@ GitHub Actions runs the native core test suite on foundation, map and renderer b
 - The active development fixture is a deterministic 200-province organic map across two landmasses. It is synthetic test geography, not a production world map.
 - Province picking, selection outlines, asynchronous chunk reads and pinch-zoom focus anchoring use the STGMAP02 runtime.
 - LOD0 and LOD1 currently represent different spatial chunk sizes, not genuine geometric simplification.
-- The three-layer architecture is planned as independently stored Province, Topology/Geography and Political layers. Province must pass its exit gate before Geography begins.
+- The five-layer architecture is planned as independently stored Province, Elevation, Terrain, Hydrography and Political layers. The implementation order is strict: Province, then Elevation, Terrain, Hydrography and Political, with an exit gate between each.
+- STGMAP02 v1 still contains legacy per-province terrain IDs and a bundled terrain table. These are compatibility fields, not the final Terrain/Elevation architecture; the new versioned layer catalog will externalize them.
 - **STGMAP01 compatibility:** its reader, compiler and regression fixtures remain available to host-side native builds only. The STGMAP01 reader and legacy mesh builder are excluded from Android builds; there is no STGMAP01 JNI loading path.
 
 Native CI and Android debug CI verify builds and automated tests. They do not replace profiling on the target Android 9 / 2 GB handset. No measured device memory or frame-time guarantee is claimed.

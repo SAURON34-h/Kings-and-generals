@@ -1,55 +1,49 @@
-# Independent map-layer descriptor contract
+# Independent map-layer descriptor and runtime contract
 
-**Status:** In-memory descriptor and validation contract. Serialized catalog parsing and runtime integration are not implemented yet.
+**Status:** In-memory descriptor, memory-budget, visibility, render-order and lifecycle contracts. Serialized catalog parsing and renderer integration remain future work.
 
-## Purpose
+## Five independent layers
 
-Province geometry, physical geography and political state are independently stored and versioned, but must refer to the same immutable era-map identity and coordinate space. This descriptor is a small catalog-level envelope; it does not modify the fixed STGMAP02 manifest header or consume its reserved bytes.
+1. **Province:** polygon geometry, map-local province IDs, borders and adjacency.
+2. **Elevation:** continuous height samples/surfaces, vertical datum, relief and elevation-derived landforms.
+3. **Terrain:** categorical surface classes/materials such as plains, forest, desert, tundra and wetlands. Terrain classification is not elevation.
+4. **Hydrography:** connected river networks, tributaries, river mouths, lakes and other water features.
+5. **Political:** mutable ownership and political styling/borders.
 
-## Descriptor fields
+Mountain ranges are primarily represented by elevation shape plus terrain classification. Named range metadata may be attached as explicit geographic features, but must not duplicate or overwrite elevation/terrain source data. Province boundaries must not split river networks or other continuous physical features.
 
-Each layer descriptor carries:
+## Descriptor identity
 
-- Layer kind: Province, Geography or Political.
-- Descriptor schema major/minor.
-- Map-set ID.
-- Era-map ID and immutable revision.
-- Coordinate-reference ID.
-- The layer's own data-format major/minor.
-- Province count for the referenced era map.
+Each descriptor carries its layer kind, descriptor schema major/minor, map-set ID, immutable era-map ID/revision, coordinate-reference ID, that layer's own data-format major/minor, and province count for map-local reference validation.
 
-Each layer keeps its own data-format version. A Geography format revision must not force a Province or Political format revision.
+All descriptors in one map set agree on map-set ID, era-map ID/revision, coordinate reference and province count. Each layer can evolve its own data format independently. Descriptor schema major 1 is supported; minor evolution may add optional fields only. Unknown major versions are rejected.
 
-## Compatibility rules
-
-- Descriptor schema major 1 is supported. An unknown major is rejected.
-- Minor revisions are backward-compatible only when new fields are optional and can be ignored by older readers.
-- Required-field changes, changed field meaning or incompatible identity semantics require a new major.
-- A layer's data-format major is validated by that layer's own reader. The shared descriptor validator does not pretend to know the supported versions of future Geography or Political readers.
-- STGMAP02's current fixed manifest remains unchanged. A serialized catalog must be versioned separately.
-
-## Layer-set validation
-
-A coherent layer set:
-- contains exactly one Province descriptor;
-- contains no more than one descriptor of each layer kind;
-- has non-empty map-set, era-map and coordinate-reference identifiers;
-- uses one matching era-map ID/revision, map-set ID, coordinate reference and province count across all descriptors;
-- uses non-zero descriptor/data-format versions and a non-zero province count.
-
-Geography and Political descriptors may be absent while those layers are not implemented. A Province descriptor is mandatory.
+The descriptor is separate from the fixed STGMAP02 manifest header. The current implementation does not consume reserved STGMAP02 bytes.
 
 ## Cross-layer references
 
-Any province reference from Geography or Political data is map-local and must be interpreted as the pair (era_map_id, province_id). Validation rejects:
-- a reference whose era-map ID differs from the Province descriptor;
-- a province ID greater than or equal to the Province descriptor's province count.
+References use the pair (era_map_id, province_id). A non-province layer reference is rejected if its era-map ID differs from the active Province descriptor or its province ID is outside the map-local province count. Numeric IDs are not globally unique across eras.
 
-Numeric province IDs must never be treated as globally unique across eras.
+## Memory budgets
+
+Each layer owns its own CPU cache, GPU cache and staging budget. A shared budget plan validates that the sum of layer allocations does not exceed aggregate CPU, GPU and staging caps. It does not merge caches or imply that the current Province runtime already uses future allocations for other layers.
+
+Budgets are explicit byte counts. Zero allocations are valid for layers not yet implemented. No defaults are declared optimal; actual values must be tuned from measured device use.
+
+## Rendering and visibility contract
+
+Back-to-front order: Elevation relief, Terrain surface classification, Hydrography, Province boundaries/interaction geometry, Political ownership/borders, then interaction highlights and UI markers.
+
+The in-memory render schedule omits hidden layers while preserving this order. Android currently renders only the Province layer; this contract does not claim that other renderers exist.
+
+## Independent lifecycle
+
+Each layer has its own lifecycle: Unloaded → Loading → Ready, with failure/retry and eviction transitions. A layer failure must not force unrelated layers to fail. Contract tests validate legal transitions and independent visibility/scheduling, not actual asynchronous loading of future layers.
 
 ## Not yet implemented
 
-- Serialized catalog schema, reader, checksum/content-hash validation and atomic package publication.
-- Per-layer data-format compatibility tables in the corresponding readers.
-- Layer-specific CPU/GPU/staging memory budgets and shared renderer scheduling.
-- Runtime Geography and Political layers, render-order integration, visibility controls and lifecycle tests.
+- Serialized catalog schema, parser/writer, checksums/content hashes and atomic package publication.
+- Format-specific readers and compatibility matrices for Elevation, Terrain, Hydrography and Political.
+- Real shared asynchronous IO scheduler and GL renderer integration.
+- Actual per-layer caches and Android visibility controls.
+- Elevation, Terrain, Hydrography and Political runtime data/renderers.

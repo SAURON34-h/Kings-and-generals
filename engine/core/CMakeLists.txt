@@ -9,6 +9,7 @@ add_library(strategos_core STATIC
     src/map/province_hit_tester.cpp
     src/map/stgmap02_chunk_selector.cpp
     src/map/map_layer_descriptor.cpp
+    src/map/map_layer_runtime_contract.cpp
 )
 
 # STGMAP01 is retained only for host-side legacy fixture compatibility and tests.

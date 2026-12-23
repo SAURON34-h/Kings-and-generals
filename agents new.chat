@@ -1,17 +1,17 @@
 # Strategos Maximum — New Chat Handoff
 
-**Read this file before changing code.** Current baseline is PR #27 merge `e07645067772e2f5f6403133b042e1b205dff474`. Inspect latest main HEAD and CI before editing.
+**Read this file before changing code.** PR #27 cache diagnostics are merged to main as `e07645067772e2f5f6403133b042e1b205dff474`. Current implementation branch: `foundation/map-layer-descriptor-contract`; check PR #28 CI before merging.
 
 ## Project identity and constraints
 
 - Repository: https://github.com/SAURON34-h/Kings-and-generals
 - Main baseline: PR #27 merged as `e07645067772e2f5f6403133b042e1b205dff474`.
-- Current branch: `foundation/map-layer-descriptor-contract`.
+- Current branch: `foundation/map-layer-descriptor-contract` (five-layer contract work).
 - Engine: **Strategos Maximum**
 - Native Android: Kotlin shell, C++20 core, JNI, OpenGL ES 3.0.
 - Design target: deep, modular grand strategy; 2 GB RAM is the minimum design target, not yet a verified performance claim.
 - User's intended full-world scale: approximately **7,000 provinces per era map**. Province count, borders, and partitions can vary by era.
-- Map architecture has three separately stored layers composed at runtime: Province, Topology/Geography and Political. Finish Province before starting Geography, and Geography before Political.
+- Map architecture has five separately stored layers composed at runtime: Province, Elevation, Terrain, Hydrography and Political. Finish each layer's exit gate before starting the next. STGMAP02 v1 still has legacy embedded terrain IDs/table data; do not extend it or mistake it for the final independent Terrain/Elevation layers.
 - Keep engine systems data-driven and interconnected where appropriate. Do not replace native architecture with WebView.
 - Every substantive implementation commit must update this handoff and ROADMAP.md in the same commit.
 
@@ -40,6 +40,8 @@ Read `docs/era-map-identity.md`.
 - The pinch-zoom focus bug was fixed in commit `ad5161912f2239c293db306328f88abeb953d847`; the user confirmed it is gone. No measured 2 GB handset memory/frame-time result exists. CI is not a substitute for device profiling.
 
 ### STGMAP02 compiler and geometry
+
+- **Migration caveat:** STGMAP02 v1 currently serializes `terrain_id` on province fragments and a terrain table containing preset elevation and movement-cost fields. These are legacy prototype couplings. Preserve v1 reader compatibility, but do not add more elevation/terrain semantics to the Province package; the versioned layer catalog must point to independent Terrain, Elevation and scenario-rule data.
 - tools/generate_organic_200_map.py produces the active 200-province two-landmass fixture. Shared borders are curved deterministically and oppositely oriented between neighbours.
 - STGMAP02 manifest, topology, per-chunk CRC, strict C++ readers, async Android chunk loading, CPU/GPU caches, visible chunk selection, mesh rendering, hole-ring support, hit-testing and selection are implemented.
 - LOD0 and LOD1 currently use different spatial cell sizes only; they are NOT geometrically simplified or lower-detail LODs.
@@ -47,14 +49,16 @@ Read `docs/era-map-identity.md`.
 - The renderer builds each province fragment transactionally. Invalid fragments are isolated; a bad province fragment must not discard an entire chunk.
 - The canonical clipping precision and fragment triangulation fix passed native and Android CI on commit `a94505ed520bf7ed4304923b6ce3d0a58cd2008b`; handset confirmation of the tiny border slivers is still required.
 
-### Three-layer map architecture and Phase A order
+### Five-layer map architecture and Phase A order
 
-The map consists of three independently stored/versioned layers that are composited together at runtime:
-1. Province layer — province polygons, borders, stable IDs, adjacency, coastlines and province interaction.
-2. Topology and geography layer — rivers, mountain ranges, elevation/2.5D relief, terrain shading and water bodies. Geographic features can cross province boundaries and must remain continuous.
-3. Political layer — country ownership, political borders and country colours applied over the first two layers. Political changes must not rebuild static province/geography assets.
+The map consists of five independently stored/versioned layers composed at runtime:
+1. Province — polygons, stable IDs, borders and adjacency.
+2. Elevation — continuous height samples/surfaces, vertical datum, relief and elevation-derived landforms.
+3. Terrain — categorical surface classes/materials, independent from elevation and scenario-specific gameplay modifiers.
+4. Hydrography — connected rivers, tributaries, lakes and other water features that cross provinces and chunks.
+5. Political — mutable ownership, country colours and political borders.
 
-Implementation order is strict: finish and validate Province first; only then start Geography; only after Geography is validated start Political. Keep separate data formats, storage, caches and mutable-state ownership, with explicit shared coordinate/map descriptors and stable (era_map_id, province_id) references. Compose all three at runtime with deterministic draw order.
+Mountain ranges are represented primarily by elevation and terrain data; optional named feature metadata must not duplicate source surfaces. Province boundaries must not split rivers or other continuous physical features. Implementation order is strict: Province, then Elevation, Terrain, Hydrography and Political, with an exit gate between each. Keep formats, storage, caches, visibility and lifecycle independent, joined by shared map identity/coordinate metadata and explicit map-local province references. Back-to-front composition is Elevation → Terrain → Hydrography → Province boundaries/interaction → Political → interaction/UI markers.
 
 ### Phase A remaining work — categorized by layer
 
@@ -67,12 +71,11 @@ Implementation order is strict: finish and validate Province first; only then st
 - Systematic rapid-pan/zoom/lifecycle/low-memory tests and measured profiling on the 2 GB target handset.
 - Eliminate remaining small border slivers and validate islands, holes and complex boundaries.
 
-**Topology and geography layer (not started):**
-- Independent versioned geography format, projection/elevation conventions and feature IDs.
-- Continuous river networks, tributaries, river mouths and lake connections across provinces/chunks.
-- Mountain ranges/features, elevation data, 2.5D relief, terrain shading and water-body geometry.
-- Geography-specific chunking, streaming, LOD, visibility controls, topology validation and alignment tests.
-- Independent and combined memory/render profiling.
+**Elevation layer (not started):** independent heightfield/tile format, horizontal/vertical reference metadata, continuous samples, relief, hillshade, multiresolution sampling, seam validation and memory/render profiling.
+
+**Terrain layer (not started):** independent categorical surface classes/materials, stable terrain IDs, scenario-specific gameplay modifier mappings, elevation-derived slope, terrain streaming/LOD and alignment tests.
+
+**Hydrography layer (not started):** independent connected river/tributary/lake/water-body network, stable feature IDs, chunk continuity, topology validation, visibility/LOD and alignment tests.
 
 **Political layer (not started):**
 - Independent versioned ownership/state model keyed by (era_map_id, province_id).
@@ -80,7 +83,7 @@ Implementation order is strict: finish and validate Province first; only then st
 - Incremental ownership updates, disputed/occupied/unowned states, save/load and explicit era-lineage migration.
 - Political overlay caching, validation, visibility controls and combined-layer profiling.
 
-**Shared three-layer integration:**
+**Shared five-layer integration:**
 - Renderer composition, deterministic draw/blend/depth order and interaction priority.
 - Independent visibility/opacity/style controls and separate data/cache ownership.
 - Data-driven labels, markers and future simulation map modes through presentation/read-model interfaces.
@@ -497,13 +500,12 @@ Branch: `feature/android-stgmap02-runtime-foundation`.
 - Full queue/load/mesh/upload timing, GPU-cache metrics, debug display and physical handset profiling are still outstanding.
 
 
-## Three-layer roadmap restructuring — 22 December 2026
+## Five-layer architecture correction — 23 December 2026
 
-- ROADMAP.md Phase A is now organized into three independently stored map layers: Province, Topology/Geography and Political, plus shared composition and deferred real-world map work.
-- Runtime composition draws all three together, while geometry, geography features and political state retain separate schemas, storage, caches and ownership.
-- Work order is strict: complete and validate Province before Geography; complete and validate Geography before Political.
-- Rivers and mountain ranges are geographic features that can cross multiple provinces; they must not be cut at province borders. Political colours are composited over the first two layers and ownership updates must not rebuild static geometry.
-- No implementation is claimed by this roadmap restructuring alone. All newly listed tasks remain open unless individually marked complete based on existing verified implementation.
+- Supersedes the earlier three-layer plan: Elevation, Terrain and Hydrography are independent layers, not one combined Geography layer.
+- Province adjacency remains the Province graph topology; it is not physical elevation or terrain.
+- STGMAP02 v1's embedded terrain IDs/table remain legacy compatibility data pending a separately versioned catalog and layer packages.
+- The in-memory contracts are not Android renderer integration. Province remains the only active runtime layer.
 
 
 ## Pinch-zoom focal anchoring correction — 22 December 2026
@@ -554,3 +556,12 @@ Branch: `feature/android-stgmap02-runtime-foundation`.
 - Cross-layer province references must match the active era-map ID and stay within the province layer's map-local ID range.
 - Native tests cover valid independent layer versions, duplicate/missing layers, schema-major rejection, mismatched era revisions, cross-era references and out-of-range province IDs.
 - This does not yet implement a serialized layer catalog, content-hash verification, runtime Geography/Political layers, layer-specific memory budgets or renderer composition.
+
+
+## Five-layer map foundation contract update — 23 December 2026
+
+- Replaced the broad Topology/Geography layer with separate Elevation, Terrain and Hydrography layers. Province adjacency/topology remains in the Province foundation/STGTOP02 graph; it is not elevation or terrain storage.
+- Expanded MapLayerKind and descriptor validation to Province, Elevation, Terrain, Hydrography and Political.
+- Added native contracts for per-layer CPU/GPU/staging allocations under aggregate caps, deterministic render order, independent visibility and per-layer lifecycle transitions.
+- Render order contract: Elevation → Terrain → Hydrography → Province boundaries/interaction → Political. This is a contract only; Android still renders Province only.
+- Serialized catalog parsing, actual shared async scheduling, future layer runtimes and target-device profiling remain open.

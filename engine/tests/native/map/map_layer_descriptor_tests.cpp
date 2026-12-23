@@ -1,91 +1,22 @@
 #include "strategos/map/map_layer_descriptor.hpp"
-
+#include "strategos/map/map_layer_runtime_contract.hpp"
+#include <array>
 #include <cstdlib>
 #include <iostream>
+#include <limits>
 #include <string_view>
 #include <vector>
-
-namespace {
-using strategos::map::MapLayerDescriptor;
-using strategos::map::MapLayerKind;
-using strategos::map::MapLayerValidationError;
-using strategos::map::ValidateMapLayerSet;
-using strategos::map::ValidateProvinceReferences;
-
-bool Check(const bool condition, const std::string_view message) {
-    if (!condition) std::cerr << "FAILED: " << message << '\n';
-    return condition;
+namespace { using namespace strategos::map;
+bool Check(bool x,std::string_view m){if(!x)std::cerr<<"FAILED: "<<m<<'\n';return x;}
+MapLayerDescriptor D(MapLayerKind k){MapLayerDescriptor d;d.kind=k;d.map_set_id="world";d.era_map_id="medieval-1200";d.era_map_revision=3;d.coordinate_reference_id="equirectangular-v1";d.data_format_major=k==MapLayerKind::Province?2:1;d.province_count=200;return d;}
+bool Descriptors(){std::vector<MapLayerDescriptor> v{D(MapLayerKind::Province),D(MapLayerKind::Elevation),D(MapLayerKind::Terrain),D(MapLayerKind::Hydrography),D(MapLayerKind::Political)};auto x=v;x[1].data_format_major=3;x[2].data_format_minor=7;x[3].descriptor_schema_minor=2;if(!Check(ValidateMapLayerSet(v).ok(),"five independent layers accepted")||!Check(ValidateMapLayerSet(x).ok(),"format versions independent"))return false;
+ auto dup=ValidateMapLayerSet(std::vector<MapLayerDescriptor>{D(MapLayerKind::Province),D(MapLayerKind::Terrain),D(MapLayerKind::Terrain)});if(!Check(dup.error==MapLayerValidationError::DuplicateLayerKind,"duplicate layer rejected"))return false;
+ auto miss=ValidateMapLayerSet(std::vector<MapLayerDescriptor>{D(MapLayerKind::Terrain)});if(!Check(miss.error==MapLayerValidationError::MissingProvinceLayer,"province required"))return false;
+ auto e=D(MapLayerKind::Elevation);e.era_map_revision++;auto mismatch=ValidateMapLayerSet(std::vector<MapLayerDescriptor>{D(MapLayerKind::Province),e});if(!Check(mismatch.error==MapLayerValidationError::InconsistentMapIdentity,"era revision mismatch rejected"))return false;
+ e=D(MapLayerKind::Elevation);e.descriptor_schema_major=2;auto schema=ValidateMapLayerSet(std::vector<MapLayerDescriptor>{D(MapLayerKind::Province),e});return Check(schema.error==MapLayerValidationError::UnsupportedDescriptorSchema,"unknown schema rejected");}
+bool References(){auto p=D(MapLayerKind::Province);std::vector<std::uint32_t> ids{0,7,199};if(!Check(ValidateProvinceReferences(p,"medieval-1200",ids).ok(),"valid map-local refs accepted"))return false;auto cross=ValidateProvinceReferences(p,"modern-2020",ids);if(!Check(cross.error==MapLayerValidationError::CrossEraReference,"cross-era ref rejected"))return false;std::vector<std::uint32_t> bad{200};auto range=ValidateProvinceReferences(p,"medieval-1200",bad);return Check(range.error==MapLayerValidationError::ProvinceIdOutOfRange,"out-of-range ID rejected");}
+MapMemoryBudgetPlan Budget(){MapMemoryBudgetPlan p;p.total_cpu_cache_bytes=32U<<20U;p.total_gpu_cache_bytes=24U<<20U;p.total_staging_bytes=8U<<20U;p.layers={{{MapLayerKind::Province,24U<<20U,16U<<20U,4U<<20U},{MapLayerKind::Elevation,4U<<20U,4U<<20U,2U<<20U},{MapLayerKind::Terrain,2U<<20U,2U<<20U,1U<<20U},{MapLayerKind::Hydrography,1U<<20U,1U<<20U,1U<<20U},{MapLayerKind::Political,1U<<20U,1U<<20U,0}}};return p;}
+bool Budgets(){auto p=Budget();if(!Check(ValidateMapMemoryBudgetPlan(p).ok(),"per-layer budgets fit aggregate caps"))return false;p.layers[1].cpu_cache_bytes=16U<<20U;if(!Check(ValidateMapMemoryBudgetPlan(p).error==MapRuntimeContractError::LayerBudgetsExceedGlobalCap,"CPU overcommit rejected"))return false;p=Budget();p.layers[4].kind=MapLayerKind::Province;if(!Check(ValidateMapMemoryBudgetPlan(p).error==MapRuntimeContractError::DuplicateLayerBudget,"duplicate budget rejected"))return false;p=Budget();p.total_staging_bytes=0;if(!Check(ValidateMapMemoryBudgetPlan(p).error==MapRuntimeContractError::LayerBudgetsExceedGlobalCap,"staging overcommit rejected"))return false;p=Budget();p.layers[0].cpu_cache_bytes=std::numeric_limits<std::size_t>::max();p.layers[1].cpu_cache_bytes=1;return Check(ValidateMapMemoryBudgetPlan(p).error==MapRuntimeContractError::BudgetArithmeticOverflow,"budget overflow rejected");}
+bool LifecycleAndRender(){if(!Check(CanTransitionMapLayer(MapLayerRuntimeState::Unloaded,MapLayerRuntimeState::Loading),"unloaded can load"))return false;if(!Check(!CanTransitionMapLayer(MapLayerRuntimeState::Unloaded,MapLayerRuntimeState::Ready),"cannot skip loading"))return false;if(!Check(CanTransitionMapLayer(MapLayerRuntimeState::Loading,MapLayerRuntimeState::Failed),"layer can fail independently"))return false;if(!Check(CanTransitionMapLayer(MapLayerRuntimeState::Failed,MapLayerRuntimeState::Loading),"failed layer can retry"))return false;MapLayerVisibility v;if(!Check(v.SetVisible(MapLayerKind::Terrain,false),"terrain toggles independently"))return false;std::array<MapLayerKind,kMapLayerCount> out{};auto n=BuildMapLayerRenderSchedule(v,out);std::array<MapLayerKind,4> expected{MapLayerKind::Elevation,MapLayerKind::Hydrography,MapLayerKind::Province,MapLayerKind::Political};if(!Check(n==expected.size(),"hidden layer omitted"))return false;for(std::size_t i=0;i<expected.size();++i)if(!Check(out[i]==expected[i],"render order preserved"))return false;return Check(v.IsVisible(MapLayerKind::Elevation)&&v.IsVisible(MapLayerKind::Province),"other visibility unchanged");}
 }
-
-MapLayerDescriptor Descriptor(const MapLayerKind kind) {
-    MapLayerDescriptor value;
-    value.kind = kind;
-    value.map_set_id = "world";
-    value.era_map_id = "medieval-1200";
-    value.era_map_revision = 3;
-    value.coordinate_reference_id = "equirectangular-v1";
-    value.data_format_major = kind == MapLayerKind::Province ? 2 : 1;
-    value.province_count = 200;
-    return value;
-}
-
-bool ValidLayerSetAndMinorCompatibility() {
-    auto province = Descriptor(MapLayerKind::Province);
-    auto geography = Descriptor(MapLayerKind::Geography);
-    auto political = Descriptor(MapLayerKind::Political);
-    geography.descriptor_schema_minor = 4;
-    const std::vector<MapLayerDescriptor> layers{geography, political, province};
-    return Check(ValidateMapLayerSet(layers).ok(),
-                 "independent layer data versions share one era-map identity");
-}
-
-bool RejectInvalidSets() {
-    auto province = Descriptor(MapLayerKind::Province);
-    auto geography = Descriptor(MapLayerKind::Geography);
-    auto duplicate = ValidateMapLayerSet(
-        std::vector<MapLayerDescriptor>{province, province});
-    if (!Check(duplicate.error == MapLayerValidationError::DuplicateLayerKind,
-               "duplicate layer kind rejected")) return false;
-
-    auto missing = ValidateMapLayerSet(std::vector<MapLayerDescriptor>{geography});
-    if (!Check(missing.error == MapLayerValidationError::MissingProvinceLayer,
-               "layer set without province foundation rejected")) return false;
-
-    geography.era_map_revision++;
-    auto mismatch = ValidateMapLayerSet(
-        std::vector<MapLayerDescriptor>{province, geography});
-    if (!Check(mismatch.error == MapLayerValidationError::InconsistentMapIdentity,
-               "different era-map revisions rejected")) return false;
-
-    geography = Descriptor(MapLayerKind::Geography);
-    geography.descriptor_schema_major = 2;
-    auto schema = ValidateMapLayerSet(
-        std::vector<MapLayerDescriptor>{province, geography});
-    return Check(schema.error == MapLayerValidationError::UnsupportedDescriptorSchema,
-                 "unknown descriptor schema major rejected");
-}
-
-bool ValidateCrossLayerProvinceReferences() {
-    const auto province = Descriptor(MapLayerKind::Province);
-    const std::vector<std::uint32_t> valid_ids{0, 7, 199};
-    if (!Check(ValidateProvinceReferences(province, "medieval-1200", valid_ids).ok(),
-               "valid map-local province references accepted")) return false;
-
-    const auto wrong_era = ValidateProvinceReferences(province, "modern-2020", valid_ids);
-    if (!Check(wrong_era.error == MapLayerValidationError::CrossEraReference,
-               "cross-era province reference rejected")) return false;
-
-    const std::vector<std::uint32_t> invalid_ids{200};
-    const auto out_of_range =
-        ValidateProvinceReferences(province, "medieval-1200", invalid_ids);
-    return Check(out_of_range.error == MapLayerValidationError::ProvinceIdOutOfRange,
-                 "province ID outside active map rejected");
-}
-}  // namespace
-
-int main() {
-    if (!ValidLayerSetAndMinorCompatibility() || !RejectInvalidSets() ||
-        !ValidateCrossLayerProvinceReferences()) return EXIT_FAILURE;
-    std::cout << "Map layer descriptor contract tests passed.\n";
-    return EXIT_SUCCESS;
-}
+int main(){if(!Descriptors()||!References()||!Budgets()||!LifecycleAndRender())return EXIT_FAILURE;std::cout<<"Five-layer map foundation contract tests passed.\n";return EXIT_SUCCESS;}
