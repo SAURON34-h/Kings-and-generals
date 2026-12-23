@@ -152,20 +152,20 @@ Province adjacency and movement-edge topology in STGTOP02 remain part of the Pro
 
 ### A2. Topology layer — SECOND
 
-**Scope:** Continuous rivers, lakes and other water features that cross province and chunk boundaries.
+**Scope:** Connected physical-feature networks that cross province and chunk boundaries. Topology stores connectivity and feature identity, not elevation samples or terrain classes.
 
-- [ ] Define an independently versioned topology format and feature catalog.
-- [ ] Represent rivers as connected directed networks with stable node/edge IDs, tributaries, confluences, flow direction and river mouths.
-- [ ] Represent lakes and inland water bodies as polygon features with explicit connectivity to river networks.
-- [ ] Define ocean/coastline and water-boundary representation without duplicating province polygon ownership.
-- [ ] Preserve feature continuity across chunks; do not split semantic identity at chunk boundaries.
-- [ ] Add zoom-aware river width, simplification and detail selection.
-- [ ] Add topology-specific streaming, visibility, LOD and bounded caches.
-- [ ] Validate dangling river ends, invalid junctions, impossible flow links, duplicate segments and water-body overlaps.
-- [ ] Add alignment tests against Province and Elevation while preserving independent geometry.
-- [ ] Profile Topology independently and combined with earlier layers.
+- [ ] Define an independently versioned topology format and feature catalog with stable feature, node and edge IDs.
+- [ ] Represent rivers as connected directed networks with tributaries, junctions/confluences, flow direction and river mouths.
+- [ ] Represent lakes and inland water bodies with explicit connection points to river networks.
+- [ ] Represent connected mountain-range features and named geographic network metadata without duplicating Elevation or Terrain source data.
+- [ ] Define typed physical edges and junction semantics; keep province movement adjacency and special movement rules in the Province graph.
+- [ ] Preserve feature continuity across provinces and chunks; semantic identity must not be split at chunk boundaries.
+- [ ] Add zoom-aware simplification, visibility, streaming, LOD and bounded caches.
+- [ ] Validate dangling network ends, invalid junctions, impossible flow links, duplicate segments and disconnected fragments.
+- [ ] Add alignment tests against Province, Elevation and Terrain while preserving independent storage.
+- [ ] Profile Topology independently and combined with Province.
 
-**Topology exit gate:** River networks and water bodies remain connected and continuous across provinces/chunks/LODs; their data remains independent; combined memory and rendering are measured.
+**Topology exit gate:** Physical networks and connected geographic features remain continuous across provinces/chunks/LODs; connectivity remains independent from height and surface classification; combined memory and rendering are measured.
 
 ### A3. Elevation layer — THIRD
 

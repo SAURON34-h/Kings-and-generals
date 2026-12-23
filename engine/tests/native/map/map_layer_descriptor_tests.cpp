@@ -14,8 +14,8 @@ bool Descriptors(){
  std::array<MapLayerDataFormatSupport,kMapLayerCount> supported{{{MapLayerKind::Province,2,0},{MapLayerKind::Topology,1,0},{MapLayerKind::Elevation,1,0},{MapLayerKind::Terrain,1,0},{MapLayerKind::Political,1,0}}};
  if(!Check(ValidateMapLayerSet(v,supported).ok(),"supported layer formats accepted"))return false;
  auto bad_major=v;bad_major[1].data_format_major=2;
- if(!Check(ValidateMapLayerSet(bad_major,supported).error==MapLayerValidationError::UnsupportedDataFormatVersion,"unsupported Elevation major rejected"))return false;
- auto bad_minor=v;bad_minor[2].data_format_minor=1;
+ if(!Check(ValidateMapLayerSet(bad_major,supported).error==MapLayerValidationError::UnsupportedDataFormatVersion,"unsupported Topology major rejected"))return false;
+ auto bad_minor=v;bad_minor[3].data_format_minor=1;
  if(!Check(ValidateMapLayerSet(bad_minor,supported).error==MapLayerValidationError::UnsupportedDataFormatVersion,"unsupported Terrain minor rejected"))return false;
  auto independent=v;auto independent_support=supported;
  for(std::size_t i=0;i<independent.size();++i){independent[i].data_format_major=static_cast<std::uint16_t>(i+2U);independent_support[i].major=static_cast<std::uint16_t>(i+2U);}
