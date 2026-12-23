@@ -61,13 +61,18 @@ class MainActivity : Activity() {
             cameraPanX = 0.0F
             cameraPanY = 0.0F
         }
-        val stgMap02Manifest = try {
-            assets.open("maps/organic_200_stgmap02/map.stgmap2").use { it.readBytes() }
-        } catch (error: Exception) {
-            showFatalMapError("STGMAP02 manifest could not be read: " +
-                (error.message ?: "unknown error"))
-            return
-        }
+        setContentView(TextView(this).apply {
+            text = "Verifying map package…"
+            textSize = 16.0F
+            gravity = Gravity.CENTER
+            setTextColor(Color.WHITE)
+            setBackgroundColor(Color.rgb(22, 30, 40))
+            setPadding(24, 24, 24, 24)
+        })
+        startLayerPackageInitialization()
+    }
+
+    private fun initializeMap(stgMap02Manifest: ByteArray) {
         mapRenderer = NativeMapSurfaceRenderer(
             assets, stgMap02Manifest, cameraZoom, cameraPanX, cameraPanY,
             selectedProvinceId, { mapSurface.requestRender() },
@@ -209,7 +214,7 @@ class MainActivity : Activity() {
         }
         root.addView(mapErrorView, FrameLayout.LayoutParams(-1, -1))
         mapStatusView = TextView(this).apply {
-            text = "Tap a province to select it"
+            text = "STGLYR01 Province payload verified · tap a province"
             setTextColor(Color.WHITE)
             textSize = 14.0F
             setBackgroundColor(Color.argb(190, 12, 20, 28))
@@ -233,7 +238,6 @@ class MainActivity : Activity() {
             Gravity.TOP or Gravity.START
         ).apply { topMargin = 12; leftMargin = 12 })
         setContentView(root)
-        startLayerCatalogPreflight()
     }
 
     private fun readBoundedAsset(path: String, maximumBytes: Int): ByteArray? {
@@ -253,7 +257,7 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun startLayerCatalogPreflight() {
+    private fun startLayerPackageInitialization() {
         Thread({
             try {
                 val catalog = readBoundedAsset(
@@ -262,26 +266,31 @@ class MainActivity : Activity() {
                 val result = NativeBridge.nativePreflightStgLayerPackage(
                     assets, catalog, "maps/organic_200_stgmap02"
                 )
-                val provinceVerified = result.size >= 9 && result[4] == 1 && result[5] == 1
+                val provinceVerified = result.size >= 9 && result[4] == 1 &&
+                    result[5] == 1 && result[6] == 0
                 val ready = result.size >= 9 && result[0] == 0 && result[1] == 0 &&
                     result[2] == 1 && provinceVerified
+                if (!ready) {
+                    throw IllegalStateException(
+                        "STGLYR01 rejected Province payload (catalog=${result.getOrNull(0)}, " +
+                            "preflight=${result.getOrNull(1)})."
+                    )
+                }
+                val manifest = readBoundedAsset(
+                    "maps/organic_200_stgmap02/map.stgmap2", 8 * 1024 * 1024
+                ) ?: throw IllegalStateException("STGMAP02 manifest exceeds 8 MiB")
                 runOnUiThread {
-                    if (ready) {
-                        mapStatusView.text = "STGLYR01 Province payload verified · tap a province"
-                    } else {
-                        showMapError(
-                            "STGLYR01 preflight rejected the packaged Province layer " +
-                                "(catalog=${result.getOrNull(0)}, preflight=${result.getOrNull(1)})."
-                        )
-                    }
+                    if (!isFinishing && !isDestroyed) initializeMap(manifest)
                 }
             } catch (error: Exception) {
                 runOnUiThread {
-                    showMapError("STGLYR01 asset preflight failed: " +
-                        (error.message ?: "unknown error"))
+                    if (!isFinishing && !isDestroyed) {
+                        showFatalMapError("Map package verification failed: " +
+                            (error.message ?: "unknown error"))
+                    }
                 }
             }
-        }, "stglayer-preflight").apply { isDaemon = true }.start()
+        }, "stglayer-package-init").apply { isDaemon = true }.start()
     }
 
     private fun showFatalMapError(message: String) {

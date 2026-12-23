@@ -845,3 +845,12 @@ Branch: `foundation/a0-catalog-generator-reader-golden`
 - The test checks the reader accepts the bytes using Province format v2.0 and preserves synthetic map identity, revision, province count, required-layer flag and `map.stgmap2` payload path.
 - This connects the Python build-time generator's byte layout to the C++ runtime reader. It does not validate the APK AssetManager call at runtime; CI builds the JNI adapter and packages the catalog, but device/emulator execution remains unverified.
 - PR #49 also merged the 112-byte STGCHK02 golden vector. Current frozen format vectors are STGLYR01 writer 185 bytes, generated Province catalog 190 bytes, STGMAP02 166 bytes, STGTOP02 56 bytes and STGCHK02 112 bytes.
+
+
+## Current A0 branch — gate map startup on STGLYR01 preflight
+
+Branch: `foundation/a0-gate-map-startup-on-preflight`
+- Refactors MainActivity startup to show a lightweight loading screen while a daemon worker reads the 64 KiB-bounded catalog and runs native AAssetManager preflight.
+- The required Province payload (the STGMAP02 manifest at `map.stgmap2`) must pass SHA-256 verification before the GL renderer is constructed.
+- On success, Kotlin reads the same immutable manifest asset with an 8 MiB bound and initializes the existing STGMAP02 renderer. On failure, startup stops with a fatal package verification error.
+- This makes catalog preflight a real startup gate, but it does not replace STGMAP02 decoding, validate each chunk digest through STGLYR01, or activate a new independent Province runtime. Those remain future work.
