@@ -183,6 +183,8 @@ def main():
     out=args.output_dir
     out.mkdir(parents=True,exist_ok=True)
     count=args.province_count
+    first=int(round(count*.75))
+    province_counts=(first,count-first)
     features=build_features(count)
     suffix=str(count)
     src=out/f"organic_{suffix}.geojson"
@@ -202,7 +204,7 @@ def main():
     if one["provinces"]!=count or two["provinces"]!=count:
         raise RuntimeError("compiler count mismatch")
     sizes=[len(f["geometry"]["coordinates"][0])-1 for f in features]
-    print(json.dumps({"provinces":count,"landmasses":2,"province_counts":list(counts),
+    print(json.dumps({"provinces":count,"landmasses":2,"province_counts":list(province_counts),
         "curved_edge_vertices":sum(sizes),"min_vertices":min(sizes),
         "max_vertices":max(sizes),"hole_count":sum(len(f["geometry"]["coordinates"])>1 for f in features),
         "stgmap01_bytes":one["bytes"],"stgmap02_chunks":two["chunks"],
