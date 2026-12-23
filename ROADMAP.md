@@ -2,8 +2,8 @@
 
 **Status date:** 23 December 2026  
 **Repository:** [SAURON34-h/Kings-and-generals](https://github.com/SAURON34-h/Kings-and-generals)  
-**Current branch:** main at `f1eaf265e2ce55a7564f1dbee140c4655d638198` (PR #39 fair per-layer IO scheduler merged).
-**Current checkpoint:** PRs #34–#39 added the STGLYR01 writer, streaming transactional publisher, POSIX atomic sink and active-package reader, writer coordination and bounded fair per-layer IO scheduling. PR #39 native CI passed (run 51403437160); Android Kotlin tests and debug APK build/upload passed (run 51403437154). The Province chunk loader now uses round-robin per-layer queues with global/per-layer quotas and failure isolation. The STGMAP02 v1-to-independent-layer ownership/migration boundary is documented; conversion and new layer payload formats remain unimplemented. Android AAssetManager package loading, payload decoding/activation and multi-layer rendering remain open. Fit-to-world still uses LOD0; genuine geometric LOD is not implemented. Physical 2 GB handset profiling and broader geometry validation remain open.
+**Current branch:** main at `734c03a15459ea946f52dd964b7c1a25f762a0f4` (PR #40 migration boundary merged).
+**Current checkpoint:** PRs #34–#40 added STGLYR01 package publication and host recovery, bounded fair per-layer IO scheduling, and the documented STGMAP02 v1 migration boundary. PR #39 native CI passed (run 51403437160); Android Kotlin tests/debug APK passed (run 51403437154). PR #40 native tests/compiler tests/benchmark passed (run 51404634687); Android Kotlin tests/debug APK passed (run 51404634673). Android still renders Province only; Android AAssetManager package loading, payload decoding/activation and multi-layer rendering remain open. This branch adds deterministic fragment-count and per-province area-conservation checks for the organic 200-province fixture. Fit-to-world still uses LOD0; genuine geometric LOD and physical 2 GB handset profiling remain open.
 
 This roadmap describes the intended path from the current foundation to a polished, release-ready Android grand-strategy game engine and a playable game built on it. It is a dependency-aware plan, not a promise of dates. A phase is not complete just because code exists: its acceptance criteria and tests must pass.
 
@@ -72,7 +72,7 @@ These are design constraints, not optional future polish:
 6. [~] Implement shared bounded per-layer IO scheduling. This branch adds round-robin queues, global/per-layer pending quotas and per-request failure isolation for the Province loader. Topology/Elevation/Terrain/Political producers and GL-stage scheduling remain open.
 7. [x] Define the STGMAP02 v1 migration boundary in `docs/stgmap02-v1-layer-migration.md`. The converter, new Province/Terrain/Elevation payload formats and runtime activation remain open.
 8. [~] Audit byte-level format conformance with fixed test vectors and add continuous property-based/fuzz tests for manifests, topology, chunks and layer catalogs.
-9. [ ] Turn the reported 467-fragment result into a deterministic fixture with fragment-count and source-to-output area-conservation checks.
+9. [x] Capture the organic fixture deterministically: 467 Province fragment records at LOD0 and 325 at LOD1. The compiler test verifies every province is represented and each province's reconstructed area matches its source area in both LODs.
 10. [!] Complete physical 2 GB handset profiling and use measured results to tune budgets; CI payload accounting is not process RSS.
 
 ---
