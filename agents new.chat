@@ -1,11 +1,11 @@
 # Strategos Maximum — New Chat Handoff
 
-**Read this file before changing code.** Current main baseline is `6e9be00c4394a6e411f168708e0defcfc5e61b17` (23 December 2026). PRs #34–#49 are merged. They add STGLYR01 writing/publication and POSIX host lifecycle, bounded fair per-layer IO scheduling, the STGMAP02 v1 migration boundary, organic fragment/area regression coverage and STGLYR01 golden-vector/mutation tests. The latest implementation branch `foundation/a0-android-asset-payload-source` adds an Android AAssetManager-backed read-only payload source and JNI preflight bridge; this branch is not merged yet.
+**Read this file before changing code.** Current main baseline is `e8f4381425ffe96c2b0805af5c0d8006e42e02e7` (23 December 2026). PRs #34–#51 are merged. They add STGLYR01 writing/publication and POSIX host lifecycle, bounded fair per-layer IO scheduling, the STGMAP02 v1 migration boundary, organic fragment/area regression coverage, golden vectors/mutation coverage for the current binary formats, Android AAssetManager streaming/preflight, deterministic APK catalog generation and a startup gate that verifies the required Province manifest before creating the renderer.
 
 ## Project identity and constraints
 
 - Repository: https://github.com/SAURON34-h/Kings-and-generals
-- Main baseline: `6e9be00c4394a6e411f168708e0defcfc5e61b17`.
+- Main baseline: `e8f4381425ffe96c2b0805af5c0d8006e42e02e7`.
 - PR #38 merge commit: `201483d243f1738339d6d53de5dd846065e4bedf`; PR #39 scheduler merge commit: `f1eaf265e2ce55a7564f1dbee140c4655d638198`.
 - Engine: **Strategos Maximum**
 - Native Android: Kotlin shell, C++20 core, JNI, OpenGL ES 3.0.
@@ -570,10 +570,10 @@ Branch: `feature/android-stgmap02-runtime-foundation`.
 - Serialized catalog parsing, actual shared async scheduling, future layer runtimes and target-device profiling remain open.
 
 
-## Province compiler area-conservation follow-up
+## Province compiler area-conservation follow-up — completed in PR #41
 
-- A 467-piece build with no reported area errors was reported during the current map work, but the exact generated input/output and assertion are not yet pinned in repository CI.
-- Before treating this as verified, add a deterministic fixture that asserts emitted fragment count, no missing/duplicate fragments and source-to-output area conservation across chunk boundaries and supported LODs.
+- The organic 200-province fixture is deterministic in CI: exactly 467 Province fragment records at LOD0 and 325 at LOD1.
+- Tests assert all 200 province IDs are represented and reconstructed per-province area matches source area in both LODs. This verifies the reported result for this fixture; arbitrary disconnected multipolygon clipping and exhaustive seam equivalence remain open.
 
 
 ## PR #28 five-layer foundation — current branch
@@ -830,12 +830,14 @@ Branch: `foundation/a0-stgmap-format-vectors`
 - This does not complete the A0 format audit: STGCHK02 has mutation/truncation coverage already but still needs a separately frozen golden vector; additional package/layer formats and continuous fuzzing remain open.
 
 
-## Current format-conformance branch — STGCHK02 golden vector
+## Current format conformance — merged through PR #50
 
-Branch: `foundation/a0-stgchk02-golden-vector`
-- Adds a fixed 112-byte STGCHK02 v2 chunk vector and compares it byte-for-byte against the existing chunk fixture.
-- The chunk reader already has deterministic single-bit mutation and every-prefix truncation coverage from its earlier tests.
-- Together with the merged STGLYR01 (185 bytes), STGMAP02 (166 bytes) and STGTOP02 (56 bytes) vectors, all four current binary map/package formats now have frozen basic vectors. This is not full fuzz/conformance completion: future independent layer payload formats and continuous fuzzing remain open.
+- STGLYR01 writer: 185-byte fixed vector.
+- Generated Province-only STGLYR01 catalog: 190-byte vector accepted by the native catalog reader (PR #50).
+- STGMAP02 manifest: 166-byte fixed vector with bit-mutation and truncation corpus (PR #48).
+- STGTOP02 topology: 56-byte fixed vector with bit-mutation and truncation corpus (PR #48).
+- STGCHK02 chunk: 112-byte fixed vector with existing bit-mutation and truncation corpus (PR #49).
+- SHA-256 empty, abc, multi-block and million-a known vectors pass. Continuous fuzzing and vectors for future independent layer payload formats remain open.
 
 
 ## Current A0 branch — generator/native-reader catalog compatibility
@@ -854,3 +856,16 @@ Branch: `foundation/a0-gate-map-startup-on-preflight`
 - The required Province payload (the STGMAP02 manifest at `map.stgmap2`) must pass SHA-256 verification before the GL renderer is constructed.
 - On success, Kotlin reads the same immutable manifest asset with an 8 MiB bound and initializes the existing STGMAP02 renderer. On failure, startup stops with a fatal package verification error.
 - This makes catalog preflight a real startup gate, but it does not replace STGMAP02 decoding, validate each chunk digest through STGLYR01, or activate a new independent Province runtime. Those remain future work.
+
+
+## Verified A0 checkpoint — 23 December 2026
+
+- Main baseline: `e8f4381425ffe96c2b0805af5c0d8006e42e02e7`.
+- PR #45 Android AAssetManager adapter/JNI preflight source: native CI https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51413818832; Android CI https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51413818803.
+- PR #46 deterministic Province-only catalog generation and startup preflight wiring: native CI https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51414856422 (21/21 native CTest tests, 64 Python tests); Android CI https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51414856384. The build generated a 190-byte catalog and compiled arm64-v8a and armeabi-v7a targets.
+- PR #48 STGMAP02 (166-byte) and STGTOP02 (56-byte) golden vectors plus deterministic bit-mutation/truncation tests: native CI https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51416188079.
+- PR #49 STGCHK02 112-byte golden vector: native CI https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51416589971.
+- PR #50 exact generated 190-byte Province catalog accepted by native STGLYR01 reader: native CI https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51417005989.
+- PR #51 startup is now gated on successful background STGLYR01 preflight of the required Province manifest: native CI https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51417539629; Android Kotlin tests/debug APK build-upload https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51417539578.
+- Current app status after startup gate: the catalog is parsed and its Province manifest digest is verified before GL renderer creation. The existing STGMAP02 runtime then parses/loads the manifest and chunks. This is not yet a separate Province payload decoder or independent layer activation path.
+- Remaining A0 work: independent Province payload decoder/activation; Topology/Elevation/Terrain/Political formats and producers; explicit IO-to-GL scheduling; continuous fuzzing; physical 2 GB device profiling. Do not mark A0 complete yet.
