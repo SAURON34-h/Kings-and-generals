@@ -10,7 +10,7 @@
 - Native Android: Kotlin shell, C++20 core, JNI, OpenGL ES 3.0.
 - Design target: deep, modular grand strategy; 2 GB RAM is the minimum design target, not yet a verified performance claim.
 - User's intended full-world scale: approximately **7,000 provinces per era map**. Province count, borders, and partitions can vary by era.
-- Map architecture has three separately stored layers composed at runtime: Province, Topology/Geography and Political. Finish Province before starting Geography, and Geography before Political.
+- Map architecture has five separately stored/versioned layers composed at runtime: Province, Topology, Elevation, Terrain and Political. Strict order: Province → Topology → Elevation → Terrain → Political. See docs/map-layer-contract.md.
 - Keep engine systems data-driven and interconnected where appropriate. Do not replace native architecture with WebView.
 - Every substantive implementation commit must update this handoff and ROADMAP.md in the same commit.
 
@@ -46,14 +46,16 @@ Read `docs/era-map-identity.md`.
 - The renderer builds each province fragment transactionally. Invalid fragments are isolated; a bad province fragment must not discard an entire chunk.
 - The canonical clipping precision and fragment triangulation fix passed native and Android CI on commit `a94505ed520bf7ed4304923b6ce3d0a58cd2008b`; handset confirmation of the tiny border slivers is still required.
 
-### Three-layer map architecture and Phase A order
+### Five-layer map architecture and Phase A order
 
-The map consists of three independently stored/versioned layers that are composited together at runtime:
-1. Province layer — province polygons, borders, stable IDs, adjacency, coastlines and province interaction.
-2. Topology and geography layer — rivers, mountain ranges, elevation/2.5D relief, terrain shading and water bodies. Geographic features can cross province boundaries and must remain continuous.
-3. Political layer — country ownership, political borders and country colours applied over the first two layers. Political changes must not rebuild static province/geography assets.
+The map consists of five independently stored/versioned layers that are composited together at runtime:
+1. Province — polygons, borders, stable IDs, adjacency and interaction geometry.
+2. Topology — connected physical-feature networks such as rivers, tributaries, junctions, lake connections and mountain-range connectivity; features may cross province boundaries.
+3. Elevation — height samples/tiles, vertical datum, relief and derived slope/height products.
+4. Terrain — surface classifications, appearance and configurable terrain rules; it references elevation but does not own height values.
+5. Political — ownership, political borders and country colours; changes must not rebuild static physical assets.
 
-Implementation order is strict: finish and validate Province first; only then start Geography; only after Geography is validated start Political. Keep separate data formats, storage, caches and mutable-state ownership, with explicit shared coordinate/map descriptors and stable (era_map_id, province_id) references. Compose all three at runtime with deterministic draw order.
+Implementation order is strict: Province → Topology → Elevation → Terrain → Political. Keep separate formats, storage, caches and mutable-state ownership, with explicit shared map descriptors and stable (era_map_id, province_id) references. Compose all five at runtime with deterministic draw order.
 
 ### Phase A remaining work — categorized by layer
 
@@ -66,24 +68,33 @@ Implementation order is strict: finish and validate Province first; only then st
 - Systematic rapid-pan/zoom/lifecycle/low-memory tests and measured profiling on the 2 GB target handset.
 - Eliminate remaining small border slivers and validate islands, holes and complex boundaries.
 
-**Topology and geography layer (not started):**
-- Independent versioned geography format, projection/elevation conventions and feature IDs.
-- Continuous river networks, tributaries, river mouths and lake connections across provinces/chunks.
-- Mountain ranges/features, elevation data, 2.5D relief, terrain shading and water-body geometry.
-- Geography-specific chunking, streaming, LOD, visibility controls, topology validation and alignment tests.
-- Independent and combined memory/render profiling.
+**Topology layer (not started):**
+- Independent versioned topology format, feature IDs, junction identity and edge semantics.
+- Continuous river networks, tributaries, river mouths, lake connections and mountain-range connectivity across provinces/chunks.
+- Topology-specific chunking, streaming, LOD, visibility controls, connectivity validation and alignment tests.
+
+**Elevation layer (not started):**
+- Independent versioned height format, vertical datum, sampling/interpolation and no-data semantics.
+- Tiled elevation streaming, relief, vertical exaggeration, derived slope/height products and seam validation.
+
+**Terrain layer (not started):**
+- Independent versioned terrain format and configurable terrain catalog.
+- Surface classification, visual styling and data-driven movement/rule properties.
+- Explicit elevation/topology references without duplicating source height data.
+
+Each physical layer requires independent and combined memory/render profiling.
 
 **Political layer (not started):**
 - Independent versioned ownership/state model keyed by (era_map_id, province_id).
-- Country colours composited over Province and Geography, plus political borders and styling.
+- Country colours composited over Province, Topology, Elevation and Terrain, plus political borders and styling.
 - Incremental ownership updates, disputed/occupied/unowned states, save/load and explicit era-lineage migration.
 - Political overlay caching, validation, visibility controls and combined-layer profiling.
 
-**Shared three-layer integration:**
+**Shared five-layer integration:**
 - Renderer composition, deterministic draw/blend/depth order and interaction priority.
 - Independent visibility/opacity/style controls and separate data/cache ownership.
 - Data-driven labels, markers and future simulation map modes through presentation/read-model interfaces.
-- Combined layer stress, render-order, cache-pressure, lifecycle and target-device budget tests.
+- Combined five-layer stress, render-order, cache-pressure, lifecycle and target-device budget tests.
 
 **Deferred real-world map work:** licensed source data and attribution, production projection, GIS preprocessing, permanent province ID registry, regional real-world validation, geography alignment, full-world map and source provenance. Do not begin production geography until the synthetic layer architecture is stable.
 
