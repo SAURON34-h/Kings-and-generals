@@ -2,8 +2,8 @@
 
 **Status date:** 23 December 2026  
 **Repository:** [SAURON34-h/Kings-and-generals](https://github.com/SAURON34-h/Kings-and-generals)  
-**Current branch:** `main` (PR #38 writer coordination and stale staging recovery merged).
-**Current checkpoint:** PR #27 was squash-merged as `e07645067772e2f5f6403133b042e1b205dff474`; PR #28 as `f192150cf1645264a898c7156b52b11114bdc276`; and PR #30 as `b887a8b56a2d5264edaf5f46f2254c2992fd93a9`; PR #31 as `307d8b1dce85704cd3706a1dfb5feac96919402d`; PR #33 as `d4df8f468a9f81fe773812f64568562e950bf086`; PR #34 as `816cc8bddc64cdae7a745e5be71693c92d0039a0`; PR #35 as `2f5df26846980df995fb41d020bfd1bd27ec182e`; and PR #36 as `02b6a256b3e429e38193bf97da82b8df71970d55`. Native and Android CI passed for the five-layer descriptor contracts, STGLYR01 metadata reader and streaming SHA-256 primitive. The five independent layers are Province, Topology, Elevation, Terrain and Political, with per-layer format compatibility, memory-budget, visibility, render-order and lifecycle contracts. STGLYR01 validates bounded catalog metadata, safe paths, nonzero SHA-256 metadata and dependency graphs. The streaming SHA-256 primitive and bounded stream verifier are implemented and merged; the bounded preflight verifies packaged payloads, and the deterministic writer is merged. A transactional publisher now streams payloads, computes digests, prunes optional dependants and stages the catalog last. Its transaction contract is merged; a real filesystem-backed atomic sink adapter remains open. Full decode/activation and renderer integration remain open. Android skips resident CPU-cache chunks and displays cache payload MiB/budget, cached/total chunk counts and cumulative successful loads. Fit-to-world still uses LOD0; genuine geometric LOD is not implemented. Physical 2 GB handset profiling and broader geometry validation remain open.
+**Current branch:** main at `33229cc6bfbd2ceeaac3bcb65b03c0a94cdbc715` before the current scheduler branch.
+**Current checkpoint:** PRs #34–#38 added the deterministic STGLYR01 writer, streaming transactional publisher, POSIX atomic sink, POSIX active-package reader, writer lock and stale-staging recovery. Native and Android CI passed for the merged package work. STGLYR01 now has bounded metadata parsing, safe paths, per-layer format compatibility, SHA-256 metadata, dependency validation, streaming digest verification, deterministic serialization and transactional publication. POSIX host publication and active-package preflight are implemented. Android AAssetManager package loading, payload decoding/activation and multi-layer rendering remain open. The Android Province chunk loader currently has a bounded single-worker queue; the A0 fair per-layer scheduler is being implemented. Fit-to-world still uses LOD0; genuine geometric LOD is not implemented. Physical 2 GB handset profiling and broader geometry validation remain open.
 
 This roadmap describes the intended path from the current foundation to a polished, release-ready Android grand-strategy game engine and a playable game built on it. It is a dependency-aware plan, not a promise of dates. A phase is not complete just because code exists: its acceptance criteria and tests must pass.
 
@@ -64,14 +64,16 @@ These are design constraints, not optional future polish:
 
 ### Remaining A0 priorities
 
-1. [x] Implement the STGLYR01 serialized layer catalog and bounded metadata reader with safe paths, per-layer version checks, SHA-256 metadata and dependency validation. Payload digest verification, writer/compiler and atomic package publication remain open.
-4. [x] Connect STGLYR01 entries to a platform payload source and preflight all required/optional layer streams before activation. Preflight verifies digests and isolates optional failures; payload decoding and actual activation remain open.
-5. [~] Implement a deterministic STGLYR01 writer/compiler and atomic package publication. The canonical writer is merged; a streaming transactional publisher is under test. A production filesystem/Android asset sink must still implement genuine atomic replacement.
-6. Implement a real shared bounded IO/render scheduler with per-layer queues/quotas, fair priority and failure isolation; keep caches independently owned.
-7. Complete the STGMAP02 v1 migration plan so terrain IDs/table data are retired from the Province package only through a versioned format transition.
-8. Audit byte-level format conformance with fixed test vectors and add continuous property-based/fuzz tests for manifests, topology, chunks and layer catalogs.
-9. Turn the reported 467-fragment result into a deterministic fixture with fragment-count and source-to-output area-conservation checks.
-10. Complete physical 2 GB handset profiling and use measured results to tune the budgets; CI payload accounting is not process RSS.
+1. [x] Implement the STGLYR01 bounded metadata reader, safe paths, per-layer format checks, SHA-256 metadata and dependency validation.
+2. [x] Implement bounded payload digest verification and required/optional preflight with failure isolation.
+3. [x] Implement deterministic STGLYR01 serialization and streaming transactional package publication.
+4. [x] Implement the POSIX host atomic package sink, active-generation reader, writer coordination and abandoned-staging recovery. This is host tooling, not an Android APK asset publisher.
+5. [~] Add the Android AAssetManager-backed read-only package source, bounded catalog loading and preflight integration. The platform-neutral source/preflight interfaces are implemented; the Android adapter and runtime activation are not.
+6. [~] Implement shared bounded per-layer IO scheduling. This branch adds round-robin queues, global/per-layer pending quotas and per-request failure isolation for the Province loader. Topology/Elevation/Terrain/Political producers and GL-stage scheduling remain open.
+7. [~] Complete the STGMAP02 v1 migration boundary so legacy terrain IDs/table data are retired only through an explicit versioned transition.
+8. [~] Audit byte-level format conformance with fixed test vectors and add continuous property-based/fuzz tests for manifests, topology, chunks and layer catalogs.
+9. [ ] Turn the reported 467-fragment result into a deterministic fixture with fragment-count and source-to-output area-conservation checks.
+10. [!] Complete physical 2 GB handset profiling and use measured results to tune budgets; CI payload accounting is not process RSS.
 
 ---
 
@@ -111,10 +113,10 @@ Province adjacency and movement-edge topology in STGTOP02 remain part of the Pro
 - [!] Validate the latest border precision/triangulation changes on the physical handset; CI is not a substitute for visual inspection.
 - [x] Define five independent layer kinds and an in-memory descriptor contract with shared era-map identity, independent data-format versions and map-local province-reference validation.
 - [~] Define the migration boundary from STGMAP02 v1's embedded terrain ID/table and terrain-preset elevation/movement-cost fields to independent Terrain, Elevation and scenario-rule data. Preserve v1 read compatibility; no v1 field is silently repurposed.
-- [~] Define and serialize a versioned layer catalog with checksums/content hashes and strict reader validation. STGLYR01 v1 metadata parsing is implemented; payload digest verification, writer/compiler and atomic package publication remain open. Do not overload reserved STGMAP02 manifest bytes.
+- [x] Define and serialize a versioned layer catalog with checksums/content hashes and strict reader validation. STGLYR01 v1 metadata parsing, payload digest verification, deterministic writing, streaming publication and POSIX host atomic publication are implemented. Android packaged-asset reading and runtime activation remain open. Do not overload reserved STGMAP02 manifest bytes.
 - [x] Define per-layer CPU/GPU/staging budget allocations and validate their aggregate caps without merging layer caches. Actual budgets for future layers remain zero until implemented and measured.
 - [x] Define deterministic back-to-front render order, independent visibility state and legal per-layer lifecycle transitions; native contract tests cover hiding, ordering, retry/failure and independent layer behavior.
-- [~] Integrate a real shared IO/render scheduler while retaining independent per-layer caches and failure domains. Current code defines contracts only; actual multi-layer workers and GL passes await later layer implementations.
+- [~] Integrate a real shared IO/render scheduler while retaining independent per-layer caches and failure domains. The Province loader now uses a bounded, round-robin per-layer IO queue with global/per-layer quotas and per-request failure isolation. Other layer producers and explicit GL-stage scheduling remain open.
 
 ### A1. Province layer — FIRST IMPLEMENTATION PRIORITY
 
