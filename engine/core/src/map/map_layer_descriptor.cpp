@@ -21,6 +21,9 @@ MapLayerValidationResult ValidateProvinceReferences(const MapLayerDescriptor& p,
  if(p.kind!=MapLayerKind::Province)return {MapLayerValidationError::WrongReferenceLayer};
  if(p.era_map_id.empty()||p.province_count==0U)return {MapLayerValidationError::InvalidDescriptor};
  if(era!=p.era_map_id)return {MapLayerValidationError::CrossEraReference};
- for(auto id:ids)if(id>=p.province_count)return {MapLayerValidationError::ProvinceIdOutOfRange};return {};
+ for(auto id:ids) {
+  if(id>=p.province_count) return {MapLayerValidationError::ProvinceIdOutOfRange};
+ }
+ return {};
 }
 }

@@ -12,7 +12,10 @@ MapRuntimeContractResult ValidateMapMemoryBudgetPlan(const MapMemoryBudgetPlan& 
  for(const auto& l:p.layers){if(!Known(l.kind))return {MapRuntimeContractError::UnknownLayerKind};auto i=Index(l.kind);if(seen[i])return {MapRuntimeContractError::DuplicateLayerBudget};seen[i]=true;
   if(!Add(l.cpu_cache_bytes,c)||!Add(l.gpu_cache_bytes,g)||!Add(l.staging_bytes,s))return {MapRuntimeContractError::BudgetArithmeticOverflow};
   if(c>p.total_cpu_cache_bytes||g>p.total_gpu_cache_bytes||s>p.total_staging_bytes)return {MapRuntimeContractError::LayerBudgetsExceedGlobalCap};}
- for(bool v:seen)if(!v)return {MapRuntimeContractError::MissingLayerBudget};return {};
+ for(bool v:seen) {
+  if(!v) return {MapRuntimeContractError::MissingLayerBudget};
+ }
+ return {};
 }
 bool CanTransitionMapLayer(MapLayerRuntimeState a,MapLayerRuntimeState b) noexcept {
  switch(a){case MapLayerRuntimeState::Unloaded:return b==MapLayerRuntimeState::Loading;
