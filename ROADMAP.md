@@ -3,7 +3,7 @@
 **Status date:** 23 December 2026  
 **Repository:** [SAURON34-h/Kings-and-generals](https://github.com/SAURON34-h/Kings-and-generals)  
 **Current branch:** feature/organic-400-four-landmass-showcase from main at `15dba0afed816c72c0f5705a07c22e3665972394` (PR #58 in progress).
-**Current checkpoint:** PR #55 completed the shared scheduler foundation, added sanitizer-backed continuous fuzzing for the four current map/package readers, and switched Android to a 400-province organic showcase. Native CI passed 23/23 CTest tests and 72 Python tests; the 400-province STGMAP02 package integration passed. Android Kotlin tests and debug APK build/upload passed. The generated map has 400 provinces (180/100/70/50 across four landmasses), 19,728 curved-edge vertices, one lake hole and 185 STGMAP02 chunks (446,632 package bytes). Fuzz CI completed successfully with valid manifest/topology/catalog/chunk seeds. The catalog remains Province-only; independent physical Topology, Elevation, Terrain and Political runtime layers remain future work.
+**Current checkpoint:** PR #55 completed the shared scheduler foundation, added sanitizer-backed continuous fuzzing for the four current map/package readers, and switched Android to a 400-province organic showcase. Native CI passed 23/23 CTest tests and 72 Python tests; the 400-province STGMAP02 package integration passed. Android Kotlin tests and debug APK build/upload passed. The generated map has 400 provinces (180/100/70/50 across four landmasses), 19,728 curved-edge vertices, one lake hole and 185 STGMAP02 chunks (446,632 package bytes). Fuzz CI completed successfully with valid manifest/topology/catalog/chunk seeds. The catalog remains Province-only; independent Topology, Elevation, Terrain and Political runtime layers remain future work.
 
 This roadmap describes the intended path from the current foundation to a polished, release-ready Android grand-strategy game engine and a playable game built on it. It is a dependency-aware plan, not a promise of dates. A phase is not complete just because code exists: its acceptance criteria and tests must pass.
 
@@ -837,7 +837,7 @@ A completed checkbox means the described acceptance criterion is implemented and
 - The Android mesh builder now removes near-duplicate/collinear fragment vertices before ear clipping and rejects candidate ears whose diagonal crosses the remaining polygon boundary or leaves the polygon.
 - Regression coverage checks reversed clipping invariance, exact opposite direction for shared organic segments, province-ID presence in both LODs, and deterministic chunk-reader byte-mutation/truncation behavior.
 - These changes require CI and a new handset visual check. They are not yet proof that all tiny seams are eliminated.
-- Genuine geometric LOD/simplification, disconnected concave/multipolygon clipping, comprehensive topology coverage tests, continuous geometry/property fuzzing, streaming telemetry/fallback, map-layer UI, real-world geography and target-device  remain outstanding as detailed above.
+- Genuine geometric LOD/simplification, disconnected concave/multipolygon clipping, comprehensive topology coverage tests, continuous geometry/property fuzzing, streaming telemetry/fallback, map-layer UI, real-world geography remain outstanding as detailed above.
 
 ## Runtime cache diagnostics checkpoint
 
