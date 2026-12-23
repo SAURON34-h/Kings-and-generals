@@ -184,3 +184,11 @@ target_link_libraries(strategos_layer_package_publisher_tests PRIVATE strategos_
 target_compile_features(strategos_layer_package_publisher_tests PRIVATE cxx_std_20)
 target_compile_options(strategos_layer_package_publisher_tests PRIVATE -Wall -Wextra -Wpedantic)
 add_test(NAME strategos_layer_package_publisher_tests COMMAND strategos_layer_package_publisher_tests)
+
+if(UNIX)
+    add_executable(strategos_posix_atomic_layer_package_sink_tests map/posix_atomic_layer_package_sink_tests.cpp)
+    target_link_libraries(strategos_posix_atomic_layer_package_sink_tests PRIVATE strategos_core)
+    target_compile_features(strategos_posix_atomic_layer_package_sink_tests PRIVATE cxx_std_20)
+    target_compile_options(strategos_posix_atomic_layer_package_sink_tests PRIVATE -Wall -Wextra -Wpedantic)
+    add_test(NAME strategos_posix_atomic_layer_package_sink_tests COMMAND strategos_posix_atomic_layer_package_sink_tests)
+endif()

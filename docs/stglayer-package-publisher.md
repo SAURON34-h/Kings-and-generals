@@ -27,3 +27,10 @@ Every successfully opened source stream is closed. A partial optional file is ca
 - No filesystem-backed host sink or Android asset sink is included.
 - Crash recovery, fsync/durability policy, temporary-directory cleanup and concurrent publisher coordination remain open.
 - Payload format decoding and runtime layer activation are separate later stages.
+
+
+## POSIX host sink
+
+The host adapter stores immutable generations under `packages/<generation-id>/`. The `active.stglayer` file contains only the current generation ID. A new package becomes visible by renaming a fully written temporary pointer over `active.stglayer`; this is a same-filesystem POSIX atomic file replacement. The old generation is retained for readers that already resolved it.
+
+The sink is host-only and is not built into Android. Android should load the prebuilt package assets. Stale staging directories and unreferenced generations are not yet garbage-collected; recovery/cleanup policy and reader-side pointer validation remain open.
