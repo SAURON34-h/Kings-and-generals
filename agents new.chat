@@ -719,3 +719,12 @@ Branch: `feature/android-stgmap02-runtime-foundation`.
 - Resolves root/packages/generation/catalog and nested payload paths with descriptor-relative POSIX opens and `O_NOFOLLOW`, preventing symlink traversal inside the immutable package.
 - Parses the bounded catalog and verifies all payload SHA-256 values before making the parsed catalog available. Optional failures are isolated; required failures reject readiness and leave the caller's destination unchanged.
 - Remaining after this work: stale staging/orphan cleanup with safe writer coordination, platform-specific Android asset source and runtime activation.
+
+
+## POSIX active package reader — merged in PR #37
+
+- PR #37 was squash-merged into `main` as `836d0aefdc9c0d95c915ab6a7a447362ba388905`.
+- Strictly validates active.stglayer and resolves only the generation directory under packages/. Uses descriptor-relative openat/O_NOFOLLOW for nested files.
+- Strictly parses the bounded catalog and verifies every layer digest before making the catalog available. Optional layer failures are isolated; required failures reject readiness without mutating the caller's destination.
+- Native CI passed (run `51399161242`); Android Kotlin tests and debug APK build/upload passed (run `51399162150`).
+- Next: add exclusive POSIX writer coordination and safe cleanup of abandoned staging directories. Do not delete old published generations until reader lifetime/lease semantics exist.

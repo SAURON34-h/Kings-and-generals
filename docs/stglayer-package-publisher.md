@@ -44,3 +44,6 @@ Implement a reader that treats `active.stglayer` as untrusted input: accept only
 ## POSIX active package reader
 
 The host reader accepts only a bounded numeric/hyphen generation ID ending in one newline. It resolves the package directory and catalog using descriptor-relative opens with no-follow semantics, parses the catalog within the 64 KiB format bound, then preflights every layer payload digest before returning a ready catalog. Nested payload path components are opened relative to the package directory without following symlinks. Optional layer failures remain isolated; a required-layer failure prevents the destination catalog from being updated.
+
+
+The active package reader is now implemented for POSIX host builds. It validates the active pointer, parses the bounded catalog and preflights every payload digest before exposing the catalog. Android's packaged-asset source remains a separate integration step.
