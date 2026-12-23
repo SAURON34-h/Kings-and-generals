@@ -2,7 +2,7 @@
 
 **Status date:** 23 December 2026  
 **Repository:** [SAURON34-h/Kings-and-generals](https://github.com/SAURON34-h/Kings-and-generals)  
-**Current branch:** main at `44604c56b3ef66b35afc3b96d70a878dcc012697` (PR #55 merged; scheduler/fuzzing/400-province showcase verified).
+**Current branch:** main at `180ac76ad75694e113e065db1b4e09950990e52f` (PRs #55–#56 merged; scheduler/fuzzing/400-province showcase verified).
 **Current checkpoint:** PR #55 completed the shared scheduler foundation, added sanitizer-backed continuous fuzzing for the four current map/package readers, and switched Android to a 400-province organic showcase. Native CI passed 23/23 CTest tests and 65 Python tests; the 400-province STGMAP02 package integration passed. Android Kotlin tests and debug APK build/upload passed. The generated map has 400 provinces (300/100 across two landmasses), 16,902 curved-edge vertices, one lake hole and 82 STGMAP02 chunks (370,664 package bytes). Fuzz CI completed successfully with valid manifest/topology/catalog/chunk seeds. The catalog remains Province-only; independent physical Topology, Elevation, Terrain and Political runtime layers remain future work.
 
 This roadmap describes the intended path from the current foundation to a polished, release-ready Android grand-strategy game engine and a playable game built on it. It is a dependency-aware plan, not a promise of dates. A phase is not complete just because code exists: its acceptance criteria and tests must pass.
