@@ -54,7 +54,7 @@ val generateOrganicMap by tasks.registering(Exec::class) {
  workingDir(rootProject.projectDir)
  val work=organicMapWork.get().asFile;val assets=organicMapAssets.get().asFile
  outputs.dir(assets);doFirst { work.mkdirs();assets.mkdirs() }
- commandLine("python3",rootProject.file("tools/generate_organic_200_map.py").absolutePath,"--output-dir",work.absolutePath,"--province-count","400")
+ commandLine("python3",rootProject.file("tools/generate_organic_400_map.py").absolutePath,"--output-dir",work.absolutePath)
  doLast {
   val source=work.resolve("organic_400_stgmap02");val destination=assets.resolve("maps/organic_400_stgmap02")
   destination.mkdirs();source.copyRecursively(destination,overwrite=true)

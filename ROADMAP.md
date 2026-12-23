@@ -2,8 +2,8 @@
 
 **Status date:** 23 December 2026  
 **Repository:** [SAURON34-h/Kings-and-generals](https://github.com/SAURON34-h/Kings-and-generals)  
-**Current branch:** main at `180ac76ad75694e113e065db1b4e09950990e52f` (PRs #55–#56 merged; scheduler/fuzzing/400-province showcase verified).
-**Current checkpoint:** PR #55 completed the shared scheduler foundation, added sanitizer-backed continuous fuzzing for the four current map/package readers, and switched Android to a 400-province organic showcase. Native CI passed 23/23 CTest tests and 65 Python tests; the 400-province STGMAP02 package integration passed. Android Kotlin tests and debug APK build/upload passed. The generated map has 400 provinces (300/100 across two landmasses), 16,902 curved-edge vertices, one lake hole and 82 STGMAP02 chunks (370,664 package bytes). Fuzz CI completed successfully with valid manifest/topology/catalog/chunk seeds. The catalog remains Province-only; independent physical Topology, Elevation, Terrain and Political runtime layers remain future work.
+**Current branch:** feature/organic-400-four-landmass-showcase from main at `15dba0afed816c72c0f5705a07c22e3665972394` (PR #58 in progress).
+**Current checkpoint:** PR #55 completed the shared scheduler foundation, added sanitizer-backed continuous fuzzing for the four current map/package readers, and switched Android to a 400-province organic showcase. Native CI passed 23/23 CTest tests and 72 Python tests; the 400-province STGMAP02 package integration passed. Android Kotlin tests and debug APK build/upload passed. The generated map has 400 provinces (180/100/70/50 across four landmasses), 19,728 curved-edge vertices, one lake hole and 185 STGMAP02 chunks (446,632 package bytes). Fuzz CI completed successfully with valid manifest/topology/catalog/chunk seeds. The catalog remains Province-only; independent Topology, Elevation, Terrain and Political runtime layers remain future work.
 
 This roadmap describes the intended path from the current foundation to a polished, release-ready Android grand-strategy game engine and a playable game built on it. It is a dependency-aware plan, not a promise of dates. A phase is not complete just because code exists: its acceptance criteria and tests must pass.
 
@@ -49,7 +49,7 @@ These are design constraints, not optional future polish:
 - [!] Elevation, Terrain, Topology and Political have no runtime data readers/renderers yet. The five-layer work is currently architecture contracts only; Android still renders Province.
 - [!] Fit-to-world still requests LOD0 chunks. LOD1 changes spatial grouping only; it is not geometrically simplified.
 - [!] No measured memory, frame-time, thermal, battery or long-session result exists on the physical 2 GB Android handset.
-- [!] Arbitrary disconnected concave/multipolygon clipping, exhaustive reconstructed seam equivalence and continuous fuzzing remain open.
+- [!] Arbitrary disconnected concave/multipolygon clipping, exhaustive reconstructed seam equivalence and continuous geometry/property fuzzing remain open.
 - [x] The organic compiler fixture is captured as a deterministic CI test: 467 LOD0 and 325 LOD1 fragment records, with per-province source-to-output area conservation in both LODs.
 - [!] The active 200-province map is synthetic test geography, not licensed production geography.
 
@@ -72,7 +72,7 @@ These are design constraints, not optional future polish:
 6. [x] Implement the shared bounded per-layer IO scheduling foundation. It provides five fair layer queues, bounded global/per-layer quotas, HIGH/NORMAL/LOW priority with bounded bursts, cancellation, viewport retention and shutdown. Province IO stages decoded chunks in the byte-bounded CPU cache; the GL thread uploads at most one missing GPU chunk per frame. Other layer producers remain separate layer implementation work.
 7. [x] Define the STGMAP02 v1 migration boundary in `docs/stgmap02-v1-layer-migration.md`. The converter, new Province/Terrain/Elevation payload formats and runtime activation remain open.
 8. [x] Add fixed byte-level conformance, mutation and continuous fuzz coverage for current formats. SHA-256 known vectors and fixed STGLYR01 writer (185 bytes), generated Province catalog (190 bytes), STGMAP02 manifest (166 bytes), STGTOP02 topology (56 bytes) and STGCHK02 chunk (112 bytes) vectors pass. Deterministic mutation/truncation corpora are supplemented by scheduled Clang libFuzzer runs under ASan/UBSan for all four readers. Future independent layer payload formats need their own vectors and fuzz coverage.
-9. [x] Capture the organic 200-province fixture deterministically: 467 Province fragment records at LOD0 and 325 at LOD1, with per-province area conservation. Add a separate 400-province organic showcase package (300/100 landmass split) to Android and native package integration tests.
+9. [x] Capture the organic 200-province fixture deterministically: 467 Province fragment records at LOD0 and 325 at LOD1, with per-province area conservation. Add a separate 400-province organic showcase package (180/100/70/50 four-landmass split) to Android and native package integration tests.
 
 ---
 
@@ -837,7 +837,7 @@ A completed checkbox means the described acceptance criterion is implemented and
 - The Android mesh builder now removes near-duplicate/collinear fragment vertices before ear clipping and rejects candidate ears whose diagonal crosses the remaining polygon boundary or leaves the polygon.
 - Regression coverage checks reversed clipping invariance, exact opposite direction for shared organic segments, province-ID presence in both LODs, and deterministic chunk-reader byte-mutation/truncation behavior.
 - These changes require CI and a new handset visual check. They are not yet proof that all tiny seams are eliminated.
-- Genuine geometric LOD/simplification, disconnected concave/multipolygon clipping, comprehensive topology coverage tests, continuous fuzzing, streaming telemetry/fallback, map-layer UI, real-world geography and target-device  remain outstanding as detailed above.
+- Genuine geometric LOD/simplification, disconnected concave/multipolygon clipping, comprehensive topology coverage tests, continuous geometry/property fuzzing, streaming telemetry/fallback, map-layer UI, real-world geography remain outstanding as detailed above.
 
 ## Runtime cache diagnostics checkpoint
 
@@ -1051,7 +1051,7 @@ A completed checkbox means the described acceptance criterion is implemented and
 - Shared scheduler: five fair layer queues, bounded global/per-layer quotas, HIGH/NORMAL/LOW priorities with bounded bursts, queued/in-flight cancellation, viewport retention, cancellation-aware bounded reads, shutdown and identity-safe completion. Province work uses HIGH priority.
 - IO/decode workers publish into the bounded native CPU cache; GL-thread rendering consumes that cache and uploads at most one missing GPU chunk per frame. CPU and GPU cache budgets remain independent.
 - Clang libFuzzer exercises the STGMAP02 manifest, STGTOP02 topology, STGLYR01 catalog and STGCHK02 chunk readers. CI runs valid-seed sanitizer fuzzing on PRs/pushes and a longer nightly session.
-- Android's synthetic showcase is a separate 400-province organic map: 300 provinces on the main landmass and 100 on the smaller one, curved shared borders, one lake hole, chunked STGMAP02 data and Province-only STGLYR01 startup verification. The 200-province fixture remains for regression.
+- Android's synthetic showcase is a separate 400-province organic map: 180/100/70/50 provinces across four separated landmasses, curved shared borders, one lake hole, chunked STGMAP02 data and Province-only STGLYR01 startup verification. The 200-province fixture remains for regression.
 - This does not add independent Elevation/Terrain/Political runtime layers. Those remain later work; legacy terrain colouring/elevation fields remain STGMAP02 v1 compatibility data.
 
 
@@ -1062,3 +1062,10 @@ A completed checkbox means the described acceptance criterion is implemented and
 - Android CI: https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51422850597 — Kotlin tests passed; debug APK built and uploaded.
 - Continuous fuzz CI: https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51422850600 — Clang libFuzzer with ASan/UBSan built, generated valid seeds and completed the PR fuzz window without sanitizer findings.
 - The Android app now packages the 400-province organic showcase; the 200-province fixture remains a regression baseline. The map's catalog is still Province-only, and legacy STGMAP02 terrain data is not an independent Terrain/Elevation layer.
+
+
+## Four-landmass 400-province showcase refinement
+
+- The 400-province Android showcase now uses a dedicated generator, `tools/generate_organic_400_map.py`, rather than a province-count parameter on the retained 200-province generator.
+- Distribution: 180, 100, 70 and 50 provinces across four separated organic landmasses. The fixture has 19,728 curved-edge vertices, one interior lake hole, 185 STGMAP02 chunks and a 446,632-byte package.
+- The native integration test and daily/PR reader-fuzz corpus now generate and consume this exact four-landmass package. The 200-province generator and 467/325 fragment regression remain unchanged.
