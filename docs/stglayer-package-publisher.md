@@ -39,3 +39,8 @@ Completed files are reopened with a writable, no-follow descriptor before fsync.
 ## POSIX host package reader — next A0 step
 
 Implement a reader that treats `active.stglayer` as untrusted input: accept only a bounded generation identifier with no separators, resolve only under `packages/`, load the bounded catalog, run the strict STGLYR01 reader, then preflight every payload digest before exposing the package as ready. Do not delete old generations without a reader lease/refcount or another safe reclamation policy.
+
+
+## POSIX active package reader
+
+The host reader accepts only a bounded numeric/hyphen generation ID ending in one newline. It resolves the package directory and catalog using descriptor-relative opens with no-follow semantics, parses the catalog within the 64 KiB format bound, then preflights every layer payload digest before returning a ready catalog. Nested payload path components are opened relative to the package directory without following symlinks. Optional layer failures remain isolated; a required-layer failure prevents the destination catalog from being updated.
