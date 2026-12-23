@@ -299,9 +299,13 @@ private class NativeMapSurfaceRenderer(
     private var stgMap02IndexHandle = 0L
     private val stgMap02Lock = Any()
     private val pendingChunkLoads = ConcurrentHashMap.newKeySet<Int>()
+    private val failedChunkLoads = ConcurrentHashMap.newKeySet<Int>()
+    private val layerWorkScheduler = LayerWorkScheduler(maximumPending = 64, maximumPendingPerLayer = 32)
+    private val schedulerLock = Any()
+    private var layerWorkerActive = false
     private val totalChunkLoads = AtomicLong(0L)
     private val chunkLoader = ThreadPoolExecutor(
-        1, 1, 0L, TimeUnit.MILLISECONDS, ArrayBlockingQueue(64)
+        1, 1, 0L, TimeUnit.MILLISECONDS, ArrayBlockingQueue(1)
     )
     @Volatile private var viewportAspect = 1.0F
     @Volatile var visibleChunkIndices: IntArray = intArrayOf()
@@ -424,55 +428,87 @@ private class NativeMapSurfaceRenderer(
         handle != 0L && NativeBridge.nativeIsStgMap02ChunkCached(handle, chunkIndex)
     }
 
-    private fun scheduleVisibleChunkLoads(indices: IntArray) {
-        val candidates = ChunkLoadPlanner.scheduleCandidates(
-            indices, ::isChunkCached, pendingChunkLoads
-        )
-        for (chunkIndex in candidates) {
-            try {
-                chunkLoader.execute {
-                    try {
-                        // Recheck because a queued request may have populated the cache.
-                        if (!isChunkCached(chunkIndex)) {
-                            val relativePath = synchronized(stgMap02Lock) {
-                                val handle = stgMap02IndexHandle
-                                if (handle == 0L) null
-                                else NativeBridge.nativeGetStgMap02ChunkPath(handle, chunkIndex)
-                            }
-                            if (!relativePath.isNullOrBlank()) {
-                                val bytes = assets.open(
-                                    "maps/organic_200_stgmap02/" + relativePath
-                                ).use { readBounded(it, 8 * 1024 * 1024) }
-                                if (bytes != null) {
-                                    synchronized(stgMap02Lock) {
-                                        val handle = stgMap02IndexHandle
-                                        if (handle != 0L &&
-                                            NativeBridge.nativeCacheStgMap02Chunk(
-                                                handle, chunkIndex, bytes
-                                            )) {
-                                            totalChunkLoads.incrementAndGet()
-                                            requestFrame()
-                                        }
-                                    }
-                                } else {
-                                    onMapError("STGMAP02 chunk $chunkIndex exceeds the 8 MiB read limit.")
-                                }
+    private fun scheduleVisibleChunkLoads(indices: IntArray, retryFailures: Boolean = true) {
+        if (retryFailures) failedChunkLoads.clear()
+        for (chunkIndex in indices) {
+            if (chunkIndex < 0 || chunkIndex in failedChunkLoads || isChunkCached(chunkIndex)) continue
+            val accepted = layerWorkScheduler.enqueue(
+                LayerWorkScheduler.Layer.PROVINCE, chunkIndex
+            ) {
+                // Recheck because another request may have populated the cache.
+                if (!isChunkCached(chunkIndex)) {
+                    val relativePath = synchronized(stgMap02Lock) {
+                        val handle = stgMap02IndexHandle
+                        if (handle == 0L) null
+                        else NativeBridge.nativeGetStgMap02ChunkPath(handle, chunkIndex)
+                    }
+                    if (relativePath.isNullOrBlank()) {
+                        throw IllegalStateException("chunk path is missing")
+                    }
+                    val bytes = assets.open(
+                        "maps/organic_200_stgmap02/" + relativePath
+                    ).use { readBounded(it, 8 * 1024 * 1024) }
+                        ?: throw IllegalStateException("chunk exceeds the 8 MiB read limit")
+                    synchronized(stgMap02Lock) {
+                        val handle = stgMap02IndexHandle
+                        if (handle != 0L) {
+                            if (NativeBridge.nativeCacheStgMap02Chunk(handle, chunkIndex, bytes)) {
+                                totalChunkLoads.incrementAndGet()
+                                requestFrame()
+                            } else {
+                                throw IllegalStateException("native chunk cache rejected the payload")
                             }
                         }
-                    } catch (error: Exception) {
-                        onMapError("STGMAP02 chunk $chunkIndex failed to load: " +
-                            (error.message ?: "unknown error"))
-                    } finally {
-                        pendingChunkLoads.remove(chunkIndex)
-                        refreshDiagnostics()
-                        completePendingTapIfReady()
                     }
                 }
-            } catch (_: RejectedExecutionException) {
-                pendingChunkLoads.remove(chunkIndex)
             }
+            if (accepted) pendingChunkLoads.add(chunkIndex)
         }
+        dispatchNextLayerWork()
         refreshDiagnostics()
+    }
+
+    /**
+     * Dispatches one fair-queue request at a time. Each request is isolated:
+     * exceptions release its quota and do not stop other layers from progressing.
+     */
+    private fun dispatchNextLayerWork() {
+        val request = synchronized(schedulerLock) {
+            if (layerWorkerActive) null
+            else layerWorkScheduler.pollNext()?.also { layerWorkerActive = true }
+        } ?: return
+
+        try {
+            chunkLoader.execute {
+                try {
+                    request.action()
+                } catch (error: Exception) {
+                    if (request.layer == LayerWorkScheduler.Layer.PROVINCE) {
+                        failedChunkLoads.add(request.key)
+                    }
+                    onMapError("Map layer ${request.layer} item ${request.key} failed: " +
+                        (error.message ?: "unknown error"))
+                } finally {
+                    layerWorkScheduler.complete(request)
+                    if (request.layer == LayerWorkScheduler.Layer.PROVINCE) {
+                        pendingChunkLoads.remove(request.key)
+                    }
+                    // Refill any quota-limited visible work before selecting the next layer.
+                    scheduleVisibleChunkLoads(visibleChunkIndices, retryFailures = false)
+                    refreshDiagnostics()
+                    completePendingTapIfReady()
+                    synchronized(schedulerLock) { layerWorkerActive = false }
+                    dispatchNextLayerWork()
+                }
+            }
+        } catch (_: RejectedExecutionException) {
+            layerWorkScheduler.complete(request)
+            if (request.layer == LayerWorkScheduler.Layer.PROVINCE) {
+                pendingChunkLoads.remove(request.key)
+            }
+            synchronized(schedulerLock) { layerWorkerActive = false }
+            dispatchNextLayerWork()
+        }
     }
 
     private fun refreshDiagnostics() {
