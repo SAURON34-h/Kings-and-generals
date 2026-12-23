@@ -122,6 +122,7 @@ All five layers are intended to have independent source data, formats, storage, 
 - [x] Support polygon holes in the compiler, reader and runtime triangulation.
 - [x] Generate the current organic 200-province/two-landmass stress fixture.
 - [~] Improve concave province clipping across chunk boundaries using canonical shared-edge intersection precision. Disconnected concave intersections and full arbitrary multipolygon clipping remain open.
+- [ ] Reproduce the reported 467-piece compiler output as a deterministic CI fixture; assert no missing/duplicate fragments and area conservation against source province geometry across chunks/LODs. The report has not yet been captured as a committed reproducible test.
 - [~] Validate duplicate IDs, missing references, self-intersections, degenerate rings and invalid province-local references. Terrain classification is owned by the separate Terrain layer. Existing checks cover important cases, but exhaustive coverage and topology validation remain open.
 - [~] Prove cross-chunk seam equivalence and cross-LOD identity. Shared-edge direction and both-LOD ID-presence tests exist; reconstructed-boundary equivalence is not yet exhaustive.
 - [ ] Implement topology-preserving geometric simplification and a genuine overview LOD.

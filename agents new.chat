@@ -565,3 +565,9 @@ Branch: `feature/android-stgmap02-runtime-foundation`.
 - Added native contracts for per-layer CPU/GPU/staging allocations under aggregate caps, deterministic render order, independent visibility and per-layer lifecycle transitions.
 - Render order contract: Elevation → Terrain → Hydrography → Province boundaries/interaction → Political. This is a contract only; Android still renders Province only.
 - Serialized catalog parsing, actual shared async scheduling, future layer runtimes and target-device profiling remain open.
+
+
+## Province compiler area-conservation follow-up
+
+- A 467-piece build with no reported area errors was reported during the current map work, but the exact generated input/output and assertion are not yet pinned in repository CI.
+- Before treating this as verified, add a deterministic fixture that asserts emitted fragment count, no missing/duplicate fragments and source-to-output area conservation across chunk boundaries and supported LODs.
