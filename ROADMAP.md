@@ -2,8 +2,8 @@
 
 **Status date:** 23 December 2026  
 **Repository:** [SAURON34-h/Kings-and-generals](https://github.com/SAURON34-h/Kings-and-generals)  
-**Current branch:** `main` (PR #27 merged).
-**Current checkpoint:** PR #27 was squash-merged to `main` as `e07645067772e2f5f6403133b042e1b205dff474`. Native and Python CI passed; Kotlin unit tests and Android debug build passed. Android now skips resident CPU-cache chunks and displays cache payload MiB/budget, cached/total chunk counts and cumulative successful loads. Fit-to-world still uses LOD0; genuine geometric LOD is not implemented. Physical 2 GB handset profiling and broader geometry validation remain open.
+**Current branch:** `foundation/map-layer-descriptor-contract` (implementation and CI pending).
+**Current checkpoint:** PR #27 was squash-merged to `main` as `e07645067772e2f5f6403133b042e1b205dff474`; native/Python/Kotlin tests and Android debug build passed. Android skips resident CPU-cache chunks and displays cache payload MiB/budget, cached/total chunk counts and cumulative successful loads. Current branch adds a shared in-memory descriptor contract for independent Province, Geography and Political layers. Fit-to-world still uses LOD0; genuine geometric LOD is not implemented. Physical 2 GB handset profiling and broader geometry validation remain open.
 
 This roadmap describes the intended path from the current foundation to a polished, release-ready Android grand-strategy game engine and a playable game built on it. It is a dependency-aware plan, not a promise of dates. A phase is not complete just because code exists: its acceptance criteria and tests must pass.
 
@@ -103,7 +103,7 @@ All three layers are rendered together at runtime, but their source data, compil
 - [x] Keep STGMAP01 reader/compiler compatibility for host-side legacy fixtures only; the reader and legacy mesh builder are excluded from Android builds, and no STGMAP01 JNI loading path remains.
 - [x] Establish a 200-province organic synthetic fixture across two landmasses for current visual and integration testing.
 - [!] Validate the latest border precision/triangulation changes on the physical handset; CI is not a substitute for visual inspection.
-- [ ] Add independent layer descriptors, schema/version compatibility rules and cross-layer reference validation.
+- [~] Add independent layer descriptors, schema/version compatibility rules and cross-layer reference validation. An in-memory descriptor set and map-local province-reference validator are being implemented; serialized catalog loading and each layer reader's supported data-format matrix remain open.
 - [ ] Define layer-specific memory budgets and shared renderer scheduling without merging layer ownership.
 - [ ] Add cross-layer render-order, visibility and lifecycle tests.
 
@@ -835,3 +835,13 @@ A completed checkbox means the described acceptance criterion is implemented and
 - Added a compact overlay showing decoded CPU cache payload MiB / budget, cached chunks / total chunks and cumulative successful chunk loads.
 - The displayed resident-byte figure accounts vector capacities, not allocator overhead, GPU/driver memory or total process RSS.
 - The app still requests LOD0 at every zoom. Fit-to-world may load all LOD0 chunks until genuine simplification, zoom-based LOD selection and fallback streaming are implemented.
+
+
+## Independent map-layer descriptor contract — 23 December 2026
+
+- Added a shared descriptor type for Province, Geography and Political layers without changing the fixed STGMAP02 manifest header or consuming reserved bytes.
+- Descriptor validation enforces one Province layer, no duplicate layer kinds, non-empty map identity, matching map-set/era-map/revision/coordinate-reference/province-count metadata and a supported descriptor schema major.
+- Descriptor minor revisions are backward-compatible only when additions are optional; each layer's data-format major remains the responsibility of its own reader.
+- Added cross-layer province-reference validation against the exact era-map ID and map-local province-count range.
+- This is an in-memory contract and validator. Serialized catalog parsing, content-hash verification and format-specific reader compatibility tests remain open.
+- Layer-specific CPU/GPU/staging budgets, shared render scheduling and cross-layer composition/lifecycle tests remain open; Geography and Political runtime layers do not exist yet.

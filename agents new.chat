@@ -6,6 +6,7 @@
 
 - Repository: https://github.com/SAURON34-h/Kings-and-generals
 - Main baseline: PR #27 merged as `e07645067772e2f5f6403133b042e1b205dff474`.
+- Current branch: `foundation/map-layer-descriptor-contract`.
 - Engine: **Strategos Maximum**
 - Native Android: Kotlin shell, C++20 core, JNI, OpenGL ES 3.0.
 - Design target: deep, modular grand strategy; 2 GB RAM is the minimum design target, not yet a verified performance claim.
@@ -543,3 +544,13 @@ Branch: `feature/android-stgmap02-runtime-foundation`.
 - Resident CPU cache chunks are no longer queued for repeated asset reads; a worker-side cache check closes the scheduling race.
 - Diagnostics overlay shows decoded CPU cache payload usage, loaded/total chunks and cumulative successful insertions. It is not total process RAM.
 - LOD0 remains selected at every zoom; genuine simplified overview LOD remains open.
+
+
+## Independent map-layer descriptor contract — 23 December 2026
+
+- Added shared in-memory descriptor metadata for Province, Geography and Political layers. It is separate from STGMAP02's fixed manifest header.
+- The layer-set validator requires exactly one Province descriptor, unique layer kinds and matching map-set ID, era-map ID/revision, coordinate-reference ID and province count.
+- Descriptor schema major 1 is supported; minor revisions may add optional fields only. Each layer's own data-format major is checked by its format reader.
+- Cross-layer province references must match the active era-map ID and stay within the province layer's map-local ID range.
+- Native tests cover valid independent layer versions, duplicate/missing layers, schema-major rejection, mismatched era revisions, cross-era references and out-of-range province IDs.
+- This does not yet implement a serialized layer catalog, content-hash verification, runtime Geography/Political layers, layer-specific memory budgets or renderer composition.
