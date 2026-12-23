@@ -58,10 +58,14 @@ Sha256Digest ComputeSha256(const std::span<const std::byte> bytes) noexcept {
  Sha256Hasher hasher;Sha256Digest digest{};if(!hasher.Update(bytes)||!hasher.Finalize(digest))return {};return digest;
 }
 
-bool VerifySha256(const std::span<const std::byte> bytes,const Sha256Digest& expected) noexcept {
- const auto actual=ComputeSha256(bytes);std::uint8_t difference=0;
- for(std::size_t i=0;i<actual.size();++i)difference|=static_cast<std::uint8_t>(std::to_integer<std::uint8_t>(actual[i])^std::to_integer<std::uint8_t>(expected[i]));
+bool Sha256DigestsEqual(const Sha256Digest& left,const Sha256Digest& right) noexcept {
+ std::uint8_t difference=0;
+ for(std::size_t i=0;i<left.size();++i)difference|=static_cast<std::uint8_t>(std::to_integer<std::uint8_t>(left[i])^std::to_integer<std::uint8_t>(right[i]));
  return difference==0U;
+}
+
+bool VerifySha256(const std::span<const std::byte> bytes,const Sha256Digest& expected) noexcept {
+ return Sha256DigestsEqual(ComputeSha256(bytes),expected);
 }
 
 }  // namespace strategos::map

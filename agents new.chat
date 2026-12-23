@@ -632,3 +632,12 @@ Branch: `feature/android-stgmap02-runtime-foundation`.
 - Native tests passed standard vectors for empty input, `abc`, a multi-block NIST message and one million `a` bytes, plus incremental update and mismatch tests (native run `51385790374`).
 - Android Kotlin tests and debug APK build/upload passed (run `51385790260`).
 - This primitive is not yet integrated into STGLYR01 package activation. Next work must stream each layer payload in bounded chunks, enforce its catalog-declared byte length and reject SHA-256 mismatches before activation.
+
+
+## Bounded layer payload verifier — current work
+
+- Active branch: `feature/a0-layer-payload-verifier`, based on main after PR #31.
+- `LayerPayloadStream` is a forward-only read interface. `VerifyLayerPayloadDigest` uses a fixed 8 KiB stack buffer, feeds incremental SHA-256, and enforces a caller-supplied maximum byte count.
+- It rejects IO errors, malformed/zero-progress reads, size-limit overflow and digest mismatches. Empty payloads are supported when the configured maximum is zero.
+- Tests cover fragmented streams, valid/mismatched digests, size limits, read errors, malformed reads and empty payloads.
+- The verifier is not yet integrated with STGLYR01 catalog entries or package activation. Do not claim payload protection until the package loader opens the safe catalog path, verifies the entire stream and only then activates the layer.

@@ -49,7 +49,7 @@ Records are sorted by increasing layer kind and may not repeat a kind. Province 
 
 Every layer path is safe and relative. Reject absolute paths (including drive-letter paths), colons, backslashes, NUL, empty segments, `.` and `..` segments, and duplicate paths. Validate before any future package-opening operation. The v1 reader never opens paths.
 
-Every payload digest must be nonzero. STGLYR01 stores the expected SHA-256 but its metadata reader does not open payloads. A streaming, allocation-free SHA-256 helper with standard test vectors is now implemented; package activation must still call it while reading each layer payload.
+Every payload digest must be nonzero. STGLYR01 stores the expected SHA-256 but its metadata reader does not open payloads. A streaming, allocation-free SHA-256 helper and a bounded `LayerPayloadStream` verifier are implemented. The verifier hashes in 8 KiB chunks, enforces a caller-supplied maximum byte count and rejects digest mismatches; package activation must still open the safe catalog path and call the verifier before activation.
 
 ## Compatibility
 

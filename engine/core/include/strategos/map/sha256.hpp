@@ -24,6 +24,7 @@ private:
 };
 
 [[nodiscard]] Sha256Digest ComputeSha256(std::span<const std::byte> bytes) noexcept;
+[[nodiscard]] bool Sha256DigestsEqual(const Sha256Digest& left, const Sha256Digest& right) noexcept;
 [[nodiscard]] bool VerifySha256(std::span<const std::byte> bytes, const Sha256Digest& expected) noexcept;
 
 }  // namespace strategos::map
