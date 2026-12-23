@@ -50,8 +50,10 @@ LayerPackagePublishResult PublishLayerPackage(
         seen_limits[index] = true;
     }
     for (const auto& entry : catalog.layers) {
-        if (!KnownLayer(entry.descriptor.kind) || FindLimit(entry.descriptor.kind, limits) == nullptr ||
-            entry.manifest_path == kStgLayerCatalogPackagePath) {
+        if (!KnownLayer(entry.descriptor.kind) || entry.manifest_path == kStgLayerCatalogPackagePath) {
+            return {LayerPackagePublishCode::kInvalidCatalog, entry.descriptor.kind};
+        }
+        if (FindLimit(entry.descriptor.kind, limits) == nullptr) {
             return {LayerPackagePublishCode::kInvalidLimits, entry.descriptor.kind};
         }
     }
