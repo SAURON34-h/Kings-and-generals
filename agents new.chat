@@ -543,3 +543,12 @@ Branch: `feature/android-stgmap02-runtime-foundation`.
 - Resident CPU cache chunks are no longer queued for repeated asset reads; a worker-side cache check closes the scheduling race.
 - Diagnostics overlay shows decoded CPU cache payload usage, loaded/total chunks and cumulative successful insertions. It is not total process RAM.
 - LOD0 remains selected at every zoom; genuine simplified overview LOD remains open.
+
+
+## A0 five-layer contract checkpoint — 23 December 2026
+
+- User clarified that topology, elevation and terrain are distinct systems. The map architecture is now five independently stored/versioned layers: Province, Topology, Elevation, Terrain and Political.
+- Added docs/map-layer-contract.md defining canonical layer IDs, descriptor fields, major/minor/patch compatibility, required/optional behavior, cross-layer references, per-layer budgets, lifecycle isolation and deterministic composition.
+- Updated ROADMAP.md to sequence Province → Topology → Elevation → Terrain → Political, followed by shared five-layer integration. Real-world geography remains deferred.
+- This is a contract/documentation checkpoint only. Runtime descriptors, compatibility enforcement, cross-layer validation, memory-budget enforcement and tests remain open; do not mark A0 complete until implemented and CI-verified.
+- Current branch: feature/a0-independent-map-layer-contracts; baseline main: a199fa5c390d355577f4dff00756b6ee43437441.

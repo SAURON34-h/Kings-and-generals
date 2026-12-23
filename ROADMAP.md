@@ -69,23 +69,23 @@ These are design constraints, not optional future polish:
 
 ---
 
-## 1. Phase A — Three-layer map foundation
+## 1. Phase A — Independent map foundation
 
 **Priority:** Current critical path  
-**Architecture:** Three independently stored layers, composed by one runtime renderer.  
-**Implementation order:** Province layer first, then topology/geography, then political. Do not begin the next layer until the previous layer meets its exit gate.
+**Architecture:** Five independently stored and versioned map layers, composed by one runtime renderer.  
+**Implementation order:** Province → Topology → Elevation → Terrain → Political. Do not begin the next production layer until the previous layer meets its exit gate. A0 defines shared contracts and can proceed across all layers without starting their feature implementations.
 
-### Three-layer architecture contract
-
-The map is divided into three independently stored and versioned data layers:
+### Five-layer architecture contract
 
 1. **Province layer:** province polygons, borders, stable province identity, adjacency, coastlines and province interaction.
-2. **Topology and geography layer:** rivers, mountain ranges, elevation/2.5D relief, terrain shading, water bodies and other physical geography.
-3. **Political layer:** country ownership, political colours, political borders and other political overlays. Political colours are composited over the province and geography layers.
+2. **Topology layer:** geographic connectivity and feature networks: river courses, tributaries, junctions, river mouths, lake connections and explicit physical-feature relationships. It describes connectivity, not height or surface classification.
+3. **Elevation layer:** sampled or tiled height fields, elevation references, vertical datum, relief and configurable vertical exaggeration. It owns height values, not terrain categories.
+4. **Terrain layer:** surface classification (plains, forest, desert, hills, mountains, wetlands, etc.), terrain appearance and terrain-specific movement/interaction rules. It consumes elevation/topology through explicit references but does not own either dataset.
+5. **Political layer:** country ownership, political colours, political borders and political overlays. Mutable ownership is separate from all static physical layers.
 
-All three layers are rendered together at runtime, but their source data, compiled assets, caches and mutable state remain separate. The renderer composes them in a defined order; a change to political ownership must not rebuild province geometry or geographic assets. Layer interfaces use stable map/province identity and explicit versioned references rather than sharing renderer-owned objects.
+Every layer has its own descriptor, schema version, storage namespace, cache budget, validation rules and lifecycle. Layers share a versioned map descriptor, coordinate reference and stable province references where required; they must not share renderer-owned mutable objects. A layer may be absent only when its descriptor explicitly declares it optional. Unknown required layer versions/features fail safely; optional unsupported features may be skipped only when the descriptor marks them optional.
 
-**Required render composition:** base geography/relief → province geometry and borders → political ownership/colour overlays → interaction highlights and UI markers. The implementation may optimize draw order or batching, but must preserve independent data ownership and visual composition.
+**Required composition:** elevation/relief base → terrain surface styling → topology feature overlays → province geometry/borders → political ownership/borders → interaction highlights and UI markers. Renderer batching may optimize this order but must preserve independent ownership and deterministic composition. Terrain must not be derived destructively from elevation; elevation and terrain can be changed, rebuilt or versioned independently.
 
 ### A0. Shared map foundation — completed and partially completed
 
@@ -103,8 +103,8 @@ All three layers are rendered together at runtime, but their source data, compil
 - [x] Keep STGMAP01 reader/compiler compatibility for host-side legacy fixtures only; the reader and legacy mesh builder are excluded from Android builds, and no STGMAP01 JNI loading path remains.
 - [x] Establish a 200-province organic synthetic fixture across two landmasses for current visual and integration testing.
 - [!] Validate the latest border precision/triangulation changes on the physical handset; CI is not a substitute for visual inspection.
-- [ ] Add independent layer descriptors, schema/version compatibility rules and cross-layer reference validation.
-- [ ] Define layer-specific memory budgets and shared renderer scheduling without merging layer ownership.
+- [~] Define the five-layer taxonomy and independent ownership contract in docs/map-layer-contract.md; runtime implementation remains open.\n- [ ] Add independent runtime layer descriptors, schema/version compatibility rules and cross-layer reference validation.
+- [ ] Define enforceable per-layer memory budgets and shared renderer scheduling without merging layer ownership.
 - [ ] Add cross-layer render-order, visibility and lifecycle tests.
 
 ### A1. Province layer — FIRST IMPLEMENTATION PRIORITY
@@ -144,28 +144,28 @@ All three layers are rendered together at runtime, but their source data, compil
 
 **Province layer exit gate:** Organic province polygons and borders render without critical seams; holes, islands and complex boundaries behave correctly; stable province IDs, picking and selection work; genuine LOD and fallback streaming are validated; memory/performance are measured on the 2 GB target device. Only then begin the topology/geography layer.
 
-### A2. Topology and geography layer — SECOND
+### A2. Topology layer — SECOND
 
-**Scope:** Physical geography is independently stored from province polygons and political ownership. Geography can cross province boundaries and must not be artificially split or duplicated merely because province borders exist.
+**Scope:** Connectivity and physical-feature networks are independent of province partitions, elevation values and terrain classification. Features can cross province boundaries and must remain continuous.
 
-- [ ] Define a versioned geography-layer format and manifest, independent of STGMAP02 province geometry.
-- [ ] Define coordinate/projection and elevation reference conventions shared through an explicit map descriptor.
+- [ ] Define a versioned topology-layer format and manifest, independent of STGMAP02 province geometry.
+- [ ] Define topology feature IDs, directed/undirected edge semantics, junction identity and explicit cross-layer references through the shared map descriptor.
 - [ ] Add geographic feature IDs and topology for connected rivers, tributaries, river mouths and lake connections.
 - [ ] Render rivers as continuous features across multiple provinces, with zoom-aware width and detail.
-- [ ] Add mountain ranges and mountain features that can cross multiple province boundaries.
+- [ ] Add mountain-range connectivity and feature relationships that can cross multiple province boundaries.
 - [ ] Add elevation data and a 2.5D relief representation with configurable vertical exaggeration.
 - [ ] Add terrain shading, slope/height cues and consistent lighting.
 - [ ] Store water bodies, coastlines and inland lakes as geography features, with explicit references to province geometry where needed.
 - [ ] Add geography-layer chunking, streaming, cache budgets and LOD appropriate to feature types.
 - [ ] Add topology validation for disconnected river segments, invalid junctions, overlapping features and elevation gaps.
-- [ ] Add layer visibility controls for rivers, mountains, elevation, terrain shading and water.
+- [ ] Add topology visibility controls for river networks, mountain-range networks and water connectivity.
 - [ ] Ensure geographic features remain continuous across province and chunk boundaries.
 - [ ] Add automated cross-layer alignment tests against the province layer.
-- [ ] Profile geography rendering and memory independently and in combination with the province layer.
+- [ ] Profile topology storage, traversal and rendering independently and in combination with the province layer.
 
-**Geography layer exit gate:** Rivers and physical features remain continuous across provinces/chunks, elevation and 2.5D shading are stable at supported zoom levels, independent storage/streaming works, and combined rendering stays within measured device budgets.
+**Topology layer exit gate:** Feature networks remain continuous and correctly connected across provinces/chunks, independent storage/streaming works, and combined rendering stays within measured device budgets.
 
-### A3. Political layer — THIRD
+### A3. Elevation layer — THIRD\n\n**Scope:** Height is a distinct physical dataset. It must not be embedded in province geometry or conflated with terrain categories.\n\n- [ ] Define an independently versioned elevation format, manifest and vertical datum/reference convention.\n- [ ] Define elevation sampling/tile resolution, interpolation and no-data semantics.\n- [ ] Add tiled elevation data with bounded streaming, cache budgets and LOD.\n- [ ] Add a 2.5D relief representation with configurable vertical exaggeration.\n- [ ] Add slope/height derivation as read-only products, without mutating source elevation.\n- [ ] Validate seams, voids, extrema, datum compatibility and alignment with the shared map coordinate descriptor.\n- [ ] Add elevation visibility/style controls and cross-layer alignment tests.\n- [ ] Profile elevation storage, decode, GPU upload and combined memory on the 2 GB target device.\n\n**Elevation layer exit gate:** Elevation tiles align without visible seams, datum/sampling semantics are explicit, independent streaming and caching work, and combined memory/frame-time budgets are measured.\n\n### A4. Terrain layer — FOURTH\n\n**Scope:** Terrain is an independently authored classification and presentation/rules dataset. It may reference elevation-derived slope/height but must not store duplicate elevation values.\n\n- [ ] Define an independently versioned terrain format, manifest and terrain-catalog schema.\n- [ ] Define stable terrain IDs, display metadata and configurable rule properties.\n- [ ] Support multiple terrain classifications per cell/feature where the schema requires it, without hard-coding a fixed era roster.\n- [ ] Add terrain styling/shading as a separate renderer pass over the elevation base.\n- [ ] Define explicit terrain-to-elevation/topology references and validate missing or incompatible references.\n- [ ] Add terrain chunking, streaming, cache budgets, LOD and visibility/style controls.\n- [ ] Keep terrain movement/rule modifiers data-driven and separate from visual colour values.\n- [ ] Test terrain transitions, province-boundary continuity and elevation alignment.\n- [ ] Profile terrain storage/rendering independently and combined with all preceding layers.\n\n**Terrain layer exit gate:** Terrain categories and rules can change independently of elevation/topology/province geometry, references validate, and combined rendering meets measured device budgets.\n\n### A5. Political layer — FIFTH
 
 **Scope:** Mutable political state and country colours, independently stored from immutable province and geography data.
 
@@ -184,9 +184,9 @@ All three layers are rendered together at runtime, but their source data, compil
 
 **Political layer exit gate:** Ownership and political colours update independently, remain correctly aligned over both underlying layers, survive save/load and era-map transitions, and do not force static geometry rebuilds.
 
-### A4. Shared three-layer integration and map presentation
+### A6. Shared five-layer integration and map presentation
 
-- [ ] Implement a renderer composition contract that draws all three layers together while keeping their data and caches separate.
+- [ ] Implement a renderer composition contract that draws all five layers together while keeping their data and caches separate.
 - [ ] Define deterministic layer order, blending, depth/2.5D rules and interaction-highlight priority.
 - [ ] Add independent per-layer visibility, opacity and style controls.
 - [ ] Add data-driven cities, capitals, ports and other map markers as a separate presentation/overlay interface; markers must not become embedded in province geometry.
@@ -196,9 +196,9 @@ All three layers are rendered together at runtime, but their source data, compil
 - [ ] Confirm combined memory and frame-time budgets on the target 2 GB Android handset.
 - [ ] Keep UI/accessibility concerns in presentation components, not in map data formats.
 
-### A5. Real-world geography and production map — DEFERRED
+### A7. Real-world geography and production map — DEFERRED
 
-These tasks remain Phase A map work, but must not delay the synthetic Province Layer engineering sequence. Begin them only when the synthetic three-layer architecture and its data contracts are stable.
+These tasks remain Phase A map work, but must not delay the synthetic Province Layer engineering sequence. Begin them only when the synthetic five-layer architecture and its data contracts are stable.
 
 - [ ] Select properly licensed source geography and document attribution and redistribution rights.
 - [ ] Establish a production projection and world-coordinate policy.
@@ -211,7 +211,7 @@ These tasks remain Phase A map work, but must not delay the synthetic Province L
 - [ ] Generate the first full playable world map only after regional validation.
 - [ ] Add map build provenance and source-license manifests.
 
-**Overall Phase A exit gate:** All three independently stored layers compose correctly at runtime; the Province Layer is fully validated before subsequent layers are started; geography is continuous across province boundaries; political state updates independently; licensed production geography compiles reproducibly; and combined rendering meets measured 2 GB target-device budgets.
+**Overall Phase A exit gate:** All five independently stored layers compose correctly at runtime; each layer meets its own exit gate in dependency order; political state updates independently; licensed production geography compiles reproducibly; and combined rendering meets measured 2 GB target-device budgets.
  
 ---
 
