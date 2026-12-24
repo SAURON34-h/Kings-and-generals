@@ -294,29 +294,69 @@ def clip_ring_components(points, bounds):
             if _point_in_ring(midpoint,source): add_segment(pa,pb)
 
     if not segments: return []
+
+    # A valid intersection can have components that touch at one point
+    # (for example, a concave notch tip exactly on a chunk edge). Such a
+    # vertex has multiple incoming and outgoing boundary edges. Pair each
+    # incoming edge with the outgoing edge immediately clockwise from its
+    # reverse ray: this is the planar face-tracing rule that keeps the
+    # touching components as separate rings instead of creating a bridge.
     outgoing={}
-    for a,b in segments: outgoing.setdefault(a,[]).append(b)
-    if any(len(ends)!=1 for ends in outgoing.values()):
-        raise CompileError("rectangle clipping produced an ambiguous boundary junction")
+    incoming={}
+    for a,b in segments:
+        outgoing.setdefault(a,[]).append(b)
+        incoming.setdefault(b,[]).append(a)
+    if set(outgoing)!=set(incoming):
+        raise CompileError("rectangle clipping produced an open boundary")
+
+    successors={}
+    tau=2.0*math.pi
+    for vertex,ends in outgoing.items():
+        starts=incoming[vertex]
+        if len(ends)!=len(starts):
+            raise CompileError("rectangle clipping produced an unbalanced boundary junction")
+        pairs=[]
+        for start_point in starts:
+            reverse_angle=math.atan2(start_point[1]-vertex[1],
+                                     start_point[0]-vertex[0])
+            choices=[]
+            for end_point in ends:
+                outgoing_angle=math.atan2(end_point[1]-vertex[1],
+                                           end_point[0]-vertex[0])
+                clockwise=(reverse_angle-outgoing_angle)%tau
+                choices.append((clockwise,end_point))
+            pairs.append((reverse_angle,start_point,sorted(choices)))
+        # Greedy minimum-turn matching is deterministic and one-to-one.
+        # The ordinary manifold case has one candidate; point-touch junctions
+        # are resolved by angular order around the shared coordinate.
+        pairs.sort(key=lambda item:(item[0],item[1]))
+        unused=set(ends)
+        for _,start_point,choices in pairs:
+            selected=next((end_point for _,end_point in choices
+                           if end_point in unused),None)
+            if selected is None:
+                raise CompileError("rectangle clipping could not pair a boundary junction")
+            unused.remove(selected)
+            successors[(start_point,vertex)]=(vertex,selected)
 
     remaining=set(segments)
     components=[]
     while remaining:
-        first=next(iter(remaining))
+        first=min(remaining)
         start=first[0]
         ring=[start]
         edge=first
         for _ in range(len(segments)+1):
             if edge not in remaining:
+                if edge==first: break
                 raise CompileError("rectangle clipping produced a repeated boundary edge")
             remaining.remove(edge)
             _,end=edge
             if end==start: break
             ring.append(end)
-            ends=outgoing.get(end,[])
-            if len(ends)!=1:
+            edge=successors.get(edge)
+            if edge is None:
                 raise CompileError("rectangle clipping produced an open boundary")
-            edge=(end,ends[0])
         else:
             raise CompileError("rectangle clipping did not close a boundary")
         if len(ring)<3: continue

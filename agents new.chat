@@ -936,3 +936,34 @@ Branch: foundation/a0-scheduler-fuzz-400-province-showcase
 - User confirmed the black province gaps shown in the 24 December screenshot are fixed; preserve the intentional lake.
 - The 400-province organic four-landmass showcase remains active in Android. Its catalog is Province-only; independent Topology, Elevation, Terrain and Political runtime layers do not yet exist.
 - Next Province work: real topology-preserving LOD geometry and zoom-based selection, reconstructed cross-chunk seam equivalence, stronger geometry validation and corrupt-chunk recovery. Do not claim LOD0/LOD1 are geometrically simplified; currently they differ only in spatial grouping.
+
+
+## Current development handoff — 24 December 2026
+
+- Main baseline: `ecac5bc376f6fcc97ce3d7c0911eccff2c96844f` (PR #60 selection read model merged; user confirmed the prior rendering gaps are fixed).
+- Active PR #61: https://github.com/SAURON34-h/Kings-and-generals/pull/61, branch `fix/point-touch-concave-clipping`, head `c69a64788aa6588b934cdfe98acfa8971fd43879`.
+- Compiler fix: point-touching components at a chunk edge are traced as separate rings using clockwise planar face traversal. Exact supplied notch regression preserves area 18: left side one ring/area 12; right side two rings/areas 3+3.
+- Seam regression: 400-province organic fixture reconstructs horizontal and vertical shared chunk-edge segments per province and compares adjacent chunk sides in both LOD groupings.
+- Verification: native CTest 24/24, Python 77/77, map graph benchmark passed; sanitizer reader fuzz passed. Android Kotlin tests passed and debug APK build/upload is in progress (check PR Actions before merge).
+- Province selection read model from PR #60 is a native UI-independent read-only snapshot; not wired into Android screens, as expected.
+- Continue in dependency order. Immediate remaining Province priorities: (1) topology-preserving geometric simplification, (2) zoom-based LOD selection with hysteresis and fallback, (3) exhaustive seam/property tests, (4) stronger invalid-ring/geometry validation, (5) corrupt-chunk recovery and diagnostics, (6) accessible province targets and 2 GB-device performance/long-session validation. Do not mark any of these complete without implementation and CI/device evidence.
+- Do not start the physical Topology layer until Province exit criteria are satisfied. Topology must remain distinct from Elevation and Terrain.
+
+
+## Latest implementation delta — 24 December 2026
+
+- PR #61 head: `ef361b07ba1c6691468aaa575f6cd7218fb3373e` (open; do not treat as merged yet).
+- Native STGCHK02 reader validates every decoded ring after bounds/finite checks: rejects consecutive duplicate vertices (zero-length edges) and exact zero signed area. It deliberately permits two separate rings to touch at a point.
+- Added native regression tests for collinear zero-area rings and zero-length edges.
+- Compiler seam test: 400-province generated package, all adjacent horizontal/vertical chunk pairs, per-province edge comparison, both LOD groupings.
+- Latest verified native/compiler run before the reader hardening: 24/24 CTest, 77/77 Python, benchmark passed. Reader hardening CI is currently running; ASan/UBSan fuzz run passed on this head. Android Kotlin tests passed; debug APK build is still running.
+- Remaining six Province exit priorities remain: topology-preserving geometric simplification; zoom-based LOD selection with hysteresis/fallback; exhaustive seam/property testing; deeper invalid-geometry validation; corrupt-chunk recovery/diagnostics; accessible province targets plus 2 GB-device performance and long-session testing.
+
+
+## Bounded chunk-retry implementation — 24 December 2026
+
+- Latest active PR #61 branch head before documentation update: `e067d1b53e5422d0f2fc50e02c0c8fb2a1971b54`.
+- Added `ChunkLoadRetryPolicy` (three attempts per chunk). MainActivity skips exhausted chunks, records failed attempts, clears retry history after successful cache insertion, and still isolates failures so unrelated visible chunks continue.
+- Cancellation is not counted as a failed attempt. Retry cap and success reset are covered by Kotlin unit tests.
+- This is not yet full corrupt-chunk recovery: no alternate-LOD fallback, automated repair, exponential backoff, or persistent-failure status panel. Do not claim those features.
+- Current Province progress: point-touch concave clip fix; 400-province reconstructed seam checks; zero-area/zero-length serialized ring validation; bounded chunk retry. Remaining: genuine shared-border-preserving geometric LOD, zoom-based selection/hysteresis and fallback, exhaustive adversarial seam/property coverage, deeper self-intersection/topology validation, persistent-failure diagnostics, accessible province targets, and physical 2 GB performance/long-session validation.

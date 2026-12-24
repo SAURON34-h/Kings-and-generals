@@ -251,4 +251,26 @@ class STGMAP02CompilerTests(unittest.TestCase):
         self.assertEqual(header[11],2)
 
 
+    def test_concave_notch_tip_touching_chunk_edge_preserves_area(self):
+        # The notch tip lies exactly on x=4. Each half intersects the
+        # polygon in two components that touch at the single point (4,3).
+        ring=[(1,1),(6,1),(6,2),(4,3),(6,4),(6,5),(1,5)]
+        left=clip_ring_components(ring,(0,0,4,6))
+        right=clip_ring_components(ring,(4,0,8,6))
+
+        def area(parts):
+            return sum(abs(sum(part[i][0]*part[(i+1)%len(part)][1]-
+                               part[(i+1)%len(part)][0]*part[i][1]
+                               for i in range(len(part)))*0.5)
+                       for part in parts)
+
+        source_area=abs(sum(ring[i][0]*ring[(i+1)%len(ring)][1]-
+                            ring[(i+1)%len(ring)][0]*ring[i][1]
+                            for i in range(len(ring)))*0.5)
+        self.assertEqual(len(left),1)
+        self.assertEqual(len(right),2)
+        self.assertAlmostEqual(area(left)+area(right),source_area,places=5)
+        self.assertAlmostEqual(source_area,18.0,places=5)
+
+
 if __name__=="__main__": unittest.main()

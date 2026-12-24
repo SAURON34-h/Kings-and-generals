@@ -234,6 +234,25 @@ StgMap02ChunkResult StgMap02ChunkReader::Read(
         parsed.vertices.push_back(vertex);
     }
 
+    // Validate each serialized ring independently. Point-touching *different*
+    // rings are legal, but a ring itself must not contain zero-length edges or
+    // collapse to zero signed area.
+    for (std::uint32_t ring_index = 0; ring_index < ring_count; ++ring_index) {
+        const auto& ring = parsed.rings[ring_index];
+        double twice_area = 0.0;
+        for (std::uint32_t i = 0; i < ring.vertex_count; ++i) {
+            const auto& a = parsed.vertices[ring.first_vertex + i];
+            const auto& b = parsed.vertices[
+                ring.first_vertex + ((i + 1U) % ring.vertex_count)];
+            if (a.x == b.x && a.y == b.y)
+                return {StgMap02ChunkCode::kInvalidRing, ring_index};
+            twice_area += static_cast<double>(a.x) * b.y -
+                          static_cast<double>(b.x) * a.y;
+        }
+        if (!std::isfinite(twice_area) || twice_area == 0.0)
+            return {StgMap02ChunkCode::kInvalidRing, ring_index};
+    }
+
     destination = std::move(parsed);
     return {};
 }

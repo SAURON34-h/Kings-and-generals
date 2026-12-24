@@ -358,6 +358,7 @@ private class NativeMapSurfaceRenderer(
     private val stgMap02Lock = Any()
     private val pendingChunkLoads = ConcurrentHashMap.newKeySet<Int>()
     private val failedChunkLoads = ConcurrentHashMap.newKeySet<Int>()
+    private val chunkLoadRetryPolicy = ChunkLoadRetryPolicy(maximumAttempts = 3)
     private val layerWorkScheduler = LayerWorkScheduler(maximumPending = 64, maximumPendingPerLayer = 32)
     private val schedulerLock = Any()
     private var layerWorkerActive = false
@@ -494,7 +495,8 @@ private class NativeMapSurfaceRenderer(
         pendingChunkLoads.removeAll { it !in retained }
         if (retryFailures) failedChunkLoads.clear()
         for (chunkIndex in indices) {
-            if (chunkIndex < 0 || chunkIndex in failedChunkLoads || isChunkCached(chunkIndex)) continue
+            if (chunkIndex < 0 || chunkIndex in failedChunkLoads ||
+                !chunkLoadRetryPolicy.canAttempt(chunkIndex) || isChunkCached(chunkIndex)) continue
             val accepted = layerWorkScheduler.enqueue(
                 LayerWorkScheduler.Layer.PROVINCE, chunkIndex,
                 LayerWorkScheduler.Priority.HIGH
@@ -520,6 +522,8 @@ private class NativeMapSurfaceRenderer(
                         val handle = stgMap02IndexHandle
                         if (handle != 0L) {
                             if (NativeBridge.nativeCacheStgMap02Chunk(handle, chunkIndex, bytes)) {
+                                chunkLoadRetryPolicy.recordSuccess(chunkIndex)
+                                failedChunkLoads.remove(chunkIndex)
                                 totalChunkLoads.incrementAndGet()
                                 requestFrame()
                             } else {
@@ -555,6 +559,7 @@ private class NativeMapSurfaceRenderer(
                     // Obsolete viewport work is cancelled without a load-failure report.
                 } catch (error: Exception) {
                     if (request.layer == LayerWorkScheduler.Layer.PROVINCE) {
+                        chunkLoadRetryPolicy.recordFailure(request.key)
                         failedChunkLoads.add(request.key)
                     }
                     onMapError("Map layer ${request.layer} item ${request.key} failed: " +
