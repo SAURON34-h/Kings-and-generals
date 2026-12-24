@@ -1197,3 +1197,25 @@ Latest implementation commits are on `feature/province-exit-gates`; current work
 Latest CI was triggered for `5a83b9c2dec3cb8d50b93b46bcbd5f45c51b447b`: [native](https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51622504516), [Android](https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51622504535), [fuzz](https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51622504477). Recheck before merging.
 
 The remaining items listed above are still real blockers: safe generation GC with reader lifetime leases; chunk-level SHA-256 in a versioned index/manifest plus runtime enforcement; expanded adversarial property/seam tests; province-level accessibility virtual nodes; and physical 2 GB handset profiling/long-session testing. Do not close the Province roadmap gate until these are completed and validated.
+
+
+## Repository checkpoint — 24 December 2026 (after PR #62 merge)
+
+- Main baseline before this documentation checkpoint: `3709c546b4dede7322703a165b1004bddc77f78a`.
+- PR #11 merged: `7600a97fed804dd7fa8a5c3c959af7b971cb5354` (province elevation no longer displaces screen-space geometry).
+- PR #62 merged: `3709c546b4dede7322703a165b1004bddc77f78a`. Its Province LOD/zoom streaming work includes shared-boundary-aware overview simplification, zoom hysteresis/overview fallback, bounded viewport degradation, chunk quarantine/manual retry, basic accessibility announcements, and the clipping-side source-vertex regression fix.
+- PR #62's final pre-merge code head was `2996d34a464cf431328a74230a96990170de0275`. Native tests, Android Kotlin/debug APK workflow, and map-reader fuzz workflow passed for that head. The merge commit's own post-merge CI still needs separate verification.
+- Open PRs: #12 camera pan-after-pinch (branch `fix/camera-pan-after-pinch`); #4 low-memory optimisation v0.4.0 (branch `optimisation/v0.4.0`, still draft). Do not merge either without resolving conflicts and verifying their current diff and CI.
+- Remote branch inventory at this checkpoint: 65 branches. The connected GitHub integration exposes branch listing/creation/ref updates but no branch deletion operation; no branch has been deleted in this checkpoint. Preserve `main`, active PR heads, and any branch whose unique commits have not been audited before cleanup.
+
+### Province exit gate — remaining work after PR #62
+
+- [ ] Safe immutable package-generation garbage collection with reader leases/locking and concurrency tests.
+- [ ] Per-chunk SHA-256 in a versioned chunk index/manifest, with runtime verification and corruption tests.
+- [ ] Broader adversarial/property/metamorphic geometry and seam tests, including holes, multiple components, point-touch cases and winding changes.
+- [ ] Full province-level accessibility virtual nodes, focus traversal and TalkBack navigation. Basic map-surface announcement is not this.
+- [ ] Persistent-failure recovery UX and diagnostics beyond bounded retries/manual retry.
+- [ ] Physical 2 GB handset memory/RSS, frame pacing, thermal/battery and long-session measurements. Hosted CI is not a substitute.
+- [ ] Re-run and record CI on the merged `main` commit after PR #62; do not infer merge-commit CI from the pre-merge head workflows.
+
+Do not start the separate physical Topology runtime until Province exit criteria are met. Topology, Elevation and Terrain remain independent layers.
