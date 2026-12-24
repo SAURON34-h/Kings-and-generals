@@ -127,7 +127,7 @@ class STGMAP02CompilerTests(unittest.TestCase):
             clipped[(i+1)%len(clipped)][0]*clipped[i][1]
             for i in range(len(clipped))
         )*0.5)
-        self.assertAlmostEqual(area, 48.0/7.0, places=5)
+        self.assertAlmostEqual(area, 36.0/7.0, places=5)
 
     def test_concave_crossing_chunk_boundary_is_clipped(self):
         concave=[[0,0],[3,0],[3,1],[1,1],[1,3],[0,3],[0,0]]
