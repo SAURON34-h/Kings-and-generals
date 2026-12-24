@@ -79,7 +79,7 @@ class OrganicMapTests(unittest.TestCase):
     self.assertGreater(fragment_total,200)
     self.assertEqual(set(actual),set(source_areas))
     for pid,expected in source_areas.items():
-     self.assertAlmostEqual(actual[pid],expected,delta=max(1.0e-4,abs(expected)*0.01),msg=f"province {pid} LOD {lod} area")
+     self.assertAlmostEqual(actual[pid],expected,delta=max(1.0e-4,abs(expected)*0.005),msg=f"province {pid} LOD {lod} area")
     fragment_counts[lod]=fragment_total
    self.assertEqual(fragment_counts,{0:467,1:325})
 
