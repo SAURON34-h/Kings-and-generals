@@ -399,7 +399,7 @@ def make_chunk(lod,gx,gy,bounds,fragments):
     return bytes(raw)
 
 
-def simplify_provinces_shared_boundaries(provinces, tolerance):
+def simplify_provinces_shared_boundaries(provinces, tolerance, precision=6):
     """Conservatively remove low-error vertices without cracking shared borders.
 
     A candidate vertex is removed from every ring that uses it. For shared
@@ -485,7 +485,7 @@ def simplify_provinces_shared_boundaries(provinces, tolerance):
                     valid = False
                     break
                 try:
-                    _validate_ring(candidate, provinces[pi].id, 1_000_000)
+                    _validate_ring(candidate, provinces[pi].id, 10 ** precision)
                 except CompileError:
                     valid = False
                     break
@@ -524,7 +524,7 @@ def simplify_provinces_shared_boundaries(provinces, tolerance):
     reject_overlapping_interiors(
         ((p.id, ring) for p in result for ring, hole in zip(p.rings, p.ring_holes)
          if not hole),
-        scale=1_000_000, error_type=CompileError
+        scale=10 ** precision, error_type=CompileError
     )
     return result
 
@@ -543,7 +543,7 @@ def build_package(provinces,terrains,cell_width=4.0,cell_height=4.0,precision=6)
     topology[28:32]=struct.pack("<I",zlib.crc32(payload)&0xffffffff)
     chunks=[]; files={}
     lod1_provinces=simplify_provinces_shared_boundaries(
-        provinces, min(cell_width,cell_height)*0.01
+        provinces, min(cell_width,cell_height)*0.01, precision
     )
     for lod,mult in ((0,1),(1,2)):
         lod_source=provinces if lod==0 else lod1_provinces

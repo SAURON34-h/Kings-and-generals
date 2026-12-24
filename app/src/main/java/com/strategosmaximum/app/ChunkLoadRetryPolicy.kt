@@ -20,4 +20,6 @@ internal class ChunkLoadRetryPolicy(private val maximumAttempts: Int = 3) {
     }
 
     @Synchronized fun attemptsFor(chunkIndex: Int): Int = attempts[chunkIndex] ?: 0
+
+    @Synchronized fun exhaustedCount(): Int = attempts.values.count { it >= maximumAttempts }
 }

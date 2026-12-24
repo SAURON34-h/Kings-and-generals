@@ -603,9 +603,8 @@ private class NativeMapSurfaceRenderer(
                         chunkLoadRetryPolicy.recordFailure(request.key)
                         failedChunkLoads.add(request.key)
                     }
-                    onMapError("Map layer ${request.layer} item ${request.key} failed: " +
-                        (error.message ?: "unknown error"))
-                } finally {
+                    refreshDiagnostics()
+                    requestFrame()                } finally {
                     layerWorkScheduler.complete(request)
                     if (request.layer == LayerWorkScheduler.Layer.PROVINCE) {
                         pendingChunkLoads.remove(request.key)
@@ -644,9 +643,9 @@ private class NativeMapSurfaceRenderer(
             val residentMiB = stats[1].toDouble() / (1024.0 * 1024.0)
             val budgetMiB = stats[2].toDouble() / (1024.0 * 1024.0)
             onDiagnosticsChanged(
-                "CPU cache: %.1f / %.1f MiB\nChunks: %d / %d  •  Total loads: %d".format(
+                "CPU cache: %.1f / %.1f MiB\nChunks: %d / %d  •  Loads: %d\nQuarantined chunks: %d".format(
                     java.util.Locale.US, residentMiB, budgetMiB, stats[0], snapshot.second,
-                    totalChunkLoads.get()
+                    totalChunkLoads.get(), chunkLoadRetryPolicy.exhaustedCount()
                 )
             )
         }
