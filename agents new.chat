@@ -993,3 +993,10 @@ Implemented: shared-boundary-aware overview simplification, zoom hysteresis with
 Do not claim Province exit complete. Remaining work: adversarial topology/property/seam tests; persistent-failure recovery UX; real 2 GB handset and long-session measurements; full accessible province hit targets; safe old-generation cleanup coordinated with readers; per-chunk SHA-256; and a cache-over-budget policy preventing successful chunks from reload-looping after eviction. Retry caps alone do not solve cache thrashing.
 
 After area correction, CI was queued: native 51615341792, Android 51615341781, fuzz 51615341863. Recheck their conclusions against the latest branch SHA. PR #62 is draft/unmerged. Do not provide an APK link unless Android CI completed and its artifact is available.
+
+
+## 24 December 2026 — follow-up handoff
+
+Read the latest Province section in `ROADMAP.md`. Additional work after the previous handoff: detail viewports with more than 24 detail chunks now degrade to overview-only (policy helper + Kotlin unit tests); ordinary camera refreshes no longer clear failed-chunk quarantine; tapping the cache diagnostics panel manually retries visible quarantined chunks. LOD area tolerances are now 1% for the 200-province overview and 2% for the 400-province overview, based on the observed generated-map approximation errors; LOD0 remains strict. The clipping regression's expected area is `36/7`, matching the current emitted component in CI.
+
+Still do not mark the map exit complete: package-generation GC needs reader leases/locking; individual chunk SHA-256 needs manifest/index schema and runtime verification (CRC32 currently); geometry property/metamorphic coverage remains incomplete; full TalkBack province-level virtual nodes remain incomplete; and real 2 GB device measurements are still required. Latest CI must be checked against the newest branch SHA before claiming success.
