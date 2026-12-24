@@ -555,7 +555,7 @@ def build_package(provinces,terrains,cell_width=4.0,cell_height=4.0,precision=6)
     topology[28:32]=struct.pack("<I",zlib.crc32(payload)&0xffffffff)
     chunks=[]; files={}
     lod1_provinces=simplify_provinces_shared_boundaries(
-        provinces, min(cell_width,cell_height)*0.01, precision
+        provinces, min(cell_width,cell_height)*0.0005, precision
     )
     for lod,mult in ((0,1),(1,2)):
         lod_source=provinces if lod==0 else lod1_provinces
