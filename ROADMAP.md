@@ -1185,3 +1185,15 @@ Latest implementation commits are on `feature/province-exit-gates`; current work
 ### CI
 - Latest head at the time of this note: `a7cf1bd1b9b95a019f9d258ce0b9e93f7dc990c2`.
 - CI for the preceding policy/test commit `704bd22702d244e57b50c5ab2b896110f3106a62` and the latest head `a7cf1bd...` was still running when checked. Recheck before merge.
+
+
+## 24 December 2026 — latest correction batch
+
+- [x] Reduced overview simplification tolerance from 1% to 0.05% of the chunk-cell minimum dimension after CI showed the earlier setting exceeded per-province area bounds on generated maps.
+- [x] Tightened overview per-province area regression bounds to 0.5% for both 200- and 400-province fixtures; LOD0 remains at 0.002% relative tolerance.
+- [x] Added a winding-reversal metamorphic regression for the collinear rectangle-side clipping fixture.
+- [x] Added bounded viewport degradation and manual quarantined-chunk retry in the Android renderer (see prior entry).
+
+Latest CI was triggered for `5a83b9c2dec3cb8d50b93b46bcbd5f45c51b447b`: [native](https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51622504516), [Android](https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51622504535), [fuzz](https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51622504477). Recheck before merging.
+
+The remaining items listed above are still real blockers: safe generation GC with reader lifetime leases; chunk-level SHA-256 in a versioned index/manifest plus runtime enforcement; expanded adversarial property/seam tests; province-level accessibility virtual nodes; and physical 2 GB handset profiling/long-session testing. Do not close the Province roadmap gate until these are completed and validated.
