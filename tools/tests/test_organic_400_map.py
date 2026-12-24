@@ -76,4 +76,59 @@ class OrganicMapTests(unittest.TestCase):
    self.assertGreater(fragment_counts[0],400)
    self.assertGreater(fragment_counts[1],400)
 
+
+ def test_reconstructed_chunk_seams_match_per_province(self):
+  with tempfile.TemporaryDirectory() as temp:
+   root=Path(temp);geo=root/"organic.geojson";terr=root/"terrains.json"
+   geo.write_text(json.dumps({"type":"FeatureCollection","features":build_features()}),encoding="utf-8")
+   terr.write_text(json.dumps({"terrains":[
+    {"id":1,"movement_cost":100,"elevation":0,"flags":0,"rgba":"78966AFF"},
+    {"id":2,"movement_cost":125,"elevation":420,"flags":0,"rgba":"A29A70FF"},
+    {"id":3,"movement_cost":175,"elevation":1250,"flags":0,"rgba":"888D91FF"},
+    {"id":4,"movement_cost":110,"elevation":20,"flags":0,"rgba":"B8B98AFF"}]}),encoding="utf-8")
+   provinces,terrains=load_source(geo,terr,6)
+   files,_=build_package(provinces,terrains,6.0,6.0,6)
+   chunks={}
+   for path,data in files.items():
+    if not path.endswith(".stgc"):continue
+    h=CHUNK_HEADER.unpack_from(data);lod,gx,gy=h[2],h[4],h[5]
+    min_x,min_y,max_x,max_y=h[6:10]
+    fragment_count,ring_count,vertex_count=h[10:13]
+    fo=CHUNK_HEADER.size;ro=fo+fragment_count*FRAGMENT_REC.size
+    vo=ro+ring_count*RING_REC.size
+    rings=[RING_REC.unpack_from(data,ro+i*RING_REC.size) for i in range(ring_count)]
+    vertices=[VERTEX_REC.unpack_from(data,vo+i*VERTEX_REC.size) for i in range(vertex_count)]
+    sides={}
+    for fi in range(fragment_count):
+     record=FRAGMENT_REC.unpack_from(data,fo+fi*FRAGMENT_REC.size)
+     pid,first,count=record[0],record[3],record[4]
+     edges={"left":set(),"right":set(),"bottom":set(),"top":set()}
+     for ri in range(first,first+count):
+      first_vertex,n,_flags=rings[ri]
+      points=vertices[first_vertex:first_vertex+n]
+      for i,a in enumerate(points):
+       b=points[(i+1)%len(points)]
+       edge=tuple(sorted((a,b)))
+       if a[0]==min_x and b[0]==min_x:edges["left"].add(edge)
+       if a[0]==max_x and b[0]==max_x:edges["right"].add(edge)
+       if a[1]==min_y and b[1]==min_y:edges["bottom"].add(edge)
+       if a[1]==max_y and b[1]==max_y:edges["top"].add(edge)
+     sides[pid]=edges
+    chunks[(lod,gx,gy)]=sides
+   comparisons=0
+   for (lod,gx,gy),left in chunks.items():
+    right=chunks.get((lod,gx+1,gy))
+    if right is not None:
+     for pid in left.keys() & right.keys():
+      self.assertEqual(left[pid]["right"],right[pid]["left"],
+                       f"vertical seam mismatch lod={lod} chunk=({gx},{gy}) province={pid}")
+      comparisons+=1
+    north=chunks.get((lod,gx,gy+1))
+    if north is not None:
+     for pid in left.keys() & north.keys():
+      self.assertEqual(left[pid]["top"],north[pid]["bottom"],
+                       f"horizontal seam mismatch lod={lod} chunk=({gx},{gy}) province={pid}")
+      comparisons+=1
+   self.assertGreater(comparisons,100)
+
 if __name__=="__main__":unittest.main()
