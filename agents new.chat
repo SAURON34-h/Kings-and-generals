@@ -1,6 +1,6 @@
 # Strategos Maximum — New Chat Handoff
 
-**Read this file before changing code.** Current main baseline is `38d3a17c97ceab5c6e285b4f01d58395776374b4` (23 December 2026). PRs #34–#55 and #58–#59 are merged; the four-landmass showcase and disconnected concave clipping fix are in main. They add STGLYR01 writing/publication and POSIX host lifecycle, bounded fair per-layer IO scheduling, the STGMAP02 v1 migration boundary, organic fragment/area regression coverage, golden vectors/mutation coverage for the current binary formats, Android AAssetManager streaming/preflight, deterministic APK catalog generation and a startup gate that verifies the required Province manifest before creating the renderer.
+**Read this file before changing code.** Current main baseline is `3623c8a5759c87b00290bdaaddd5106eb1577cee` (23 December 2026). PRs #34–#55 and #58–#59 are merged; the four-landmass showcase and disconnected concave clipping fix are in main. They add STGLYR01 writing/publication and POSIX host lifecycle, bounded fair per-layer IO scheduling, the STGMAP02 v1 migration boundary, organic fragment/area regression coverage, golden vectors/mutation coverage for the current binary formats, Android AAssetManager streaming/preflight, deterministic APK catalog generation and a startup gate that verifies the required Province manifest before creating the renderer.
 
 ## Project identity and constraints
 
@@ -924,3 +924,15 @@ Branch: foundation/a0-scheduler-fuzz-400-province-showcase
 - Fix: component-aware rectangle clipping emits each connected piece as a separate ring in the same province fragment. The existing chunk format and renderer support multiple outer rings. No change to the intentional lake.
 - Verification: CTest 23/23; Python 75/75; sanitizer reader-fuzz workflow passed; Kotlin unit tests passed; Android debug APK built and uploaded.
 - Phone visual confirmation is still pending. The screenshot symptom has a reproducible geometry cause and automated regression coverage, but do not claim visual validation until the new APK is tested on-device.
+
+
+## Latest verified main checkpoint — 24 December 2026
+
+- Main: `3623c8a5759c87b00290bdaaddd5106eb1577cee` (PR #60 merged).
+- PR #60 added `ProvinceSelectionReadModel`: a UI/renderer-independent native value snapshot keyed by immutable era-map ID/revision and province ID, containing sorted neighbour IDs only. Mutable ownership, population and economy remain outside this Province read model.
+- CI: native 24/24 CTest, 75 Python tests and map graph benchmark passed: https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51606167041.
+- Android Kotlin tests, debug APK build and upload passed: https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51606167122.
+- ASan/UBSan reader fuzz workflow passed: https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51606167051.
+- User confirmed the black province gaps shown in the 24 December screenshot are fixed; preserve the intentional lake.
+- The 400-province organic four-landmass showcase remains active in Android. Its catalog is Province-only; independent Topology, Elevation, Terrain and Political runtime layers do not yet exist.
+- Next Province work: real topology-preserving LOD geometry and zoom-based selection, reconstructed cross-chunk seam equivalence, stronger geometry validation and corrupt-chunk recovery. Do not claim LOD0/LOD1 are geometrically simplified; currently they differ only in spatial grouping.

@@ -1,8 +1,8 @@
 # Strategos Maximum — Development Roadmap
 
-**Status date:** 23 December 2026  
+**Status date:** 24 December 2026  
 **Repository:** [SAURON34-h/Kings-and-generals](https://github.com/SAURON34-h/Kings-and-generals)  
-**Current branch:** main at `87279693a79f44040423001c7c76e6446d8607d1` (PRs #58–#59 merged).
+**Current branch:** main at `3623c8a5759c87b00290bdaaddd5106eb1577cee` (PRs #58–#60 merged).
 **Current checkpoint:** PR #55 completed the shared scheduler foundation, added sanitizer-backed continuous fuzzing for the four current map/package readers, and switched Android to a 400-province organic showcase. Native CI passed 23/23 CTest tests and 75 Python tests; the 400-province STGMAP02 package integration passed. Android Kotlin tests and debug APK build/upload passed. The generated map has 400 provinces (180/100/70/50 across four landmasses), 19,728 curved-edge vertices, one lake hole and 185 STGMAP02 chunks (446,632 package bytes). Fuzz CI completed successfully with valid manifest/topology/catalog/chunk seeds. PR #59 fixed disconnected concave province/chunk intersections by emitting separate simple rings; native, compiler, sanitizer-fuzz and Android debug APK CI all passed. The catalog remains Province-only; independent Topology, Elevation, Terrain and Political runtime layers remain future work.
 
 This roadmap describes the intended path from the current foundation to a polished, release-ready Android grand-strategy game engine and a playable game built on it. It is a dependency-aware plan, not a promise of dates. A phase is not complete just because code exists: its acceptance criteria and tests must pass.
@@ -109,7 +109,7 @@ Province adjacency and movement-edge topology in STGTOP02 remain part of the Pro
 - [x] Add deterministic mutation/truncation tests and scheduled Clang libFuzzer coverage for STGMAP02, STGTOP02, STGLYR01 and STGCHK02 readers.
 - [x] Keep STGMAP01 reader/compiler compatibility for host-side legacy fixtures only; no STGMAP01 Android runtime path remains.
 - [x] Keep the 200-province organic fixture for regression and add a separate 400-province organic showcase package for Android/native integration.
-- [!] Validate the latest border precision/triangulation changes on the physical handset; CI is not a substitute for visual inspection.
+- [x] Validate the latest border precision/triangulation changes on the physical handset; user confirmed the black gaps are fixed and the intentional lake remains.
 - [x] Define five independent layer kinds and an in-memory descriptor contract with shared era-map identity, independent data-format versions and map-local province-reference validation.
 - [x] Define the migration boundary from STGMAP02 v1's embedded terrain ID/table and terrain-preset elevation/movement-cost fields to independent Terrain, Elevation and scenario-rule data. Preserve v1 read compatibility; no v1 field is silently repurposed. See `docs/stgmap02-v1-layer-migration.md`; conversion is still open.
 - [x] Define and serialize a versioned layer catalog with checksums/content hashes and strict reader validation. STGLYR01 v1 metadata parsing, payload digest verification, deterministic writing, streaming publication and POSIX host atomic publication are implemented. Android packaged-asset reading and runtime activation remain open. Do not overload reserved STGMAP02 manifest bytes.
@@ -126,7 +126,7 @@ Province adjacency and movement-edge topology in STGTOP02 remain part of the Pro
 - [x] Compile province polygons into independently streamable STGMAP02 chunks.
 - [x] Support polygon holes in the compiler, reader and runtime triangulation.
 - [x] Generate the current organic 200-province/two-landmass stress fixture.
-- [~] Improve concave province clipping across chunk boundaries using canonical shared-edge intersection precision. Disconnected concave intersections and full arbitrary multipolygon clipping remain open.
+- [x] Fix disconnected concave province clipping across chunk boundaries using component-aware rectangle intersections and canonical shared-edge precision. Full arbitrary multipolygon clipping and exhaustive seam equivalence remain open.
 - [x] Reproduce the organic fixture's 467 LOD0 and 325 LOD1 province fragment records; assert all 200 provinces are represented and per-province area conservation against source geometry across both LODs. The report has not yet been captured as a committed reproducible test.
 - [~] Validate duplicate IDs, missing references, self-intersections, degenerate rings and invalid province-local references. Terrain classification is owned by the separate Terrain layer. Existing checks cover important cases, but exhaustive coverage and topology validation remain open.
 - [~] Prove cross-chunk seam equivalence and cross-LOD identity. Shared-edge direction and both-LOD ID-presence tests exist; reconstructed-boundary equivalence is not yet exhaustive.
@@ -147,7 +147,7 @@ Province adjacency and movement-edge topology in STGTOP02 remain part of the Pro
 - [~] Preserve selected province ID across Activity recreation and portrait/landscape changes; confirm rotation behavior on handset.
 - [x] Render province fill and province boundaries as separate index streams.
 - [x] Fix the user-confirmed visible black province-border artifacts. Broader complex-fixture/coastline seam validation remains open.
-- [ ] Add a selected-province information read model independent of Android UI and renderer internals.
+- [x] Add a selected-province information read model independent of Android UI and renderer internals (PR #60).
 - [ ] Add accessible province touch targets and UI scaling for small Android screens.
 - [ ] Validate rapid panning, zoom changes, surface recreation, background/foreground transitions and low-memory pressure.
 - [ ] Measure package size, startup time, visible-chunk count, worst-case geometry, frame time and memory use for the province layer.
@@ -1085,3 +1085,15 @@ A completed checkbox means the described acceptance criterion is implemented and
 - [x] Add regression tests for disconnected U-shaped intersections, winding preservation and multi-ring STGCHK02 serialization.
 - [x] Verify on PR #59: native CTest 23/23, Python 75/75, map-reader ASan/UBSan fuzz workflow passed, Kotlin unit tests passed, and Android debug APK built and uploaded.
 - [~] Physical-device visual confirmation remains required. Preserve the intentional lake; do not mask missing geometry with fill patches.
+
+
+## Province selection read model — 24 December 2026
+
+- PR #60 merged into main as `3623c8a5759c87b00290bdaaddd5106eb1577cee`.
+- Added `ProvinceSelectionReadModel`, a self-contained native C++ snapshot keyed by era-map ID/revision and province ID, with sorted neighbour IDs. It contains no Android, OpenGL or renderer types and deliberately excludes mutable ownership, population and economy state.
+- Invalid map identities and unknown province IDs are rejected without modifying the caller's previous snapshot.
+- Native CI: https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51606167041 — 24/24 CTest tests, 75 Python tests and map graph benchmark passed.
+- Android CI: https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51606167122 — Kotlin tests, debug APK build and artifact upload passed.
+- Reader fuzz CI: https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51606167051 — sanitizer fuzz run passed.
+- User confirmed the previously reported black province gaps are fixed. The intentional lake is preserved.
+- Next Province priorities: genuine topology-preserving geometric LOD, cross-chunk reconstructed seam equivalence, stronger geometry validation and resilient corrupt-chunk recovery.
