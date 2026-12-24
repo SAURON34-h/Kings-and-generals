@@ -5,6 +5,22 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class LayerWorkSchedulerTest {
+
+ @Test fun failedChunkRetriesAreBoundedAndSuccessResetsItsBudget(){
+  val policy=ChunkLoadRetryPolicy(maximumAttempts=3)
+  assertTrue(policy.canAttempt(17))
+  assertEquals(1,policy.recordFailure(17))
+  assertTrue(policy.canAttempt(17))
+  assertEquals(2,policy.recordFailure(17))
+  assertTrue(policy.canAttempt(17))
+  assertEquals(3,policy.recordFailure(17))
+  assertFalse(policy.canAttempt(17))
+  assertEquals(0,policy.attemptsFor(18))
+  policy.recordSuccess(17)
+  assertTrue(policy.canAttempt(17))
+  assertEquals(0,policy.attemptsFor(17))
+ }
+
  @Test fun roundRobinPreventsProvinceQueueFromStarvingOtherLayers(){
   val s=LayerWorkScheduler(16,8)
   repeat(3){assertTrue(s.enqueue(LayerWorkScheduler.Layer.PROVINCE,it) {})}
