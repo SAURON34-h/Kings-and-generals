@@ -225,6 +225,111 @@ def clip_convex(points, bounds):
     if abs(area)<1e-10: return ()
     return tuple(p)
 
+
+def clip_ring_components(points, bounds):
+    """Intersect a simple ring with a rectangle, returning every connected ring.
+
+    A single Sutherland-Hodgman vertex walk is not sufficient when a concave
+    polygon intersects a rectangle in multiple disconnected components. Build
+    each output boundary from clipped source edges and interior rectangle edges.
+    """
+    x0,y0,x1,y1=bounds
+    if len(points)<3 or x1<=x0 or y1<=y0: return []
+    source=list(points)
+    source_ccw=sum(source[i][0]*source[(i+1)%len(source)][1]-
+                   source[(i+1)%len(source)][0]*source[i][1]
+                   for i in range(len(source)))>0
+    if not source_ccw: source.reverse()
+
+    def snap(p):
+        x,y=_float32(p[0]),_float32(p[1])
+        if abs(x-x0)<=1e-6: x=_float32(x0)
+        elif abs(x-x1)<=1e-6: x=_float32(x1)
+        if abs(y-y0)<=1e-6: y=_float32(y0)
+        elif abs(y-y1)<=1e-6: y=_float32(y1)
+        return (x,y)
+
+    segments=set()
+    def add_segment(a,b):
+        a,b=snap(a),snap(b)
+        if a!=b: segments.add((a,b))
+
+    # Clip every source edge with Liang-Barsky, preserving its direction.
+    for a,b in zip(source,source[1:]+source[:1]):
+        dx,dy=b[0]-a[0],b[1]-a[1]
+        lo,hi=0.0,1.0
+        for p,q in ((-dx,a[0]-x0),(dx,x1-a[0]),
+                    (-dy,a[1]-y0),(dy,y1-a[1])):
+            if abs(p)<=1e-20:
+                if q<0: lo,hi=1.0,0.0; break
+                continue
+            t=q/p
+            if p<0: lo=max(lo,t)
+            else: hi=min(hi,t)
+        if lo<=hi:
+            add_segment((a[0]+lo*dx,a[1]+lo*dy),
+                        (a[0]+hi*dx,a[1]+hi*dy))
+
+    # Complete the intersection boundary with rectangle edges inside the ring.
+    corners=[(x0,y0),(x1,y0),(x1,y1),(x0,y1)]
+    for a,b in zip(corners,corners[1:]+corners[:1]):
+        axis=1 if a[1]==b[1] else 0
+        bound=a[axis]
+        length=b[1-axis]-a[1-axis]
+        cuts=[(0.0,snap(a)),(1.0,snap(b))]
+        if abs(length)>1e-20:
+            for p,q in zip(source,source[1:]+source[:1]):
+                if (p[axis]-bound)*(q[axis]-bound)>0 or p[axis]==q[axis]:
+                    continue
+                hit=_canonical_intersection(p,q,axis,bound)
+                if hit is None: continue
+                t=(hit[1-axis]-a[1-axis])/length
+                if 1e-9<t<1.0-1e-9: cuts.append((t,snap(hit)))
+        cuts.sort(key=lambda item:item[0])
+        unique=[]
+        for item in cuts:
+            if not unique or item[1]!=unique[-1][1]: unique.append(item)
+        for (ta,pa),(tb,pb) in zip(unique,unique[1:]):
+            if tb-ta<=1e-10: continue
+            midpoint=((pa[0]+pb[0])*0.5,(pa[1]+pb[1])*0.5)
+            if _point_in_ring(midpoint,source): add_segment(pa,pb)
+
+    if not segments: return []
+    outgoing={}
+    for a,b in segments: outgoing.setdefault(a,[]).append(b)
+    if any(len(ends)!=1 for ends in outgoing.values()):
+        raise CompileError("rectangle clipping produced an ambiguous boundary junction")
+
+    remaining=set(segments)
+    components=[]
+    while remaining:
+        first=next(iter(remaining))
+        start=first[0]
+        ring=[start]
+        edge=first
+        for _ in range(len(segments)+1):
+            if edge not in remaining:
+                raise CompileError("rectangle clipping produced a repeated boundary edge")
+            remaining.remove(edge)
+            _,end=edge
+            if end==start: break
+            ring.append(end)
+            ends=outgoing.get(end,[])
+            if len(ends)!=1:
+                raise CompileError("rectangle clipping produced an open boundary")
+            edge=(end,ends[0])
+        else:
+            raise CompileError("rectangle clipping did not close a boundary")
+        if len(ring)<3: continue
+        area=sum(ring[i][0]*ring[(i+1)%len(ring)][1]-
+                 ring[(i+1)%len(ring)][0]*ring[i][1]
+                 for i in range(len(ring)))*0.5
+        if abs(area)<=1e-10: continue
+        if not source_ccw: ring.reverse()
+        components.append(tuple(ring))
+    return components
+
+
 def ring_bounds(r):
     return min(x for x,y in r),min(y for x,y in r),max(x for x,y in r),max(y for x,y in r)
 
@@ -280,9 +385,10 @@ def build_package(provinces,terrains,cell_width=4.0,cell_height=4.0,precision=6)
                 # Degenerate results are discarded by clip_convex; integration tests validate fragments.
                 for gx,gy in touched:
                     b=(max(wx0,wx0+gx*cw),max(wy0,wy0+gy*ch),min(wx1,wx0+(gx+1)*cw),min(wy1,wy0+(gy+1)*ch))
-                    part=ring if len(touched)==1 else clip_convex(ring,b)
-                    if part:
-                        grid.setdefault((gx,gy),{}).setdefault(p.id,[p.terrain,[]])[1].append((part,is_hole))
+                    parts=[ring] if len(touched)==1 else clip_ring_components(ring,b)
+                    for part in parts:
+                        if part:
+                            grid.setdefault((gx,gy),{}).setdefault(p.id,[p.terrain,[]])[1].append((part,is_hole))
         for (gx,gy),prov in sorted(grid.items(),key=lambda z:(z[0][1],z[0][0])):
             bounds=(max(wx0,wx0+gx*cw),max(wy0,wy0+gy*ch),min(wx1,wx0+(gx+1)*cw),min(wy1,wy0+(gy+1)*ch))
             frags=[(pid,v[0],v[1]) for pid,v in prov.items()]
