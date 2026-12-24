@@ -936,3 +936,15 @@ Branch: foundation/a0-scheduler-fuzz-400-province-showcase
 - User confirmed the black province gaps shown in the 24 December screenshot are fixed; preserve the intentional lake.
 - The 400-province organic four-landmass showcase remains active in Android. Its catalog is Province-only; independent Topology, Elevation, Terrain and Political runtime layers do not yet exist.
 - Next Province work: real topology-preserving LOD geometry and zoom-based selection, reconstructed cross-chunk seam equivalence, stronger geometry validation and corrupt-chunk recovery. Do not claim LOD0/LOD1 are geometrically simplified; currently they differ only in spatial grouping.
+
+
+## Current development handoff — 24 December 2026
+
+- Main baseline: `ecac5bc376f6fcc97ce3d7c0911eccff2c96844f` (PR #60 selection read model merged; user confirmed the prior rendering gaps are fixed).
+- Active PR #61: https://github.com/SAURON34-h/Kings-and-generals/pull/61, branch `fix/point-touch-concave-clipping`, head `c69a64788aa6588b934cdfe98acfa8971fd43879`.
+- Compiler fix: point-touching components at a chunk edge are traced as separate rings using clockwise planar face traversal. Exact supplied notch regression preserves area 18: left side one ring/area 12; right side two rings/areas 3+3.
+- Seam regression: 400-province organic fixture reconstructs horizontal and vertical shared chunk-edge segments per province and compares adjacent chunk sides in both LOD groupings.
+- Verification: native CTest 24/24, Python 77/77, map graph benchmark passed; sanitizer reader fuzz passed. Android Kotlin tests passed and debug APK build/upload is in progress (check PR Actions before merge).
+- Province selection read model from PR #60 is a native UI-independent read-only snapshot; not wired into Android screens, as expected.
+- Continue in dependency order. Immediate remaining Province priorities: (1) topology-preserving geometric simplification, (2) zoom-based LOD selection with hysteresis and fallback, (3) exhaustive seam/property tests, (4) stronger invalid-ring/geometry validation, (5) corrupt-chunk recovery and diagnostics, (6) accessible province targets and 2 GB-device performance/long-session validation. Do not mark any of these complete without implementation and CI/device evidence.
+- Do not start the physical Topology layer until Province exit criteria are satisfied. Topology must remain distinct from Elevation and Terrain.

@@ -2,7 +2,7 @@
 
 **Status date:** 24 December 2026  
 **Repository:** [SAURON34-h/Kings-and-generals](https://github.com/SAURON34-h/Kings-and-generals)  
-**Current branch:** main at `3623c8a5759c87b00290bdaaddd5106eb1577cee` (PRs #58–#60 merged).
+**Current branch:** main at `ecac5bc376f6fcc97ce3d7c0911eccff2c96844f` (PRs #58–#60 merged); PR #61 is open.
 **Current checkpoint:** PR #55 completed the shared scheduler foundation, added sanitizer-backed continuous fuzzing for the four current map/package readers, and switched Android to a 400-province organic showcase. Native CI passed 23/23 CTest tests and 75 Python tests; the 400-province STGMAP02 package integration passed. Android Kotlin tests and debug APK build/upload passed. The generated map has 400 provinces (180/100/70/50 across four landmasses), 19,728 curved-edge vertices, one lake hole and 185 STGMAP02 chunks (446,632 package bytes). Fuzz CI completed successfully with valid manifest/topology/catalog/chunk seeds. PR #59 fixed disconnected concave province/chunk intersections by emitting separate simple rings; native, compiler, sanitizer-fuzz and Android debug APK CI all passed. The catalog remains Province-only; independent Topology, Elevation, Terrain and Political runtime layers remain future work.
 
 This roadmap describes the intended path from the current foundation to a polished, release-ready Android grand-strategy game engine and a playable game built on it. It is a dependency-aware plan, not a promise of dates. A phase is not complete just because code exists: its acceptance criteria and tests must pass.
@@ -49,7 +49,7 @@ These are design constraints, not optional future polish:
 - [!] Elevation, Terrain, Topology and Political have no runtime data readers/renderers yet. The five-layer work is currently architecture contracts only; Android still renders Province.
 - [!] Fit-to-world still requests LOD0 chunks. LOD1 changes spatial grouping only; it is not geometrically simplified.
 - [!] No measured memory, frame-time, thermal, battery or long-session result exists on the physical 2 GB Android handset.
-- [~] Disconnected concave intersections are now emitted as separate simple fragment rings by the STGMAP02 compiler; exhaustive reconstructed seam equivalence and continuous geometry/property fuzzing remain open.
+- [~] Disconnected concave intersections, including point-touching components at chunk boundaries, are emitted as separate simple fragment rings. PR #61 adds the exact notch-tip regression and a 400-province reconstructed seam-equivalence test; exhaustive topology/seam cases and continuous geometry/property fuzzing remain open.
 - [x] The organic compiler fixture is captured as a deterministic CI test: 467 LOD0 and 325 LOD1 fragment records, with per-province source-to-output area conservation in both LODs.
 - [!] The active 200-province map is synthetic test geography, not licensed production geography.
 
@@ -126,17 +126,17 @@ Province adjacency and movement-edge topology in STGTOP02 remain part of the Pro
 - [x] Compile province polygons into independently streamable STGMAP02 chunks.
 - [x] Support polygon holes in the compiler, reader and runtime triangulation.
 - [x] Generate the current organic 200-province/two-landmass stress fixture.
-- [x] Fix disconnected concave province clipping across chunk boundaries using component-aware rectangle intersections and canonical shared-edge precision. Full arbitrary multipolygon clipping and exhaustive seam equivalence remain open.
+- [x] Fix disconnected concave province clipping across chunk boundaries using component-aware rectangle intersections and canonical shared-edge precision. PR #61 also handles point-touching boundary junctions by angular face tracing; arbitrary multipolygon clipping remains open.
 - [x] Reproduce the organic fixture's 467 LOD0 and 325 LOD1 province fragment records; assert all 200 provinces are represented and per-province area conservation against source geometry across both LODs. The report has not yet been captured as a committed reproducible test.
 - [~] Validate duplicate IDs, missing references, self-intersections, degenerate rings and invalid province-local references. Terrain classification is owned by the separate Terrain layer. Existing checks cover important cases, but exhaustive coverage and topology validation remain open.
-- [~] Prove cross-chunk seam equivalence and cross-LOD identity. Shared-edge direction and both-LOD ID-presence tests exist; reconstructed-boundary equivalence is not yet exhaustive.
+- [~] Prove cross-chunk seam equivalence and cross-LOD identity. PR #61 adds CI coverage that reconstructs vertical/horizontal chunk edges per province and compares both sides in both LOD groupings. Exhaustive adversarial seam and cross-LOD equivalence coverage remains open.
 - [ ] Implement topology-preserving geometric simplification and a genuine overview LOD.
 - [ ] Simplify coarse LOD geometry while protecting narrow provinces, islands and important borders.
 - [ ] Add zoom-based LOD selection with hysteresis.
 - [ ] Keep lower-detail province geometry visible while higher-detail chunks load.
 
 **Current limitation:** Android requests LOD0 at every zoom. Fit-to-world can therefore select every LOD0 chunk. LOD1 currently changes spatial chunk grouping only; it is not simplified geometry and cannot yet serve as a genuine overview LOD.
-- [ ] Complete arbitrary concave and disconnected multipolygon clipping.
+- [~] Complete arbitrary concave and disconnected multipolygon clipping. Simple concave rings, disconnected intersections and point-touching chunk-edge junctions are covered; arbitrary multipolygon topology and hole/component interactions remain open.
 - [ ] Add continuous fuzz/property tests for province geometry and binary inputs.
 - [ ] Add robust recovery and diagnostics for missing/corrupt province chunks without blanking unrelated regions.
 
@@ -1097,3 +1097,14 @@ A completed checkbox means the described acceptance criterion is implemented and
 - Reader fuzz CI: https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51606167051 — sanitizer fuzz run passed.
 - User confirmed the previously reported black province gaps are fixed. The intentional lake is preserved.
 - Next Province priorities: genuine topology-preserving geometric LOD, cross-chunk reconstructed seam equivalence, stronger geometry validation and resilient corrupt-chunk recovery.
+
+
+## Point-touch clipping and seam reconstruction — 24 December 2026
+
+- PR #61 branch `fix/point-touch-concave-clipping`, latest head `c69a64788aa6588b934cdfe98acfa8971fd43879`.
+- Fixes the valid concave-notch case where two intersection components meet at a single point exactly on a chunk edge. Boundary tracing now pairs incoming/outgoing edges using clockwise planar face traversal, rather than requiring one outgoing edge per vertex.
+- Exact regression: polygon `(1,1),(6,1),(6,2),(4,3),(6,4),(6,5),(1,5)`; x=0–4 yields one ring with area 12; x=4–8 yields two point-touching rings with areas 3 and 3; total area is preserved at 18.
+- Adds a 400-province integration test that reconstructs vertical and horizontal boundaries from adjacent chunks and compares per-province seam segments in both LOD groupings.
+- Native/compiler CI passed: 24/24 CTest and 77 Python tests; map graph benchmark passed: https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51608980412.
+- Android Kotlin tests and debug APK build are still running; sanitizer fuzz CI completed without findings: https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51608980491.
+- Remaining Province work: genuine geometry simplification and zoom LOD selection; exhaustive adversarial seam/property tests; additional invalid-geometry validation; corrupt-chunk isolation/recovery; accessibility and 2 GB handset performance validation.
