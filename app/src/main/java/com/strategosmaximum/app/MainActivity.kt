@@ -47,7 +47,6 @@ class MainActivity : Activity() {
         const val STATE_CAMERA_PAN_X = "strategos.camera.pan_x"
         const val STATE_CAMERA_PAN_Y = "strategos.camera.pan_y"
         const val STATE_SELECTED_PROVINCE = "strategos.map.selected_province"
-        const val MAX_DETAIL_CHUNKS_PER_VIEW = 24
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -525,7 +524,7 @@ private class NativeMapSurfaceRenderer(
                         handle, viewportAspect, desiredZoom, desiredPanX, desiredPanY, 1
                     )
                     ProvinceChunkBudgetPolicy.selectVisible(
-                        primary, fallback, MAX_DETAIL_CHUNKS_PER_VIEW
+                        primary, fallback, 24
                     )
                 }
             }
