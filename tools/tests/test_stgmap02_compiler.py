@@ -114,6 +114,21 @@ class STGMAP02CompilerTests(unittest.TestCase):
         ps,ts=self.source([feature(0,sq(0,0,3,3)),feature(1,sq(3,0,6,3))])
         a,_=build_package(ps,ts,2,2); b,_=build_package(ps,ts,2,2)
         self.assertEqual(a,b)
+    def test_collinear_source_vertices_on_rectangle_side_are_cuts(self):
+        ring=[[3,4],[7,4],[11,4],[10,7]]
+        components=clip_ring_components(ring,(4,4,8,8))
+        self.assertEqual(len(components),1)
+        clipped=components[0]
+        self.assertIn((7.0,4.0),clipped)
+        self.assertIn((4.0,4.0),clipped)
+        self.assertIn((8.0,4.0),clipped)
+        area=abs(sum(
+            clipped[i][0]*clipped[(i+1)%len(clipped)][1] -
+            clipped[(i+1)%len(clipped)][0]*clipped[i][1]
+            for i in range(len(clipped))
+        )*0.5)
+        self.assertAlmostEqual(area, 36.0/7.0, places=5)
+
     def test_concave_crossing_chunk_boundary_is_clipped(self):
         concave=[[0,0],[3,0],[3,1],[1,1],[1,3],[0,3],[0,0]]
         ps,ts=self.source([feature(0,concave)])

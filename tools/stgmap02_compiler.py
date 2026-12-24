@@ -277,6 +277,18 @@ def clip_ring_components(points, bounds):
         length=b[1-axis]-a[1-axis]
         cuts=[(0.0,snap(a)),(1.0,snap(b))]
         if abs(length)>1e-20:
+            # Preserve every snapped source vertex on this rectangle side.
+            # Collinear source edges are intentionally excluded from the
+            # crossing test below; without their endpoints the side can be
+            # emitted as one long edge alongside shorter clipped edges.
+            for vertex in source:
+                snapped_vertex=snap(vertex)
+                if (snapped_vertex[axis]==bound and
+                    min(a[1-axis],b[1-axis])-1e-9 <= snapped_vertex[1-axis] <=
+                    max(a[1-axis],b[1-axis])+1e-9):
+                    t=(snapped_vertex[1-axis]-a[1-axis])/length
+                    if -1e-9<=t<=1.0+1e-9:
+                        cuts.append((max(0.0,min(1.0,t)),snapped_vertex))
             for p,q in zip(source,source[1:]+source[:1]):
                 if (p[axis]-bound)*(q[axis]-bound)>0 or p[axis]==q[axis]:
                     continue
