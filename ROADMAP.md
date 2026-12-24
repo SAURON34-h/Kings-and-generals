@@ -1137,3 +1137,31 @@ A completed checkbox means the described acceptance criterion is implemented and
 - Reader fuzz CI: ASan/UBSan fuzz passed: https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51609965946.
 - Debug APK artifact: `strategos-maximum-debug-apk` (1,725,275 bytes), available from the Android Actions run above.
 - The native ProvinceSelectionReadModel from PR #60 remains intentionally unconnected to Android screens; it is a future UI/data integration point.
+
+
+## 24 December 2026 — Province exit-gate work in PR #62
+
+**Branch:** `feature/province-exit-gates`  
+**Implementation correction:** `23abfd74d3479200fe5ae617ab4212dad5d00e23` (documentation commits may advance it).
+
+### Implemented on this branch; CI must be checked against the latest head
+- [x] Shared-boundary-aware vertex simplification for overview LOD, with a paired-neighbour regression.
+- [x] Zoom hysteresis and overview fallback while detailed chunks are unavailable.
+- [x] Basic accessibility description/status announcement and center-province selection; not yet a complete accessible province hit-target system.
+- [x] Bounded three-attempt chunk retry policy and quarantined-chunk diagnostics.
+- [x] Rectangle-side clipping inserts every snapped source vertex on the active side before sorting cuts. Regression fixture: ring `(3,4),(7,4),(11,4),(10,7)`, rectangle `(4,4,8,8)`.
+- [x] Corrected the regression expected clipped area to `48/7` square units.
+
+### Still open — Province is not exit-gate complete
+- [ ] Adversarial topology/property coverage beyond current deterministic fixtures; geometry mutation/property fuzzing and reconstructed seams across varied concave, hole, point-touch and multi-component cases.
+- [ ] Persistent-failure recovery UX and tested recovery after quarantine.
+- [ ] Measured physical 2 GB-device memory, frame-time, thermal, battery and long-session validation. CI cannot establish this.
+- [ ] Full accessibility interaction, including independently reachable province hit targets.
+- [ ] Package-generation garbage collection. Old immutable generations are retained; safe deletion requires coordinating active readers so a generation cannot be removed while in use.
+- [ ] Per-chunk payload SHA-256. Existing chunk CRC and package/catalog integrity do not provide an independently addressable digest for each chunk.
+- [ ] Cache-budget reload-loop prevention. Retry caps apply to failed reads, not successful chunks repeatedly evicted when the visible set exceeds cache capacity. Add an explicit oversubscription/degradation policy and regression tests.
+
+### Validation at correction time
+- The first run for `035d8df` showed C++ tests passing but Python compiler tests failing due to an incorrect expected-area value.
+- The expected area was corrected in `23abfd7`. CI was queued: [native](https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51615341792), [Android](https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51615341781), [fuzz](https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51615341863).
+- PR #62 remains draft/unmerged. Do not declare the APK release-ready until latest Android CI and physical-device validation are complete.
