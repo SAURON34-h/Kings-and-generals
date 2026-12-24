@@ -982,3 +982,14 @@ Branch: foundation/a0-scheduler-fuzz-400-province-showcase
 - APK artifact is `strategos-maximum-debug-apk` (1,725,275 bytes); user should open the Android Actions run and download the artifact.
 - PR #60 ProvinceSelectionReadModel is merged but intentionally not wired into the UI.
 - Six Province priorities: shared-border-preserving geometric LOD; zoom selection/hysteresis and fallback; exhaustive seam/property tests; complete invalid-geometry validation; persistent-failure recovery diagnostics/alternate fallback; accessible province targets and measured 2 GB-device performance/long sessions. Seam regression and basic geometry validation/retry work have advanced, but these exit gates are not complete.
+
+
+## 24 December 2026 — active handoff update (PR #62)
+
+Work is on `feature/province-exit-gates`, PR https://github.com/SAURON34-h/Kings-and-generals/pull/62. Implementation correction: `23abfd74d3479200fe5ae617ab4212dad5d00e23` (later documentation commits may advance the branch). Read the Province exit-gate section in `ROADMAP.md` before continuing.
+
+Implemented: shared-boundary-aware overview simplification, zoom hysteresis with overview fallback, bounded retry/quarantine diagnostics, basic accessibility announcement/center selection, and collinear-source-vertex clipping fix. The clipping regression uses the requested ring/rectangle; correct clipped area is `48/7`, not `36/7`.
+
+Do not claim Province exit complete. Remaining work: adversarial topology/property/seam tests; persistent-failure recovery UX; real 2 GB handset and long-session measurements; full accessible province hit targets; safe old-generation cleanup coordinated with readers; per-chunk SHA-256; and a cache-over-budget policy preventing successful chunks from reload-looping after eviction. Retry caps alone do not solve cache thrashing.
+
+After area correction, CI was queued: native 51615341792, Android 51615341781, fuzz 51615341863. Recheck their conclusions against the latest branch SHA. PR #62 is draft/unmerged. Do not provide an APK link unless Android CI completed and its artifact is available.
