@@ -35,7 +35,7 @@ These are design constraints, not optional future polish:
 - [x] STGMAP02 is the only Android runtime map source for province rendering, picking and selection.
 - [x] Deterministic 200-province organic synthetic fixture across two separated landmasses, including curved shared borders and a lake hole.
 - [x] Strict STGMAP02 manifest, topology and chunk readers, compiler-generated package integration and bounded validation; chunk reader rejects zero-length edges and zero-area rings.
-- [x] Asynchronous province chunk loading, bounded CPU/GPU caches and incremental GL-thread uploads.
+- [x] Asynchronous province chunk loading, bounded CPU/GPU caches and incremental GL-thread uploads; per-chunk IO/decode failures are isolated and retry attempts are capped at three.
 - [x] Resident CPU chunks are skipped before scheduling asset reads, with a worker-side recheck and Kotlin regression tests.
 - [x] On-screen diagnostics for decoded CPU cache payload MiB/budget, cached/total chunks and cumulative successful loads.
 - [x] Native, Python, Kotlin and Android CI passed for PR #27 cache diagnostics.
@@ -138,7 +138,7 @@ Province adjacency and movement-edge topology in STGTOP02 remain part of the Pro
 **Current limitation:** Android requests LOD0 at every zoom. Fit-to-world can therefore select every LOD0 chunk. LOD1 currently changes spatial chunk grouping only; it is not simplified geometry and cannot yet serve as a genuine overview LOD.
 - [~] Complete arbitrary concave and disconnected multipolygon clipping. Simple concave rings, disconnected intersections and point-touching chunk-edge junctions are covered; arbitrary multipolygon topology and hole/component interactions remain open.
 - [ ] Add continuous fuzz/property tests for province geometry and binary inputs.
-- [ ] Add robust recovery and diagnostics for missing/corrupt province chunks without blanking unrelated regions.
+- [~] Add robust recovery and diagnostics for missing/corrupt province chunks without blanking unrelated regions. Failures are isolated and per-chunk retries are capped at three, but permanent-failure UI, backoff classification and recovery telemetry remain open.
 
 #### Province rendering and interaction
 - [x] Implement screen-to-world conversion using the inverse camera/aspect transform.
@@ -1116,3 +1116,10 @@ A completed checkbox means the described acceptance criterion is implemented and
 - Regression tests cover a collinear zero-area ring and a duplicate consecutive vertex. Existing reader mutation/truncation tests remain enabled.
 - Compiler/organic-map test suite now has 77 tests, including exact point-touch notch area conservation and per-province reconstructed chunk-seam equality for horizontal and vertical neighbours in both LOD groupings.
 - These checks improve geometry validation but do not yet prove full self-intersection freedom for every serialized ring or all possible multipolygon/hole interactions.
+
+
+## Bounded province chunk recovery — 24 December 2026
+
+- PR #61 adds `ChunkLoadRetryPolicy` with a per-chunk maximum of three attempts. Transient failures can be retried on a later viewport scheduling pass; a repeatedly failing/corrupt chunk is then quarantined rather than retried indefinitely on every pan/zoom.
+- Successful load clears that chunk's retry history. Cancellation does not count as a failure. Other visible chunks continue through the shared scheduler.
+- Kotlin unit test covers the retry cap and success reset. This is bounded retry/isolation, not a full repair or alternate-LOD fallback system; persistent-failure UI and detailed recovery telemetry remain open.

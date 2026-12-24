@@ -958,3 +958,12 @@ Branch: foundation/a0-scheduler-fuzz-400-province-showcase
 - Compiler seam test: 400-province generated package, all adjacent horizontal/vertical chunk pairs, per-province edge comparison, both LOD groupings.
 - Latest verified native/compiler run before the reader hardening: 24/24 CTest, 77/77 Python, benchmark passed. Reader hardening CI is currently running; ASan/UBSan fuzz run passed on this head. Android Kotlin tests passed; debug APK build is still running.
 - Remaining six Province exit priorities remain: topology-preserving geometric simplification; zoom-based LOD selection with hysteresis/fallback; exhaustive seam/property testing; deeper invalid-geometry validation; corrupt-chunk recovery/diagnostics; accessible province targets plus 2 GB-device performance and long-session testing.
+
+
+## Bounded chunk-retry implementation — 24 December 2026
+
+- Latest active PR #61 branch head before documentation update: `e067d1b53e5422d0f2fc50e02c0c8fb2a1971b54`.
+- Added `ChunkLoadRetryPolicy` (three attempts per chunk). MainActivity skips exhausted chunks, records failed attempts, clears retry history after successful cache insertion, and still isolates failures so unrelated visible chunks continue.
+- Cancellation is not counted as a failed attempt. Retry cap and success reset are covered by Kotlin unit tests.
+- This is not yet full corrupt-chunk recovery: no alternate-LOD fallback, automated repair, exponential backoff, or persistent-failure status panel. Do not claim those features.
+- Current Province progress: point-touch concave clip fix; 400-province reconstructed seam checks; zero-area/zero-length serialized ring validation; bounded chunk retry. Remaining: genuine shared-border-preserving geometric LOD, zoom-based selection/hysteresis and fallback, exhaustive adversarial seam/property coverage, deeper self-intersection/topology validation, persistent-failure diagnostics, accessible province targets, and physical 2 GB performance/long-session validation.
