@@ -129,6 +129,19 @@ class STGMAP02CompilerTests(unittest.TestCase):
         )*0.5)
         self.assertAlmostEqual(area, 36.0/7.0, places=5)
 
+    def test_collinear_side_clipping_is_winding_invariant(self):
+        ring=[[3,4],[7,4],[11,4],[10,7]]
+        def component_areas(components):
+            return sorted(round(abs(sum(
+                component[i][0]*component[(i+1)%len(component)][1] -
+                component[(i+1)%len(component)][0]*component[i][1]
+                for i in range(len(component))
+            )*0.5), 5) for component in components)
+        forward=component_areas(clip_ring_components(ring,(4,4,8,8)))
+        reverse=component_areas(clip_ring_components(list(reversed(ring)),(4,4,8,8)))
+        self.assertEqual(forward,reverse)
+        self.assertEqual(forward,[round(36.0/7.0,5)])
+
     def test_concave_crossing_chunk_boundary_is_clipped(self):
         concave=[[0,0],[3,0],[3,1],[1,1],[1,3],[0,3],[0,0]]
         ps,ts=self.source([feature(0,concave)])
