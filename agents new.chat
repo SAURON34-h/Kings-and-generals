@@ -967,3 +967,18 @@ Branch: foundation/a0-scheduler-fuzz-400-province-showcase
 - Cancellation is not counted as a failed attempt. Retry cap and success reset are covered by Kotlin unit tests.
 - This is not yet full corrupt-chunk recovery: no alternate-LOD fallback, automated repair, exponential backoff, or persistent-failure status panel. Do not claim those features.
 - Current Province progress: point-touch concave clip fix; 400-province reconstructed seam checks; zero-area/zero-length serialized ring validation; bounded chunk retry. Remaining: genuine shared-border-preserving geometric LOD, zoom-based selection/hysteresis and fallback, exhaustive adversarial seam/property coverage, deeper self-intersection/topology validation, persistent-failure diagnostics, accessible province targets, and physical 2 GB performance/long-session validation.
+
+
+## Latest main checkpoint — 24 December 2026 (PR #61)
+
+- PR #61 merged to main: `6e3fe6fa9e69f662b9344af1a97731572447be03`.
+- Fixes valid concave notch tips that touch a chunk edge by pairing incoming/outgoing clipping edges with clockwise planar face tracing; touching components serialize as separate rings. Exact sample preserves area 18 (12 + 3 + 3).
+- Added 400-province reconstructed seam-equivalence tests across horizontal/vertical adjacent chunks and both LOD groupings.
+- Native STGCHK02 reader rejects zero-length ring edges and zero-area rings, but permits distinct rings touching at a point.
+- Android chunk retry policy caps each chunk at three attempts; success resets retry history; cancellation is not counted. Failed chunk remains isolated from other visible chunks.
+- Native: 24/24 CTest, 77/77 Python and map graph benchmark passed: https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51609965947.
+- Android Kotlin tests + debug APK build/upload passed: https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51609965917.
+- ASan/UBSan reader fuzz passed: https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51609965946.
+- APK artifact is `strategos-maximum-debug-apk` (1,725,275 bytes); user should open the Android Actions run and download the artifact.
+- PR #60 ProvinceSelectionReadModel is merged but intentionally not wired into the UI.
+- Six Province priorities: shared-border-preserving geometric LOD; zoom selection/hysteresis and fallback; exhaustive seam/property tests; complete invalid-geometry validation; persistent-failure recovery diagnostics/alternate fallback; accessible province targets and measured 2 GB-device performance/long sessions. Seam regression and basic geometry validation/retry work have advanced, but these exit gates are not complete.

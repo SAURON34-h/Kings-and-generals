@@ -49,7 +49,7 @@ These are design constraints, not optional future polish:
 - [!] Elevation, Terrain, Topology and Political have no runtime data readers/renderers yet. The five-layer work is currently architecture contracts only; Android still renders Province.
 - [!] Fit-to-world still requests LOD0 chunks. LOD1 changes spatial grouping only; it is not geometrically simplified.
 - [!] No measured memory, frame-time, thermal, battery or long-session result exists on the physical 2 GB Android handset.
-- [~] Disconnected concave intersections, including point-touching components at chunk boundaries, are emitted as separate simple fragment rings. PR #61 adds the exact notch-tip regression and a 400-province reconstructed seam-equivalence test; exhaustive topology/seam cases and continuous geometry/property fuzzing remain open.
+- [x] Simple concave intersections, including point-touching components at chunk boundaries, are emitted as separate simple fragment rings. PR #61 adds the exact notch-tip regression and a 400-province reconstructed seam-equivalence test; exhaustive topology/seam cases and continuous geometry/property fuzzing remain open.
 - [x] The organic compiler fixture is captured as deterministic CI tests: 467 LOD0 and 325 LOD1 fragment records, per-province source-to-output area conservation in both LODs, and reconstructed horizontal/vertical seam equality for the 400-province showcase (PR #61).
 - [!] The active 200-province map is synthetic test geography, not licensed production geography.
 
@@ -1123,3 +1123,17 @@ A completed checkbox means the described acceptance criterion is implemented and
 - PR #61 adds `ChunkLoadRetryPolicy` with a per-chunk maximum of three attempts. Transient failures can be retried on a later viewport scheduling pass; a repeatedly failing/corrupt chunk is then quarantined rather than retried indefinitely on every pan/zoom.
 - Successful load clears that chunk's retry history. Cancellation does not count as a failure. Other visible chunks continue through the shared scheduler.
 - Kotlin unit test covers the retry cap and success reset. This is bounded retry/isolation, not a full repair or alternate-LOD fallback system; persistent-failure UI and detailed recovery telemetry remain open.
+
+
+## PR #61 merged — point-touch clipping, seam checks and bounded recovery
+
+- PR #61 merged into `main` as `6e3fe6fa9e69f662b9344af1a97731572447be03`.
+- Point-touching concave clip junctions now trace as separate rings using clockwise planar face traversal. Exact supplied regression preserves area 18: left clip one ring/area 12; right clip two rings/areas 3+3.
+- Organic 400-province package tests reconstruct vertical/horizontal chunk boundaries per province and compare both sides in both LOD groupings.
+- Native STGCHK02 reader rejects zero-length edges and zero-area rings while allowing distinct rings to touch at a point.
+- Android province chunk retries are capped at three attempts per chunk; success resets retry history and cancellation does not count as failure.
+- Native CI: 24/24 CTest, 77/77 Python, map graph benchmark passed: https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51609965947.
+- Android CI: Kotlin tests, debug APK build and upload passed: https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51609965917.
+- Reader fuzz CI: ASan/UBSan fuzz passed: https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51609965946.
+- Debug APK artifact: `strategos-maximum-debug-apk` (1,725,275 bytes), available from the Android Actions run above.
+- The native ProvinceSelectionReadModel from PR #60 remains intentionally unconnected to Android screens; it is a future UI/data integration point.
