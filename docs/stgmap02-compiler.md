@@ -27,7 +27,7 @@ LOD0 and LOD1 currently use different spatial cell sizes. They are **not** geome
 - Decoded chunks use a byte-bounded CPU cache; uploaded geometry uses a separate bounded GPU cache.
 - OpenGL uploads and deletion are handled on the GL-owning thread.
 - Province picking and selection use the active STGMAP02 data.
-- The user has confirmed the visible black province-border artifacts are fixed and the pinch-zoom focus bug is gone. Broader complex-fixture seam validation remains open.
+- PR #59 fixed disconnected simple-concave province/chunk intersections by emitting each connected component as a separate ring. Native/compiler/fuzz/Android CI passed. Visual confirmation on the physical handset is still pending; broader complex-fixture seam validation remains open.
 
 ## Legacy STGMAP01 compatibility
 
@@ -37,7 +37,7 @@ Do not delete this compatibility path unless the project explicitly drops suppor
 
 ## Current limitations
 
-- Arbitrary disconnected concave/multipolygon clipping is not complete.
+- Arbitrary multipolygon topology and more complex clipping cases beyond simple-ring/rectangle intersections remain open.
 - Genuine geometric simplification, zoom-based LOD selection with hysteresis and lower-detail fallback remain open.
 - Full queue/load/mesh/upload/GPU telemetry is incomplete.
 - Physical profiling on the Android 9 / 2 GB target device remains required.
