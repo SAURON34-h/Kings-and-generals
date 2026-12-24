@@ -47,6 +47,7 @@ class MainActivity : Activity() {
         const val STATE_CAMERA_PAN_X = "strategos.camera.pan_x"
         const val STATE_CAMERA_PAN_Y = "strategos.camera.pan_y"
         const val STATE_SELECTED_PROVINCE = "strategos.map.selected_province"
+        const val MAX_DETAIL_CHUNKS_PER_VIEW = 24
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -517,7 +518,9 @@ private class NativeMapSurfaceRenderer(
                     val fallback = NativeBridge.nativeSelectVisibleChunks(
                         handle, viewportAspect, desiredZoom, desiredPanX, desiredPanY, 1
                     )
-                    (primary.asSequence() + fallback.asSequence()).distinct().toList().toIntArray()
+                    ProvinceChunkBudgetPolicy.selectVisible(
+                        primary, fallback, MAX_DETAIL_CHUNKS_PER_VIEW
+                    )
                 }
             }
         }
@@ -528,7 +531,7 @@ private class NativeMapSurfaceRenderer(
         handle != 0L && NativeBridge.nativeIsStgMap02ChunkCached(handle, chunkIndex)
     }
 
-    private fun scheduleVisibleChunkLoads(indices: IntArray, retryFailures: Boolean = true) {
+    private fun scheduleVisibleChunkLoads(indices: IntArray, retryFailures: Boolean = false) {
         if (released) return
         val retained = indices.toHashSet()
         layerWorkScheduler.retainOnly(LayerWorkScheduler.Layer.PROVINCE, retained)
@@ -627,6 +630,16 @@ private class NativeMapSurfaceRenderer(
             synchronized(schedulerLock) { layerWorkerActive = false }
             dispatchNextLayerWork()
         }
+    }
+
+    /** Explicit user recovery; ordinary camera refreshes never clear quarantine. */
+    fun retryFailedVisibleChunks() {
+        val visible = visibleChunkIndices
+        for (index in visible) {
+            failedChunkLoads.remove(index)
+            chunkLoadRetryPolicy.recordSuccess(index)
+        }
+        scheduleVisibleChunkLoads(visible, retryFailures = true)
     }
 
     private fun refreshDiagnostics() {
