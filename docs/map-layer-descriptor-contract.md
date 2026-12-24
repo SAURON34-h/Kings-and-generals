@@ -1,6 +1,6 @@
 # Independent map-layer descriptor and runtime contract
 
-**Status:** In-memory descriptor, memory-budget, visibility, render-order and lifecycle contracts. Serialized catalog parsing and renderer integration remain future work.
+**Status:** In-memory descriptor, memory-budget, visibility, render-order and lifecycle contracts are implemented. STGLYR01 v1 now serializes per-layer descriptors, validates per-layer format compatibility, dependencies, safe relative paths and payload digests. Android parses and preflights the required Province catalog entry before renderer startup; full independent layer payload activation and non-Province renderers remain future work.
 
 ## Five independent layers
 
@@ -22,7 +22,7 @@ The descriptor is separate from the fixed STGMAP02 manifest header. The current 
 
 ## Manifest path safety
 
-The in-memory descriptor currently has no manifest-path field, so path validation is not applicable yet. When a serialized catalog or manifest path is introduced, it must use the safe relative-path rules from the earlier A0 implementation: reject absolute paths, backslashes, NUL bytes, empty segments, `.` and `..` segments, and duplicate normalized paths before opening any package asset.
+STGLYR01 stores one relative payload path per layer. Its reader rejects absolute paths, drive/colon paths, backslashes, NUL bytes, empty segments, `.` and `..` segments, and duplicate paths before any package asset is opened. The catalog reader itself never opens payloads.
 
 ## Cross-layer references
 
@@ -46,8 +46,7 @@ Each layer has its own lifecycle: Unloaded → Loading → Ready, with failure/r
 
 ## Not yet implemented
 
-- Serialized catalog schema, parser/writer, checksums/content hashes and atomic package publication. The per-layer format compatibility table is an in-memory validation contract; production readers still need to provide their actual supported versions.
-- Safe relative manifest-path validation when catalog paths are added.
-- Real shared asynchronous IO scheduler and GL renderer integration.
+- Independent Province payload decoding/activation: Android currently verifies the STGMAP02 manifest through STGLYR01, then the existing STGMAP02 runtime loads its chunks. A terrain-free Province payload format and converter remain open.
+- Explicit GL-stage scheduling and non-Province layer producers/renderers.
 - Actual per-layer caches and Android visibility controls.
 - Elevation, Terrain, Topology and Political runtime data/renderers.
