@@ -259,6 +259,12 @@ class MainActivity : Activity() {
             textSize = 11.0F
             setBackgroundColor(Color.argb(205, 12, 20, 28))
             setPadding(12, 8, 12, 8)
+            isClickable = true
+            contentDescription = "Map cache diagnostics. Tap to retry quarantined visible chunks."
+            setOnClickListener {
+                mapRenderer.retryFailedVisibleChunks()
+                mapStatusView.text = "Retrying quarantined visible chunks"
+            }
         }
         root.addView(mapDiagnosticsView, FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT,
