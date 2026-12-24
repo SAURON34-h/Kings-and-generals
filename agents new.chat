@@ -1000,3 +1000,10 @@ After area correction, CI was queued: native 51615341792, Android 51615341781, f
 Read the latest Province section in `ROADMAP.md`. Additional work after the previous handoff: detail viewports with more than 24 detail chunks now degrade to overview-only (policy helper + Kotlin unit tests); ordinary camera refreshes no longer clear failed-chunk quarantine; tapping the cache diagnostics panel manually retries visible quarantined chunks. LOD area tolerances are now 1% for the 200-province overview and 2% for the 400-province overview, based on the observed generated-map approximation errors; LOD0 remains strict. The clipping regression's expected area is `36/7`, matching the current emitted component in CI.
 
 Still do not mark the map exit complete: package-generation GC needs reader leases/locking; individual chunk SHA-256 needs manifest/index schema and runtime verification (CRC32 currently); geometry property/metamorphic coverage remains incomplete; full TalkBack province-level virtual nodes remain incomplete; and real 2 GB device measurements are still required. Latest CI must be checked against the newest branch SHA before claiming success.
+
+
+## 24 December 2026 — latest correction
+
+The overview simplification tolerance was reduced from `0.01` to `0.0005` times the minimum chunk-cell dimension after CI demonstrated area errors above the earlier 1%/2% test allowances. The generated-map overview area bounds are now 0.5% per province (LOD0 remains strict). Added a winding-reversal metamorphic test for the requested collinear clipping case. Latest CI runs for code head `5a83b9c2dec3cb8d50b93b46bcbd5f45c51b447b`: native 51622504516, Android 51622504535, fuzz 51622504477. Check them again against latest branch head after docs commits.
+
+Still not complete: safe package generation GC with active-reader leases; per-chunk SHA-256 format/runtime verification; broader adversarial geometry/seam properties; province-level TalkBack virtual nodes; and real 2 GB device profiling. Do not claim full Province completion or merge/release until those gates and CI pass.
