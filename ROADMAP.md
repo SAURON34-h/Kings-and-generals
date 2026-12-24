@@ -2,8 +2,8 @@
 
 **Status date:** 23 December 2026  
 **Repository:** [SAURON34-h/Kings-and-generals](https://github.com/SAURON34-h/Kings-and-generals)  
-**Current branch:** main at `2ecf4435c858c03a45852366586cd55e32465a48` (PR #58 merged).
-**Current checkpoint:** PR #55 completed the shared scheduler foundation, added sanitizer-backed continuous fuzzing for the four current map/package readers, and switched Android to a 400-province organic showcase. Native CI passed 23/23 CTest tests and 72 Python tests; the 400-province STGMAP02 package integration passed. Android Kotlin tests and debug APK build/upload passed. The generated map has 400 provinces (180/100/70/50 across four landmasses), 19,728 curved-edge vertices, one lake hole and 185 STGMAP02 chunks (446,632 package bytes). Fuzz CI completed successfully with valid manifest/topology/catalog/chunk seeds. The catalog remains Province-only; independent Topology, Elevation, Terrain and Political runtime layers remain future work.
+**Current branch:** main at `98072c3fb529af352d72adb0b757b7a15804152f` (PRs #58–#59 merged).
+**Current checkpoint:** PR #55 completed the shared scheduler foundation, added sanitizer-backed continuous fuzzing for the four current map/package readers, and switched Android to a 400-province organic showcase. Native CI passed 23/23 CTest tests and 75 Python tests; the 400-province STGMAP02 package integration passed. Android Kotlin tests and debug APK build/upload passed. The generated map has 400 provinces (180/100/70/50 across four landmasses), 19,728 curved-edge vertices, one lake hole and 185 STGMAP02 chunks (446,632 package bytes). Fuzz CI completed successfully with valid manifest/topology/catalog/chunk seeds. PR #59 fixed disconnected concave province/chunk intersections by emitting separate simple rings; native, compiler, sanitizer-fuzz and Android debug APK CI all passed. The catalog remains Province-only; independent Topology, Elevation, Terrain and Political runtime layers remain future work.
 
 This roadmap describes the intended path from the current foundation to a polished, release-ready Android grand-strategy game engine and a playable game built on it. It is a dependency-aware plan, not a promise of dates. A phase is not complete just because code exists: its acceptance criteria and tests must pass.
 
@@ -1077,3 +1077,11 @@ A completed checkbox means the described acceptance criterion is implemented and
 - The compiler now builds intersection boundaries from clipped source edges plus rectangle-boundary intervals inside the source ring, returning each connected component as a separate outer/hole ring. The existing STGCHK02 format already supports multiple rings per province fragment.
 - Added regression coverage for a U-shaped province clipped into two disconnected components, signed winding preservation, and serialization of both outer rings.
 - This addresses disconnected simple-ring clipping; arbitrary multipolygon topology and complete seam equivalence remain separate validation work.
+
+
+## Organic province gap fix — 24 December 2026
+
+- [x] Fix disconnected concave province/chunk intersections. The compiler now emits each connected intersection component as a separate simple ring, rather than a single weakly-simple ring joined by a zero-width chunk-edge bridge.
+- [x] Add regression tests for disconnected U-shaped intersections, winding preservation and multi-ring STGCHK02 serialization.
+- [x] Verify on PR #59: native CTest 23/23, Python 75/75, map-reader ASan/UBSan fuzz workflow passed, Kotlin unit tests passed, and Android debug APK built and uploaded.
+- [~] Physical-device visual confirmation remains required. Preserve the intentional lake; do not mask missing geometry with fill patches.

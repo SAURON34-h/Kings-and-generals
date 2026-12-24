@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
 """Deterministic offline GeoJSON -> STGMAP02 package compiler.
 
-STGMAP02 compiler v1 intentionally accepts only convex rings when a ring must
-be clipped by a spatial cell. Concave rings wholly contained in one cell are
-preserved; concave rings crossing a cell boundary fail rather than risk emitting
-a self-intersecting/disconnected polygon. No third-party runtime dependency.
+Simple concave rings are clipped against spatial cells into zero or more
+connected simple rings. Separate components are retained independently rather
+than joined by a zero-width bridge. No third-party runtime dependency.
 """
 from __future__ import annotations
 import argparse, json, math, os, struct, sys, tempfile, zlib
