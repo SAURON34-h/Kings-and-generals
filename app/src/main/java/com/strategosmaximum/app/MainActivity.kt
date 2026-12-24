@@ -6,6 +6,7 @@ import android.opengl.GLSurfaceView
 import android.os.Bundle
 import android.view.MotionEvent
 import android.view.ScaleGestureDetector
+import android.view.View
 import android.view.ViewGroup
 import android.graphics.Color
 import android.view.Gravity
@@ -92,6 +93,10 @@ class MainActivity : Activity() {
             runOnUiThread { showMapError(message) }
         }
         mapSurface = GLSurfaceView(this).apply {
+            isFocusable = true
+            isClickable = true
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+            contentDescription = "Interactive province map. Double tap to select the province at the center of the map."
             setEGLContextClientVersion(3)
             setRenderer(mapRenderer)
             renderMode = GLSurfaceView.RENDERMODE_WHEN_DIRTY
@@ -119,6 +124,27 @@ class MainActivity : Activity() {
                     return true
                 }
             })
+        mapSurface.setOnClickListener {
+            mapSurface.queueEvent {
+                mapRenderer.hitTestWhenReady(
+                    mapSurface.width * 0.5F, mapSurface.height * 0.5F
+                ) { provinceId ->
+                    mapSurface.queueEvent {
+                        selectedProvinceId = provinceId
+                        mapRenderer.setSelectedProvince(provinceId)
+                        mapSurface.requestRender()
+                        runOnUiThread {
+                            val message = if (provinceId >= 0)
+                                "Selected province: $provinceId"
+                            else "No province at map center"
+                            mapStatusView.text = message
+                            mapSurface.contentDescription =
+                                "Interactive province map. $message. Double tap to select the center province."
+                        }
+                    }
+                }
+            }
+        }
         mapSurface.setOnTouchListener { _, event ->
             scaleDetector.onTouchEvent(event)
             when (event.actionMasked) {
@@ -214,6 +240,7 @@ class MainActivity : Activity() {
         }
         root.addView(mapErrorView, FrameLayout.LayoutParams(-1, -1))
         mapStatusView = TextView(this).apply {
+            accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
             text = "STGLYR01 Province payload verified · tap a province"
             setTextColor(Color.WHITE)
             textSize = 14.0F
@@ -359,6 +386,7 @@ private class NativeMapSurfaceRenderer(
     private val pendingChunkLoads = ConcurrentHashMap.newKeySet<Int>()
     private val failedChunkLoads = ConcurrentHashMap.newKeySet<Int>()
     private val chunkLoadRetryPolicy = ChunkLoadRetryPolicy(maximumAttempts = 3)
+    private val provinceLodSelector = ProvinceLodSelector()
     private val layerWorkScheduler = LayerWorkScheduler(maximumPending = 64, maximumPendingPerLayer = 32)
     private val schedulerLock = Any()
     private var layerWorkerActive = false
@@ -472,14 +500,26 @@ private class NativeMapSurfaceRenderer(
             visibleChunkIndices = intArrayOf()
             return
         }
-        // LOD0 is the initial close-detail package. Decoded chunks are uploaded
-        // incrementally by nativeDrawStgMap02 on the GL-owning render thread.
+        val desiredLod = provinceLodSelector.select(desiredZoom)
         visibleChunkIndices = synchronized(stgMap02Lock) {
-            if (stgMap02IndexHandle == 0L) intArrayOf()
-            else NativeBridge.nativeSelectVisibleChunks(
-                stgMap02IndexHandle, viewportAspect, desiredZoom,
-                desiredPanX, desiredPanY, 0
+            val handle = stgMap02IndexHandle
+            if (handle == 0L) return@synchronized intArrayOf()
+            val primary = NativeBridge.nativeSelectVisibleChunks(
+                handle, viewportAspect, desiredZoom, desiredPanX, desiredPanY, desiredLod
             )
+            if (desiredLod != 0 || primary.isEmpty()) primary
+            else {
+                // Keep the already-resident overview visible while close-detail
+                // chunks stream in. Drop it only after every primary chunk is cached.
+                val complete = primary.all { NativeBridge.nativeIsStgMap02ChunkCached(handle, it) }
+                if (complete) primary
+                else {
+                    val fallback = NativeBridge.nativeSelectVisibleChunks(
+                        handle, viewportAspect, desiredZoom, desiredPanX, desiredPanY, 1
+                    )
+                    (primary.asSequence() + fallback.asSequence()).distinct().toList().toIntArray()
+                }
+            }
         }
         scheduleVisibleChunkLoads(visibleChunkIndices)
     }
@@ -525,6 +565,7 @@ private class NativeMapSurfaceRenderer(
                                 chunkLoadRetryPolicy.recordSuccess(chunkIndex)
                                 failedChunkLoads.remove(chunkIndex)
                                 totalChunkLoads.incrementAndGet()
+                                refreshVisibleChunks()
                                 requestFrame()
                             } else {
                                 throw IllegalStateException("native chunk cache rejected the payload")

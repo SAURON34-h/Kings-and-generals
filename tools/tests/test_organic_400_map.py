@@ -42,13 +42,14 @@ class OrganicMapTests(unittest.TestCase):
     return 0.5*sum(points[i][0]*points[(i+1)%len(points)][1]-points[(i+1)%len(points)][0]*points[i][1] for i in range(len(points)))
    source_areas={p.id:sum(ring_area(ring) for ring in p.rings) for p in provinces}
    self.assertEqual(len(source_areas),400)
-   fragment_counts={}
+   fragment_counts={};vertex_totals={}
    for lod in (0,1):
-    actual={pid:0.0 for pid in source_areas};fragment_total=0
+    actual={pid:0.0 for pid in source_areas};fragment_total=0;vertex_total=0
     for path,data in files.items():
      if not path.startswith(f"chunks/l{lod}/"):continue
      header=CHUNK_HEADER.unpack_from(data)
      fragment_count,ring_count,vertex_count=header[10:13]
+     vertex_total+=vertex_count
      self.assertEqual(len(data),CHUNK_HEADER.size+fragment_count*FRAGMENT_REC.size+ring_count*RING_REC.size+vertex_count*VERTEX_REC.size)
      fragment_offset=CHUNK_HEADER.size
      ring_offset=fragment_offset+fragment_count*FRAGMENT_REC.size
@@ -71,10 +72,13 @@ class OrganicMapTests(unittest.TestCase):
     self.assertGreater(fragment_total,400)
     self.assertEqual(set(actual),set(source_areas))
     for pid,expected in source_areas.items():
-     self.assertAlmostEqual(actual[pid],expected,delta=max(1.0e-4,abs(expected)*2.0e-5),msg=f"province {pid} LOD {lod} area")
+     allowed=max(1.0e-4,abs(expected)*(2.0e-5 if lod==0 else 0.015))
+     self.assertAlmostEqual(actual[pid],expected,delta=allowed,msg=f"province {pid} LOD {lod} area")
     fragment_counts[lod]=fragment_total
+    vertex_totals[lod]=vertex_total
    self.assertGreater(fragment_counts[0],400)
    self.assertGreater(fragment_counts[1],400)
+   self.assertLess(vertex_totals[1],vertex_totals[0],"overview LOD must contain fewer vertices than close LOD")
 
 
  def test_reconstructed_chunk_seams_match_per_province(self):

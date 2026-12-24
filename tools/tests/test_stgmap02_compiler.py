@@ -10,7 +10,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from stgmap02_compiler import (
     MANIFEST_HEADER, CHUNK_DIR_REC, CHUNK_HEADER, EDGE_REC, TOPO_HEADER,
-    CompileError, _validate_ring, adjacency, build_package, clip_edge, clip_ring_components, compile_package, load_source,
+    CompileError, Province, _validate_ring, adjacency, build_package, clip_edge, clip_ring_components, compile_package, load_source, simplify_provinces_shared_boundaries,
 )
 
 def sq(x0,y0,x1,y1):
@@ -31,6 +31,19 @@ class STGMAP02CompilerTests(unittest.TestCase):
     def source(self,features):
         self.geo.write_text(json.dumps({"type":"FeatureCollection","features":features}))
         return load_source(self.geo,self.terr,6)
+
+
+    def test_lod_simplification_removes_shared_vertex_from_both_provinces(self):
+        left = Province(0, 1, (((0.0,0.0),(1.0,0.0),(1.1,0.5),(1.0,1.0),(0.0,1.0)),), (False,))
+        right = Province(1, 1, (((1.0,0.0),(2.0,0.0),(2.0,1.0),(1.0,1.0),(1.1,0.5)),), (False,))
+        simplified = simplify_provinces_shared_boundaries([left,right], 0.2)
+        self.assertEqual(len(simplified[0].rings[0]), 4)
+        self.assertEqual(len(simplified[1].rings[0]), 4)
+        self.assertNotIn((1.1,0.5), simplified[0].rings[0])
+        self.assertNotIn((1.1,0.5), simplified[1].rings[0])
+        self.assertAlmostEqual(
+            simplified[0].rings[0][1][0], simplified[1].rings[0][0][0]
+        )
 
     def test_partial_shared_border_links_large_province_to_two_small(self):
         left=sq(0,0,1,2)
