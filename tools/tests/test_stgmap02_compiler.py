@@ -10,7 +10,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from stgmap02_compiler import (
     MANIFEST_HEADER, CHUNK_DIR_REC, CHUNK_HEADER, EDGE_REC, TOPO_HEADER,
-    CompileError, _validate_ring, adjacency, build_package, clip_edge, compile_package, load_source,
+    CompileError, _validate_ring, adjacency, build_package, clip_edge, clip_ring_components, compile_package, load_source,
 )
 
 def sq(x0,y0,x1,y1):
@@ -216,5 +216,39 @@ class STGMAP02CompilerTests(unittest.TestCase):
         self.assertGreater(len(shared),1500)
         self.assertTrue(all(sorted(directions)==[-1,1] for directions in shared))
         self.assertTrue(all(len(directions)<=2 for directions in segments.values()))
+
+
+    def test_concave_clip_emits_disconnected_components_not_a_bridge(self):
+        # A U-shaped polygon intersected by this horizontal band has two
+        # disconnected arms. A single-ring clip creates a zero-width bridge.
+        ring=[(0,0),(6,0),(6,6),(4,6),(4,2),(2,2),(2,6),(0,6)]
+        parts=clip_ring_components(ring,(0,3,6,5))
+        self.assertEqual(len(parts),2)
+        areas=[sum(p[i][0]*p[(i+1)%len(p)][1]-
+                   p[(i+1)%len(p)][0]*p[i][1]
+                   for i in range(len(p)))*0.5 for p in parts]
+        self.assertEqual(sorted(round(a,5) for a in areas),[4.0,4.0])
+        self.assertTrue(all(len(set(p))==len(p) for p in parts))
+
+    def test_concave_clip_preserves_winding_for_hole_rings(self):
+        ring=[(0,6),(2,6),(2,2),(4,2),(4,6),(6,6),(6,0),(0,0)]
+        parts=clip_ring_components(ring,(0,3,6,5))
+        self.assertEqual(len(parts),2)
+        for part in parts:
+            area=sum(part[i][0]*part[(i+1)%len(part)][1]-
+                     part[(i+1)%len(part)][0]*part[i][1]
+                     for i in range(len(part)))*0.5
+            self.assertLess(area,0.0)
+
+    def test_concave_multi_component_clip_is_serialized_as_multiple_outer_rings(self):
+        concave=[[0,0],[6,0],[6,6],[4,6],[4,2],[2,2],[2,6],[0,6],[0,0]]
+        ps,ts=self.source([feature(0,concave)])
+        files,_=build_package(ps,ts,6,3)
+        upper=[data for path,data in files.items()
+               if path.endswith(".stgc") and "/l0/" in path and path.endswith("0_1.stgc")]
+        self.assertTrue(upper)
+        header=CHUNK_HEADER.unpack_from(upper[0])
+        self.assertEqual(header[11],2)
+
 
 if __name__=="__main__": unittest.main()

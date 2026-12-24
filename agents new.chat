@@ -907,3 +907,11 @@ Branch: foundation/a0-scheduler-fuzz-400-province-showcase
 - The dedicated generator is `tools/generate_organic_400_map.py`; retain `tools/generate_organic_200_map.py` and its exact 467/325 fragment regression unchanged.
 - Android Gradle, native CTest integration and the daily/PR fuzz seed generation all use the same new four-landmass package. The catalog identity is `organic-400-v1`.
 - Independent Topology/Elevation/Terrain/Political payload runtimes and geometric LOD simplification remain unimplemented.
+
+
+## Organic map rendering defect investigation — 24 December 2026
+
+- User screenshot shows dark background-coloured gaps inside land provinces; the lake is intentional and must remain untouched.
+- Root cause found in `tools/stgmap02_compiler.py`: `clip_convex` applied Sutherland–Hodgman to concave rings. A concave ring can intersect a rectangular chunk in multiple disconnected components, but the old function serialized one weakly-simple ring with a zero-width bridge. Android's fragment triangulator can reject that ring; `BuildStgMap02ChunkMesh` currently rolls back and skips the fragment, so the background shows through.
+- Branch `fix/stgmap02-organic-fragment-rendering` replaces this with component-aware rectangle clipping. Separate components are serialized as separate rings in the same province fragment, which the existing renderer already supports.
+- New tests cover disconnected U-shaped intersections, winding preservation, and package serialization. Do not mask the gaps with background/fill patches. Preserve the intentional lake.

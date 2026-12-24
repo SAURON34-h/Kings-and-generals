@@ -49,7 +49,7 @@ These are design constraints, not optional future polish:
 - [!] Elevation, Terrain, Topology and Political have no runtime data readers/renderers yet. The five-layer work is currently architecture contracts only; Android still renders Province.
 - [!] Fit-to-world still requests LOD0 chunks. LOD1 changes spatial grouping only; it is not geometrically simplified.
 - [!] No measured memory, frame-time, thermal, battery or long-session result exists on the physical 2 GB Android handset.
-- [!] Arbitrary disconnected concave/multipolygon clipping, exhaustive reconstructed seam equivalence and continuous geometry/property fuzzing remain open.
+- [~] Disconnected concave intersections are now emitted as separate simple fragment rings by the STGMAP02 compiler; exhaustive reconstructed seam equivalence and continuous geometry/property fuzzing remain open.
 - [x] The organic compiler fixture is captured as a deterministic CI test: 467 LOD0 and 325 LOD1 fragment records, with per-province source-to-output area conservation in both LODs.
 - [!] The active 200-province map is synthetic test geography, not licensed production geography.
 
@@ -1069,3 +1069,11 @@ A completed checkbox means the described acceptance criterion is implemented and
 - The 400-province Android showcase now uses a dedicated generator, `tools/generate_organic_400_map.py`, rather than a province-count parameter on the retained 200-province generator.
 - Distribution: 180, 100, 70 and 50 provinces across four separated organic landmasses. The fixture has 19,728 curved-edge vertices, one interior lake hole, 185 STGMAP02 chunks and a 446,632-byte package.
 - The native integration test and daily/PR reader-fuzz corpus now generate and consume this exact four-landmass package. The 200-province generator and 467/325 fragment regression remain unchanged.
+
+
+## Organic-map fragment clipping fix — 24 December 2026
+
+- The previous rectangle clipper emitted one Sutherland–Hodgman ring even when a concave province intersected a chunk in multiple disconnected pieces. Such output can contain zero-width boundary bridges and fail Android fragment triangulation, leaving dark background-shaped gaps.
+- The compiler now builds intersection boundaries from clipped source edges plus rectangle-boundary intervals inside the source ring, returning each connected component as a separate outer/hole ring. The existing STGCHK02 format already supports multiple rings per province fragment.
+- Added regression coverage for a U-shaped province clipped into two disconnected components, signed winding preservation, and serialization of both outer rings.
+- This addresses disconnected simple-ring clipping; arbitrary multipolygon topology and complete seam equivalence remain separate validation work.
