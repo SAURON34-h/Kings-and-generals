@@ -183,6 +183,30 @@ bool RejectsMalformedRecords() {
                  StgMap02ChunkCode::kInvalidVertex, "out-of-bounds vertex rejected");
 }
 
+bool RejectsDegenerateRings() {
+    auto bytes = Fixture();
+    auto manifest = ManifestFor(bytes);
+    StgMap02ChunkData chunk;
+    // Collapse all four vertices onto the y=0 line.
+    for (const std::size_t offset : {84U, 92U, 100U, 108U}) {
+        bytes[offset] = std::byte{0};
+        bytes[offset + 1U] = std::byte{0};
+        bytes[offset + 2U] = std::byte{0};
+        bytes[offset + 3U] = std::byte{0};
+    }
+    manifest.chunks[0].crc32 = Crc32(bytes);
+    if (!Check(StgMap02ChunkReader::Read(bytes, manifest, 0, chunk).code ==
+               StgMap02ChunkCode::kInvalidRing, "zero-area ring rejected")) return false;
+
+    bytes = Fixture();
+    manifest = ManifestFor(bytes);
+    // Make vertex 1 identical to vertex 0, producing a zero-length edge.
+    for (std::size_t i = 0; i < 8U; ++i) bytes[88U + i] = bytes[80U + i];
+    manifest.chunks[0].crc32 = Crc32(bytes);
+    return Check(StgMap02ChunkReader::Read(bytes, manifest, 0, chunk).code ==
+                 StgMap02ChunkCode::kInvalidRing, "zero-length ring edge rejected");
+}
+
 bool FailedReadPreservesDestination() {
     const auto bytes = Fixture();
     const auto manifest = ManifestFor(bytes);
@@ -231,7 +255,7 @@ bool DeterministicMutationCorpus() {
 
 int main() {
     if (!ValidChunk() || !GoldenVector() || !HoleRingRoundTrip() || !RejectsHoleAsFirstRing() || !RejectsChecksumAndManifestMismatch() ||
-        !RejectsMalformedRecords() || !FailedReadPreservesDestination() ||
+        !RejectsMalformedRecords() || !RejectsDegenerateRings() || !FailedReadPreservesDestination() ||
         !DeterministicMutationCorpus())
         return EXIT_FAILURE;
     std::cout << "STGCHK02 chunk reader tests passed.\n";
