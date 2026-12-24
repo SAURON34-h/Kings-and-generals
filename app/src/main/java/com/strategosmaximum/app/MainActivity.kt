@@ -6,6 +6,7 @@ import android.opengl.GLSurfaceView
 import android.os.Bundle
 import android.view.MotionEvent
 import android.view.ScaleGestureDetector
+import android.view.View
 import android.view.ViewGroup
 import android.graphics.Color
 import android.view.Gravity
@@ -92,6 +93,10 @@ class MainActivity : Activity() {
             runOnUiThread { showMapError(message) }
         }
         mapSurface = GLSurfaceView(this).apply {
+            isFocusable = true
+            isClickable = true
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+            contentDescription = "Interactive province map. Double tap to select the province at the center of the map."
             setEGLContextClientVersion(3)
             setRenderer(mapRenderer)
             renderMode = GLSurfaceView.RENDERMODE_WHEN_DIRTY
@@ -119,6 +124,27 @@ class MainActivity : Activity() {
                     return true
                 }
             })
+        mapSurface.setOnClickListener {
+            mapSurface.queueEvent {
+                mapRenderer.hitTestWhenReady(
+                    mapSurface.width * 0.5F, mapSurface.height * 0.5F
+                ) { provinceId ->
+                    mapSurface.queueEvent {
+                        selectedProvinceId = provinceId
+                        mapRenderer.setSelectedProvince(provinceId)
+                        mapSurface.requestRender()
+                        runOnUiThread {
+                            val message = if (provinceId >= 0)
+                                "Selected province: $provinceId"
+                            else "No province at map center"
+                            mapStatusView.text = message
+                            mapSurface.contentDescription =
+                                "Interactive province map. $message. Double tap to select the center province."
+                        }
+                    }
+                }
+            }
+        }
         mapSurface.setOnTouchListener { _, event ->
             scaleDetector.onTouchEvent(event)
             when (event.actionMasked) {
@@ -214,6 +240,7 @@ class MainActivity : Activity() {
         }
         root.addView(mapErrorView, FrameLayout.LayoutParams(-1, -1))
         mapStatusView = TextView(this).apply {
+            accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
             text = "STGLYR01 Province payload verified · tap a province"
             setTextColor(Color.WHITE)
             textSize = 14.0F
@@ -231,6 +258,12 @@ class MainActivity : Activity() {
             textSize = 11.0F
             setBackgroundColor(Color.argb(205, 12, 20, 28))
             setPadding(12, 8, 12, 8)
+            isClickable = true
+            contentDescription = "Map cache diagnostics. Tap to retry quarantined visible chunks."
+            setOnClickListener {
+                mapRenderer.retryFailedVisibleChunks()
+                mapStatusView.text = "Retrying quarantined visible chunks"
+            }
         }
         root.addView(mapDiagnosticsView, FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -359,6 +392,7 @@ private class NativeMapSurfaceRenderer(
     private val pendingChunkLoads = ConcurrentHashMap.newKeySet<Int>()
     private val failedChunkLoads = ConcurrentHashMap.newKeySet<Int>()
     private val chunkLoadRetryPolicy = ChunkLoadRetryPolicy(maximumAttempts = 3)
+    private val provinceLodSelector = ProvinceLodSelector()
     private val layerWorkScheduler = LayerWorkScheduler(maximumPending = 64, maximumPendingPerLayer = 32)
     private val schedulerLock = Any()
     private var layerWorkerActive = false
@@ -472,14 +506,28 @@ private class NativeMapSurfaceRenderer(
             visibleChunkIndices = intArrayOf()
             return
         }
-        // LOD0 is the initial close-detail package. Decoded chunks are uploaded
-        // incrementally by nativeDrawStgMap02 on the GL-owning render thread.
+        val desiredLod = provinceLodSelector.select(desiredZoom)
         visibleChunkIndices = synchronized(stgMap02Lock) {
-            if (stgMap02IndexHandle == 0L) intArrayOf()
-            else NativeBridge.nativeSelectVisibleChunks(
-                stgMap02IndexHandle, viewportAspect, desiredZoom,
-                desiredPanX, desiredPanY, 0
+            val handle = stgMap02IndexHandle
+            if (handle == 0L) return@synchronized intArrayOf()
+            val primary = NativeBridge.nativeSelectVisibleChunks(
+                handle, viewportAspect, desiredZoom, desiredPanX, desiredPanY, desiredLod
             )
+            if (desiredLod != 0 || primary.isEmpty()) primary
+            else {
+                // Keep the already-resident overview visible while close-detail
+                // chunks stream in. Drop it only after every primary chunk is cached.
+                val complete = primary.all { NativeBridge.nativeIsStgMap02ChunkCached(handle, it) }
+                if (complete) primary
+                else {
+                    val fallback = NativeBridge.nativeSelectVisibleChunks(
+                        handle, viewportAspect, desiredZoom, desiredPanX, desiredPanY, 1
+                    )
+                    ProvinceChunkBudgetPolicy.selectVisible(
+                        primary, fallback, 24
+                    )
+                }
+            }
         }
         scheduleVisibleChunkLoads(visibleChunkIndices)
     }
@@ -488,7 +536,7 @@ private class NativeMapSurfaceRenderer(
         handle != 0L && NativeBridge.nativeIsStgMap02ChunkCached(handle, chunkIndex)
     }
 
-    private fun scheduleVisibleChunkLoads(indices: IntArray, retryFailures: Boolean = true) {
+    private fun scheduleVisibleChunkLoads(indices: IntArray, retryFailures: Boolean = false) {
         if (released) return
         val retained = indices.toHashSet()
         layerWorkScheduler.retainOnly(LayerWorkScheduler.Layer.PROVINCE, retained)
@@ -525,6 +573,7 @@ private class NativeMapSurfaceRenderer(
                                 chunkLoadRetryPolicy.recordSuccess(chunkIndex)
                                 failedChunkLoads.remove(chunkIndex)
                                 totalChunkLoads.incrementAndGet()
+                                refreshVisibleChunks()
                                 requestFrame()
                             } else {
                                 throw IllegalStateException("native chunk cache rejected the payload")
@@ -562,9 +611,8 @@ private class NativeMapSurfaceRenderer(
                         chunkLoadRetryPolicy.recordFailure(request.key)
                         failedChunkLoads.add(request.key)
                     }
-                    onMapError("Map layer ${request.layer} item ${request.key} failed: " +
-                        (error.message ?: "unknown error"))
-                } finally {
+                    refreshDiagnostics()
+                    requestFrame()                } finally {
                     layerWorkScheduler.complete(request)
                     if (request.layer == LayerWorkScheduler.Layer.PROVINCE) {
                         pendingChunkLoads.remove(request.key)
@@ -589,6 +637,16 @@ private class NativeMapSurfaceRenderer(
         }
     }
 
+    /** Explicit user recovery; ordinary camera refreshes never clear quarantine. */
+    fun retryFailedVisibleChunks() {
+        val visible = visibleChunkIndices
+        for (index in visible) {
+            failedChunkLoads.remove(index)
+            chunkLoadRetryPolicy.recordSuccess(index)
+        }
+        scheduleVisibleChunkLoads(visible, retryFailures = true)
+    }
+
     private fun refreshDiagnostics() {
         val snapshot = synchronized(stgMap02Lock) {
             val handle = stgMap02IndexHandle
@@ -603,9 +661,9 @@ private class NativeMapSurfaceRenderer(
             val residentMiB = stats[1].toDouble() / (1024.0 * 1024.0)
             val budgetMiB = stats[2].toDouble() / (1024.0 * 1024.0)
             onDiagnosticsChanged(
-                "CPU cache: %.1f / %.1f MiB\nChunks: %d / %d  •  Total loads: %d".format(
+                "CPU cache: %.1f / %.1f MiB\nChunks: %d / %d  •  Loads: %d\nQuarantined chunks: %d".format(
                     java.util.Locale.US, residentMiB, budgetMiB, stats[0], snapshot.second,
-                    totalChunkLoads.get()
+                    totalChunkLoads.get(), chunkLoadRetryPolicy.exhaustedCount()
                 )
             )
         }

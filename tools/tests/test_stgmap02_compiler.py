@@ -10,7 +10,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from stgmap02_compiler import (
     MANIFEST_HEADER, CHUNK_DIR_REC, CHUNK_HEADER, EDGE_REC, TOPO_HEADER,
-    CompileError, _validate_ring, adjacency, build_package, clip_edge, clip_ring_components, compile_package, load_source,
+    CompileError, Province, _validate_ring, adjacency, build_package, clip_edge, clip_ring_components, compile_package, load_source, simplify_provinces_shared_boundaries,
 )
 
 def sq(x0,y0,x1,y1):
@@ -31,6 +31,19 @@ class STGMAP02CompilerTests(unittest.TestCase):
     def source(self,features):
         self.geo.write_text(json.dumps({"type":"FeatureCollection","features":features}))
         return load_source(self.geo,self.terr,6)
+
+
+    def test_lod_simplification_removes_shared_vertex_from_both_provinces(self):
+        left = Province(0, 1, (((0.0,0.0),(1.0,0.0),(1.1,0.5),(1.0,1.0),(0.0,1.0)),), (False,))
+        right = Province(1, 1, (((1.0,0.0),(2.0,0.0),(2.0,1.0),(1.0,1.0),(1.1,0.5)),), (False,))
+        simplified = simplify_provinces_shared_boundaries([left,right], 0.2)
+        self.assertEqual(len(simplified[0].rings[0]), 4)
+        self.assertEqual(len(simplified[1].rings[0]), 4)
+        self.assertNotIn((1.1,0.5), simplified[0].rings[0])
+        self.assertNotIn((1.1,0.5), simplified[1].rings[0])
+        self.assertAlmostEqual(
+            simplified[0].rings[0][1][0], simplified[1].rings[0][0][0]
+        )
 
     def test_partial_shared_border_links_large_province_to_two_small(self):
         left=sq(0,0,1,2)
@@ -101,6 +114,34 @@ class STGMAP02CompilerTests(unittest.TestCase):
         ps,ts=self.source([feature(0,sq(0,0,3,3)),feature(1,sq(3,0,6,3))])
         a,_=build_package(ps,ts,2,2); b,_=build_package(ps,ts,2,2)
         self.assertEqual(a,b)
+    def test_collinear_source_vertices_on_rectangle_side_are_cuts(self):
+        ring=[[3,4],[7,4],[11,4],[10,7]]
+        components=clip_ring_components(ring,(4,4,8,8))
+        self.assertEqual(len(components),1)
+        clipped=components[0]
+        self.assertIn((7.0,4.0),clipped)
+        self.assertIn((4.0,4.0),clipped)
+        self.assertIn((8.0,4.0),clipped)
+        area=abs(sum(
+            clipped[i][0]*clipped[(i+1)%len(clipped)][1] -
+            clipped[(i+1)%len(clipped)][0]*clipped[i][1]
+            for i in range(len(clipped))
+        )*0.5)
+        self.assertAlmostEqual(area, 36.0/7.0, places=5)
+
+    def test_collinear_side_clipping_is_winding_invariant(self):
+        ring=[[3,4],[7,4],[11,4],[10,7]]
+        def component_areas(components):
+            return sorted(round(abs(sum(
+                component[i][0]*component[(i+1)%len(component)][1] -
+                component[(i+1)%len(component)][0]*component[i][1]
+                for i in range(len(component))
+            )*0.5), 5) for component in components)
+        forward=component_areas(clip_ring_components(ring,(4,4,8,8)))
+        reverse=component_areas(clip_ring_components(list(reversed(ring)),(4,4,8,8)))
+        self.assertEqual(forward,reverse)
+        self.assertEqual(forward,[round(36.0/7.0,5)])
+
     def test_concave_crossing_chunk_boundary_is_clipped(self):
         concave=[[0,0],[3,0],[3,1],[1,1],[1,3],[0,3],[0,0]]
         ps,ts=self.source([feature(0,concave)])

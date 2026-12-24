@@ -277,6 +277,18 @@ def clip_ring_components(points, bounds):
         length=b[1-axis]-a[1-axis]
         cuts=[(0.0,snap(a)),(1.0,snap(b))]
         if abs(length)>1e-20:
+            # Preserve every snapped source vertex on this rectangle side.
+            # Collinear source edges are intentionally excluded from the
+            # crossing test below; without their endpoints the side can be
+            # emitted as one long edge alongside shorter clipped edges.
+            for vertex in source:
+                snapped_vertex=snap(vertex)
+                if (snapped_vertex[axis]==bound and
+                    min(a[1-axis],b[1-axis])-1e-9 <= snapped_vertex[1-axis] <=
+                    max(a[1-axis],b[1-axis])+1e-9):
+                    t=(snapped_vertex[1-axis]-a[1-axis])/length
+                    if -1e-9<=t<=1.0+1e-9:
+                        cuts.append((max(0.0,min(1.0,t)),snapped_vertex))
             for p,q in zip(source,source[1:]+source[:1]):
                 if (p[axis]-bound)*(q[axis]-bound)>0 or p[axis]==q[axis]:
                     continue
@@ -398,6 +410,137 @@ def make_chunk(lod,gx,gy,bounds,fragments):
     if len(raw)>MAX_CHUNK_BYTES: raise CompileError("chunk exceeds 64 MiB limit")
     return bytes(raw)
 
+
+def simplify_provinces_shared_boundaries(provinces, tolerance, precision=6):
+    """Conservatively remove low-error vertices without cracking shared borders.
+
+    A candidate vertex is removed from every ring that uses it. For shared
+    vertices, all incident rings must describe the same undirected neighbour
+    pair; junctions and ambiguous topology are protected. Every proposed
+    removal is checked against ring validity and winding before it is kept.
+    """
+    if not math.isfinite(tolerance) or tolerance <= 0:
+        return list(provinces)
+    rings = [[list(ring) for ring in province.rings] for province in provinces]
+    owners = [[province.id for _ in province.rings] for province in provinces]
+
+    def distance_to_segment(point, a, b):
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        length2 = dx * dx + dy * dy
+        if length2 <= 1.0e-24:
+            return math.hypot(point[0] - a[0], point[1] - a[1])
+        t = max(0.0, min(1.0, ((point[0] - a[0]) * dx +
+                              (point[1] - a[1]) * dy) / length2))
+        return math.hypot(point[0] - (a[0] + t * dx),
+                          point[1] - (a[1] + t * dy))
+
+    def area(ring):
+        return sum(ring[i][0] * ring[(i + 1) % len(ring)][1] -
+                   ring[(i + 1) % len(ring)][0] * ring[i][1]
+                   for i in range(len(ring))) * 0.5
+
+    for _pass in range(3):
+        occurrences = {}
+        for pi, province in enumerate(provinces):
+            for ri, ring in enumerate(rings[pi]):
+                for vi, point in enumerate(ring):
+                    occurrences.setdefault(point, []).append((pi, ri, vi))
+        candidates = []
+        for point, uses in occurrences.items():
+            if len(uses) > 2:
+                continue
+            neighbours = []
+            errors = []
+            safe = True
+            for pi, ri, vi in uses:
+                ring = rings[pi][ri]
+                if len(ring) <= 3:
+                    safe = False
+                    break
+                previous, following = ring[(vi - 1) % len(ring)], ring[(vi + 1) % len(ring)]
+                neighbours.append(tuple(sorted((previous, following))))
+                errors.append(distance_to_segment(point, previous, following))
+            if not safe or len(set(neighbours)) != 1:
+                continue
+            error = max(errors)
+            if error <= tolerance:
+                candidates.append((error, point))
+        if not candidates:
+            break
+        changed = False
+        for _, point in sorted(candidates, key=lambda item: (item[0], item[1])):
+            current_uses = []
+            for pi, province_rings in enumerate(rings):
+                for ri, ring in enumerate(province_rings):
+                    if point in ring:
+                        current_uses.append((pi, ri, ring.index(point)))
+            if not current_uses:
+                continue
+            neighbour_pairs = []
+            for pi, ri, vi in current_uses:
+                ring = rings[pi][ri]
+                if len(ring) <= 3:
+                    neighbour_pairs = []
+                    break
+                neighbour_pairs.append(tuple(sorted((
+                    ring[(vi - 1) % len(ring)], ring[(vi + 1) % len(ring)]))))
+            if not neighbour_pairs or len(set(neighbour_pairs)) != 1:
+                continue
+            replacements = []
+            valid = True
+            for pi, ri, vi in current_uses:
+                ring = rings[pi][ri]
+                candidate = ring[:vi] + ring[vi + 1:]
+                before, after = area(ring), area(candidate)
+                if (len(candidate) < 3 or before == 0 or after == 0 or
+                    (before > 0) != (after > 0)):
+                    valid = False
+                    break
+                try:
+                    _validate_ring(candidate, provinces[pi].id, 10 ** precision)
+                except CompileError:
+                    valid = False
+                    break
+                replacements.append((pi, ri, candidate))
+            if valid:
+                for pi, ri, candidate in replacements:
+                    rings[pi][ri] = candidate
+                changed = True
+        if not changed:
+            break
+
+    result = []
+    for pi, province in enumerate(provinces):
+        local_rings = rings[pi]
+        for ring, is_hole in zip(local_rings, province.ring_holes):
+            if abs(area(ring)) < 1.0e-12:
+                raise CompileError(f"province {province.id}: simplification collapsed a ring")
+        # Preserve hole containment after all coordinated border edits.
+        for ri, is_hole in enumerate(province.ring_holes):
+            if is_hole:
+                outer_index = ri - 1
+                while outer_index >= 0 and province.ring_holes[outer_index]:
+                    outer_index -= 1
+                if outer_index < 0 or not all(
+                    _point_in_ring(point, local_rings[outer_index])
+                    for point in local_rings[ri]
+                ) or _rings_intersect(local_rings[outer_index], local_rings[ri]):
+                    raise CompileError(
+                        f"province {province.id}: simplification invalidated a hole"
+                    )
+        result.append(Province(
+            province.id, province.terrain,
+            tuple(tuple(ring) for ring in local_rings),
+            province.ring_holes
+        ))
+    reject_overlapping_interiors(
+        ((p.id, ring) for p in result for ring, hole in zip(p.rings, p.ring_holes)
+         if not hole),
+        scale=10 ** precision, error_type=CompileError
+    )
+    return result
+
+
 def build_package(provinces,terrains,cell_width=4.0,cell_height=4.0,precision=6):
     if not math.isfinite(cell_width) or not math.isfinite(cell_height) or cell_width<=0 or cell_height<=0:
         raise CompileError("cell dimensions must be finite and positive")
@@ -411,10 +554,14 @@ def build_package(provinces,terrains,cell_width=4.0,cell_height=4.0,precision=6)
     topology.extend(payload)
     topology[28:32]=struct.pack("<I",zlib.crc32(payload)&0xffffffff)
     chunks=[]; files={}
+    lod1_provinces=simplify_provinces_shared_boundaries(
+        provinces, min(cell_width,cell_height)*0.0005, precision
+    )
     for lod,mult in ((0,1),(1,2)):
+        lod_source=provinces if lod==0 else lod1_provinces
         cw,ch=cell_width*mult,cell_height*mult
         grid={}
-        for p in provinces:
+        for p in lod_source:
             for ring,is_hole in zip(p.rings,p.ring_holes):
                 rb=ring_bounds(ring)
                 gx0=math.floor((rb[0]-wx0)/cw); gx1=math.floor((rb[2]-wx0)/cw)
