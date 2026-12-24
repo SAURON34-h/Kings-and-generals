@@ -1007,3 +1007,29 @@ Still do not mark the map exit complete: package-generation GC needs reader leas
 The overview simplification tolerance was reduced from `0.01` to `0.0005` times the minimum chunk-cell dimension after CI demonstrated area errors above the earlier 1%/2% test allowances. The generated-map overview area bounds are now 0.5% per province (LOD0 remains strict). Added a winding-reversal metamorphic test for the requested collinear clipping case. Latest CI runs for code head `5a83b9c2dec3cb8d50b93b46bcbd5f45c51b447b`: native 51622504516, Android 51622504535, fuzz 51622504477. Check them again against latest branch head after docs commits.
 
 Still not complete: safe package generation GC with active-reader leases; per-chunk SHA-256 format/runtime verification; broader adversarial geometry/seam properties; province-level TalkBack virtual nodes; and real 2 GB device profiling. Do not claim full Province completion or merge/release until those gates and CI pass.
+
+
+## Current handoff — 24 December 2026, after PR #62 merge
+
+Main baseline: `3709c546b4dede7322703a165b1004bddc77f78a`.
+
+PR #11 and PR #62 are merged. PR #62 final pre-merge head `2996d34a464cf431328a74230a96990170de0275` passed native tests, Android Kotlin/debug APK build and map-reader fuzz. Check the Actions workflows triggered by merge commit `3709c546b4dede7322703a165b1004bddc77f78a` before claiming main CI is green.
+
+PRs still open:
+- #12 `fix/camera-pan-after-pinch`: conflict resolution and fresh CI required.
+- #4 `optimisation/v0.4.0`: draft; conflict resolution and scope review required.
+
+There are 65 remote branches. Do not mass-delete branches based on age/name alone: audit ancestry and unique commits first. Current connected GitHub tools do not provide a delete-branch operation, so branch cleanup was not performed.
+
+Province work merged in #62: shared-boundary-aware overview simplification; zoom hysteresis and overview fallback; viewport degradation above 24 detail chunks; stable failed-chunk quarantine and manual retry; basic map accessibility announcements; source-vertex clipping fix and winding-reversal regression.
+
+Outstanding Province gates:
+1. Safe generation GC coordinated with active-reader leases/locks; concurrency tests.
+2. Versioned per-chunk SHA-256 index/manifest plus runtime verification.
+3. Adversarial geometry/property/metamorphic seam tests.
+4. Province-level TalkBack virtual nodes and focus navigation.
+5. Persistent failure UX/diagnostics beyond retry/quarantine.
+6. Physical 2 GB device measurements (RSS, frame pacing, thermal/battery, sustained sessions).
+7. Verify merge-commit CI independently.
+
+Do not mark Province complete or begin the separate Topology runtime until the gates above are addressed. Keep Topology, Elevation and Terrain as distinct systems.
