@@ -1,5 +1,6 @@
 add_library(strategos_core STATIC
     src/map/province_map.cpp
+    src/map/province_selection_read_model.cpp
     src/map/map_dataset.cpp
     src/map/stgmap02_manifest_reader.cpp
     src/map/stgmap02_chunk_reader.cpp
