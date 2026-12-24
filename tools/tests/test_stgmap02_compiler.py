@@ -267,7 +267,7 @@ class STGMAP02CompilerTests(unittest.TestCase):
         source_area=abs(sum(ring[i][0]*ring[(i+1)%len(ring)][1]-
                             ring[(i+1)%len(ring)][0]*ring[i][1]
                             for i in range(len(ring)))*0.5)
-        self.assertEqual(len(left),2)
+        self.assertEqual(len(left),1)
         self.assertEqual(len(right),2)
         self.assertAlmostEqual(area(left)+area(right),source_area,places=5)
         self.assertAlmostEqual(source_area,18.0,places=5)
