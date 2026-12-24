@@ -948,3 +948,13 @@ Branch: foundation/a0-scheduler-fuzz-400-province-showcase
 - Province selection read model from PR #60 is a native UI-independent read-only snapshot; not wired into Android screens, as expected.
 - Continue in dependency order. Immediate remaining Province priorities: (1) topology-preserving geometric simplification, (2) zoom-based LOD selection with hysteresis and fallback, (3) exhaustive seam/property tests, (4) stronger invalid-ring/geometry validation, (5) corrupt-chunk recovery and diagnostics, (6) accessible province targets and 2 GB-device performance/long-session validation. Do not mark any of these complete without implementation and CI/device evidence.
 - Do not start the physical Topology layer until Province exit criteria are satisfied. Topology must remain distinct from Elevation and Terrain.
+
+
+## Latest implementation delta — 24 December 2026
+
+- PR #61 head: `ef361b07ba1c6691468aaa575f6cd7218fb3373e` (open; do not treat as merged yet).
+- Native STGCHK02 reader validates every decoded ring after bounds/finite checks: rejects consecutive duplicate vertices (zero-length edges) and exact zero signed area. It deliberately permits two separate rings to touch at a point.
+- Added native regression tests for collinear zero-area rings and zero-length edges.
+- Compiler seam test: 400-province generated package, all adjacent horizontal/vertical chunk pairs, per-province edge comparison, both LOD groupings.
+- Latest verified native/compiler run before the reader hardening: 24/24 CTest, 77/77 Python, benchmark passed. Reader hardening CI is currently running; ASan/UBSan fuzz run passed on this head. Android Kotlin tests passed; debug APK build is still running.
+- Remaining six Province exit priorities remain: topology-preserving geometric simplification; zoom-based LOD selection with hysteresis/fallback; exhaustive seam/property testing; deeper invalid-geometry validation; corrupt-chunk recovery/diagnostics; accessible province targets plus 2 GB-device performance and long-session testing.

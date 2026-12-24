@@ -34,7 +34,7 @@ These are design constraints, not optional future polish:
 - [x] Native Android shell (Kotlin), C++20 core, JNI bridge and OpenGL ES 3.0 renderer.
 - [x] STGMAP02 is the only Android runtime map source for province rendering, picking and selection.
 - [x] Deterministic 200-province organic synthetic fixture across two separated landmasses, including curved shared borders and a lake hole.
-- [x] Strict STGMAP02 manifest, topology and chunk readers, compiler-generated package integration and bounded validation.
+- [x] Strict STGMAP02 manifest, topology and chunk readers, compiler-generated package integration and bounded validation; chunk reader rejects zero-length edges and zero-area rings.
 - [x] Asynchronous province chunk loading, bounded CPU/GPU caches and incremental GL-thread uploads.
 - [x] Resident CPU chunks are skipped before scheduling asset reads, with a worker-side recheck and Kotlin regression tests.
 - [x] On-screen diagnostics for decoded CPU cache payload MiB/budget, cached/total chunks and cumulative successful loads.
@@ -50,7 +50,7 @@ These are design constraints, not optional future polish:
 - [!] Fit-to-world still requests LOD0 chunks. LOD1 changes spatial grouping only; it is not geometrically simplified.
 - [!] No measured memory, frame-time, thermal, battery or long-session result exists on the physical 2 GB Android handset.
 - [~] Disconnected concave intersections, including point-touching components at chunk boundaries, are emitted as separate simple fragment rings. PR #61 adds the exact notch-tip regression and a 400-province reconstructed seam-equivalence test; exhaustive topology/seam cases and continuous geometry/property fuzzing remain open.
-- [x] The organic compiler fixture is captured as a deterministic CI test: 467 LOD0 and 325 LOD1 fragment records, with per-province source-to-output area conservation in both LODs.
+- [x] The organic compiler fixture is captured as deterministic CI tests: 467 LOD0 and 325 LOD1 fragment records, per-province source-to-output area conservation in both LODs, and reconstructed horizontal/vertical seam equality for the 400-province showcase (PR #61).
 - [!] The active 200-province map is synthetic test geography, not licensed production geography.
 
 ### Current automated verification
@@ -128,7 +128,7 @@ Province adjacency and movement-edge topology in STGTOP02 remain part of the Pro
 - [x] Generate the current organic 200-province/two-landmass stress fixture.
 - [x] Fix disconnected concave province clipping across chunk boundaries using component-aware rectangle intersections and canonical shared-edge precision. PR #61 also handles point-touching boundary junctions by angular face tracing; arbitrary multipolygon clipping remains open.
 - [x] Reproduce the organic fixture's 467 LOD0 and 325 LOD1 province fragment records; assert all 200 provinces are represented and per-province area conservation against source geometry across both LODs. The report has not yet been captured as a committed reproducible test.
-- [~] Validate duplicate IDs, missing references, self-intersections, degenerate rings and invalid province-local references. Terrain classification is owned by the separate Terrain layer. Existing checks cover important cases, but exhaustive coverage and topology validation remain open.
+- [~] Validate duplicate IDs, missing references, self-intersections, degenerate rings and invalid province-local references. The native chunk reader now rejects zero-length edges and zero-area rings; compiler validation rejects repeated vertices and self-intersections. Exhaustive polygon topology validation and adversarial property coverage remain open. Terrain classification is owned by the separate Terrain layer.
 - [~] Prove cross-chunk seam equivalence and cross-LOD identity. PR #61 adds CI coverage that reconstructs vertical/horizontal chunk edges per province and compares both sides in both LOD groupings. Exhaustive adversarial seam and cross-LOD equivalence coverage remains open.
 - [ ] Implement topology-preserving geometric simplification and a genuine overview LOD.
 - [ ] Simplify coarse LOD geometry while protecting narrow provinces, islands and important borders.
@@ -1108,3 +1108,11 @@ A completed checkbox means the described acceptance criterion is implemented and
 - Native/compiler CI passed: 24/24 CTest and 77 Python tests; map graph benchmark passed: https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51608980412.
 - Android Kotlin tests and debug APK build are still running; sanitizer fuzz CI completed without findings: https://github.com/SAURON34-h/Kings-and-generals/actions/runs/51608980491.
 - Remaining Province work: genuine geometry simplification and zoom LOD selection; exhaustive adversarial seam/property tests; additional invalid-geometry validation; corrupt-chunk isolation/recovery; accessibility and 2 GB handset performance validation.
+
+
+## Additional Province validation — PR #61
+
+- Native STGCHK02 chunk reader now rejects zero-length ring edges and zero-area rings after bounded vertex decoding. Distinct rings may still touch at a point; this is required for valid clipped concave geometry.
+- Regression tests cover a collinear zero-area ring and a duplicate consecutive vertex. Existing reader mutation/truncation tests remain enabled.
+- Compiler/organic-map test suite now has 77 tests, including exact point-touch notch area conservation and per-province reconstructed chunk-seam equality for horizontal and vertical neighbours in both LOD groupings.
+- These checks improve geometry validation but do not yet prove full self-intersection freedom for every serialized ring or all possible multipolygon/hole interactions.
