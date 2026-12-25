@@ -40,6 +40,14 @@ class STGLYR01GeneratorTests(unittest.TestCase):
             b"synthetic-fixturesorganic-200-v1local-planar-v1map.stgmap2"
         ))
 
+    def test_accepts_stgmap02_manifest_v3(self):
+        version3 = bytearray(self.manifest)
+        version3[8:10] = struct.pack("<H", 3)
+        (self.package / "map.stgmap2").write_bytes(version3)
+        catalog = build_catalog(self.package)
+        record = RECORD.unpack_from(catalog, HEADER.size)
+        self.assertEqual(record[10], hashlib.sha256(version3).digest())
+
     def test_rejects_unsupported_or_malformed_manifest(self):
         (self.package / "map.stgmap2").write_bytes(b"not a manifest")
         with self.assertRaises(CatalogError):
