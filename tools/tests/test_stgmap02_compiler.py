@@ -1,5 +1,6 @@
 import json
 import math
+import random
 import struct
 import tempfile
 import unittest
@@ -312,6 +313,79 @@ class STGMAP02CompilerTests(unittest.TestCase):
         self.assertEqual(len(right),2)
         self.assertAlmostEqual(area(left)+area(right),source_area,places=5)
         self.assertAlmostEqual(source_area,18.0,places=5)
+
+
+    def test_deterministic_radial_polygon_clipping_properties(self):
+        # Radially ordered vertices produce simple star-shaped polygons.
+        # Exercise many concave shapes against a complete chunk grid, then
+        # reverse winding to check area, component and bounds invariants.
+        rng = random.Random(0x57A6E205)
+        grid_min, grid_max, cell = 0.0, 10.0, 2.0
+
+        def signed_area(points):
+            return 0.5 * sum(
+                points[i][0] * points[(i + 1) % len(points)][1] -
+                points[(i + 1) % len(points)][0] * points[i][1]
+                for i in range(len(points))
+            )
+
+        for case in range(96):
+            count = rng.randint(7, 24)
+            phase = rng.random() * 2.0 * math.pi
+            angles = [
+                phase + 2.0 * math.pi * i / count +
+                rng.uniform(-0.18, 0.18) * (2.0 * math.pi / count)
+                for i in range(count)
+            ]
+            ring = []
+            for angle in angles:
+                radius = rng.uniform(1.0, 4.65)
+                ring.append((
+                    5.0 + math.cos(angle) * radius,
+                    5.0 + math.sin(angle) * radius,
+                ))
+
+            source_area = abs(signed_area(ring))
+            self.assertGreater(source_area, 1e-5, msg=f"case {case}")
+            clipped_area = 0.0
+            for y in range(5):
+                for x in range(5):
+                    rect = (
+                        grid_min + x * cell,
+                        grid_min + y * cell,
+                        grid_min + (x + 1) * cell,
+                        grid_min + (y + 1) * cell,
+                    )
+                    forward = clip_ring_components(ring, rect)
+                    reverse = clip_ring_components(list(reversed(ring)), rect)
+
+                    def component_areas(parts):
+                        values = []
+                        for part in parts:
+                            area = abs(signed_area(part))
+                            self.assertGreater(area, 1e-9, msg=f"case {case}, rect {rect}")
+                            self.assertEqual(len(part), len(set(part)),
+                                             msg=f"duplicate clip vertex in case {case}")
+                            for px, py in part:
+                                self.assertGreaterEqual(px, rect[0] - 1e-6)
+                                self.assertLessEqual(px, rect[2] + 1e-6)
+                                self.assertGreaterEqual(py, rect[1] - 1e-6)
+                                self.assertLessEqual(py, rect[3] + 1e-6)
+                            values.append(round(area, 6))
+                        return sorted(values)
+
+                    forward_areas = component_areas(forward)
+                    reverse_areas = component_areas(reverse)
+                    self.assertEqual(
+                        forward_areas, reverse_areas,
+                        msg=f"winding changed clipped components in case {case}, rect {rect}",
+                    )
+                    clipped_area += sum(forward_areas)
+
+            self.assertAlmostEqual(
+                clipped_area, source_area, delta=max(2e-4, source_area * 2e-5),
+                msg=f"chunk-grid clipping did not conserve area in case {case}",
+            )
 
 
 if __name__=="__main__": unittest.main()
