@@ -153,6 +153,9 @@ bool RejectsSha256MismatchEvenWhenCrcIsRecomputed() {
     auto manifest = ManifestFor(bytes);
     manifest.chunks[0].sha256 = strategos::map::ComputeSha256(bytes);
     manifest.chunks[0].has_sha256 = true;
+    StgMap02ChunkData valid_chunk;
+    if (!Check(StgMap02ChunkReader::Read(bytes, manifest, 0, valid_chunk).ok(),
+               "valid SHA-256 digest is accepted")) return false;
     bytes.back() ^= std::byte{1};
     manifest.chunks[0].crc32 = Crc32(bytes);
     StgMap02ChunkData chunk;
