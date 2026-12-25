@@ -6,7 +6,7 @@ connected simple rings. Separate components are retained independently rather
 than joined by a zero-width bridge. No third-party runtime dependency.
 """
 from __future__ import annotations
-import argparse, json, math, os, struct, sys, tempfile, zlib
+import argparse, hashlib, json, math, os, struct, sys, tempfile, zlib
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -16,7 +16,7 @@ from typing import Any
 MANIFEST_HEADER = struct.Struct("<8sHHIIIIIddddQII")
 PROVINCE_REC = struct.Struct("<II")
 TERRAIN_REC = struct.Struct("<HHhHI")
-CHUNK_DIR_REC = struct.Struct("<BBHii4fIHHIII")
+CHUNK_DIR_REC = struct.Struct("<BBHii4fIHHIII32s")
 TOPO_HEADER = struct.Struct("<8sHHIIIII")
 EDGE_REC = struct.Struct("<IIBBH")
 CHUNK_HEADER = struct.Struct("<8sHBBii4fIII")
@@ -581,7 +581,7 @@ def build_package(provinces,terrains,cell_width=4.0,cell_height=4.0,precision=6)
             data=make_chunk(lod,gx,gy,bounds,frags)
             path=f"chunks/l{lod}/{gx}_{gy}.stgc"
             files[path]=data
-            chunks.append((lod,gx,gy,bounds,path,len(data),len(data),zlib.crc32(data)&0xffffffff))
+            chunks.append((lod,gx,gy,bounds,path,len(data),len(data),zlib.crc32(data)&0xffffffff,hashlib.sha256(data).digest()))
     if not chunks: raise CompileError("no chunks generated")
     # Canonical manifest: fixed header, province directory, terrain table, chunk directory, UTF-8 path table.
     prov_off=MANIFEST_HEADER.size
@@ -589,11 +589,11 @@ def build_package(provinces,terrains,cell_width=4.0,cell_height=4.0,precision=6)
     dir_off=terr_off+len(terrains)*TERRAIN_REC.size
     path_off=dir_off+len(chunks)*CHUNK_DIR_REC.size
     paths=bytearray(); dirs=[]
-    for lod,gx,gy,b,path,enc,dec,crc in chunks:
+    for lod,gx,gy,b,path,enc,dec,crc,digest in chunks:
         encoded=path.encode("utf-8")
-        dirs.append((lod,0,0,gx,gy,*b,len(paths),len(encoded),0,enc,dec,crc))
+        dirs.append((lod,0,0,gx,gy,*b,len(paths),len(encoded),0,enc,dec,crc,digest))
         paths.extend(encoded)
-    header=MANIFEST_HEADER.pack(b"STGMAP02",2,80,0,len(provinces),len(terrains),len(chunks),0,
+    header=MANIFEST_HEADER.pack(b"STGMAP02",3,80,0,len(provinces),len(terrains),len(chunks),0,
                                 wx0,wy0,wx1,wy1,prov_off,terr_off,dir_off)
     manifest=bytearray(header)
     for p in provinces: manifest.extend(PROVINCE_REC.pack(p.id,0))
