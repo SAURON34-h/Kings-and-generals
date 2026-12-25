@@ -36,6 +36,8 @@ int main(int argc, char** argv) {
     if (!StgMap02ManifestReader::Read(manifest_bytes, manifest).ok())
         return Fail("manifest reader rejected compiler output") ? 0 : 2;
     if (manifest.province_count != expected) return Fail("province count mismatch") ? 0 : 2;
+    for (const auto& entry : manifest.chunks)
+        if (!entry.has_sha256) return Fail("compiler output lacks per-chunk SHA-256") ? 0 : 2;
     std::vector<std::byte> topology_bytes;
     if (!ReadBytes(root / "topology.stgt", topology_bytes)) return Fail("topology missing") ? 0 : 2;
     StgTop02Topology topology;
