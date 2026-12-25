@@ -1,4 +1,5 @@
 #include "strategos/map/stgmap02_chunk_reader.hpp"
+#include "strategos/map/sha256.hpp"
 
 #include <bit>
 #include <cstddef>
@@ -147,6 +148,19 @@ bool HoleRingRoundTrip() {
         Check(chunk.rings[0].flags==0&&chunk.rings[1].flags==1,"hole flag retained");
 }
 
+bool RejectsSha256MismatchEvenWhenCrcIsRecomputed() {
+    auto bytes = Fixture();
+    auto manifest = ManifestFor(bytes);
+    manifest.chunks[0].sha256 = strategos::map::ComputeSha256(bytes);
+    manifest.chunks[0].has_sha256 = true;
+    bytes.back() ^= std::byte{1};
+    manifest.chunks[0].crc32 = Crc32(bytes);
+    StgMap02ChunkData chunk;
+    return Check(StgMap02ChunkReader::Read(bytes, manifest, 0, chunk).code ==
+                 StgMap02ChunkCode::kSha256Mismatch,
+                 "SHA-256 rejects tampering even when CRC is recomputed");
+}
+
 bool RejectsChecksumAndManifestMismatch() {
     auto bytes = Fixture();
     auto manifest = ManifestFor(bytes);
@@ -255,7 +269,8 @@ bool DeterministicMutationCorpus() {
 
 int main() {
     if (!ValidChunk() || !GoldenVector() || !HoleRingRoundTrip() || !RejectsHoleAsFirstRing() || !RejectsChecksumAndManifestMismatch() ||
-        !RejectsMalformedRecords() || !RejectsDegenerateRings() || !FailedReadPreservesDestination() ||
+        !RejectsMalformedRecords() || !RejectsDegenerateRings() ||
+        !RejectsSha256MismatchEvenWhenCrcIsRecomputed() || !FailedReadPreservesDestination() ||
         !DeterministicMutationCorpus())
         return EXIT_FAILURE;
     std::cout << "STGCHK02 chunk reader tests passed.\n";
