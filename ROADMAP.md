@@ -1219,3 +1219,12 @@ The remaining items listed above are still real blockers: safe generation GC wit
 - [ ] Re-run and record CI on the merged `main` commit after PR #62; do not infer merge-commit CI from the pre-merge head workflows.
 
 Do not start the separate physical Topology runtime until Province exit criteria are met. Topology, Elevation and Terrain remain independent layers.
+
+
+## 25 December 2026 — Province geometry property-test expansion (PR #63)
+
+- Active draft PR: https://github.com/SAURON34-h/Kings-and-generals/pull/63.
+- Branch: `test/province-geometry-properties`; head `7d5093a446fc37aea5eb8675640537d3cf85d2d4`.
+- Added a seeded deterministic test over 96 radially ordered simple polygons. Each polygon is clipped over a 5×5 chunk grid. Assertions cover source-to-grid area conservation, winding-reversal invariance, non-degenerate output, no duplicate output vertices and rectangle containment.
+- Native tests, Android debug build and map-reader fuzz workflows were queued/in progress at checkpoint time. Do not mark this test suite verified until native compiler tests complete. If it finds counterexamples, fix the clipping implementation rather than weakening tolerances without geometric justification.
+- PR #63 is draft/unmerged. It does not close the broader geometry/property gate by itself; expand coverage to holes, touching components, narrow features and arbitrary concave polygons after this suite is stable.
