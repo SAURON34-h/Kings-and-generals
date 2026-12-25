@@ -1033,3 +1033,12 @@ Outstanding Province gates:
 7. Verify merge-commit CI independently.
 
 Do not mark Province complete or begin the separate Topology runtime until the gates above are addressed. Keep Topology, Elevation and Terrain as distinct systems.
+
+
+## Active work — 25 December 2026
+
+PR #63: https://github.com/SAURON34-h/Kings-and-generals/pull/63, branch `test/province-geometry-properties`, head `7d5093a446fc37aea5eb8675640537d3cf85d2d4`.
+
+New deterministic compiler property test: 96 radially ordered simple polygons, each clipped into a 5×5 chunk grid; checks area conservation, winding reversal, nonzero/simple output vertices and rectangle bounds. Native, Android and libFuzzer workflows were in progress when handed off. Check results before editing or merging. If geometry properties fail, fix the implementation and preserve the failing seed as a focused regression; do not relax tolerances merely to get green CI.
+
+The suite is an initial geometry-property expansion, not complete adversarial coverage. Still extend to holes, touching components, narrow provinces, disconnected intersections and varied concave cases. Do not mark Province exit complete. Other open gates remain safe generation GC/read leases, per-chunk SHA-256/runtime verification, full province-level accessibility, persistent-failure UX, and physical 2 GB device measurements.
