@@ -47,7 +47,7 @@ def build_catalog(
         raise CatalogError("STGMAP02 manifest size is outside the Android Province payload bound")
     fields = struct.unpack_from("<8sHHIIIII", manifest)
     magic, version, header_bytes, flags, province_count, terrain_count, chunk_count, reserved = fields
-    if magic != b"STGMAP02" or version != 2 or header_bytes != 80 or flags != 0 or reserved != 0:
+    if magic != b"STGMAP02" or version not in (2, 3) or header_bytes != 80 or flags != 0 or reserved != 0:
         raise CatalogError("STGMAP02 manifest header is not supported")
     if province_count <= 0 or terrain_count <= 0 or chunk_count <= 0:
         raise CatalogError("STGMAP02 manifest counts must be positive")
