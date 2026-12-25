@@ -6,6 +6,8 @@
 #include <string>
 #include <vector>
 
+#include "strategos/map/sha256.hpp"
+
 namespace strategos::map {
 
 struct StgMap02Terrain final {
@@ -28,6 +30,8 @@ struct StgMap02Chunk final {
     std::uint32_t encoded_bytes = 0;
     std::uint32_t decoded_bytes = 0;
     std::uint32_t crc32 = 0;
+    Sha256Digest sha256{};
+    bool has_sha256 = false;
 };
 
 struct StgMap02Manifest final {
