@@ -1,4 +1,5 @@
 #include "strategos/map/stgmap02_chunk_reader.hpp"
+#include "strategos/map/sha256.hpp"
 
 #include <algorithm>
 #include <bit>
@@ -120,6 +121,8 @@ StgMap02ChunkResult StgMap02ChunkReader::Read(
     }
     if (Crc32(bytes) != expected.crc32)
         return {StgMap02ChunkCode::kCrcMismatch, 0};
+    if (expected.has_sha256 && !VerifySha256(bytes, expected.sha256))
+        return {StgMap02ChunkCode::kSha256Mismatch, 0};
 
     Reader reader(bytes);
     if (!reader.Magic("STGCHK02", 8U))
