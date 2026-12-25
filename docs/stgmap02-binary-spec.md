@@ -1,9 +1,9 @@
-# STGMAP02 Binary Specification — Draft 1
+# STGMAP02 Binary Specification — Draft 2
 
-**Status:** STGMAP02 v1 binary design and legacy-compatibility contract. The C++ manifest, STGTOP02 topology and chunk readers are merged and integrated into the Android Province runtime. The compiler emits the defined v1 package. This format remains legacy while independent Province, Topology, Elevation and Terrain payloads are specified; see `docs/stgmap02-v1-layer-migration.md`. Fixed conformance vectors, continuous fuzzing and the reproducible organic-map area fixture remain verification work.
+**Status:** STGMAP02 manifest version 3 is the current compiler output. Version 2 manifests remain readable as legacy packages with CRC-32-only chunk integrity. Version 3 adds a SHA-256 digest to every chunk-directory record; the runtime verifies both CRC-32 and SHA-256 before parsing a chunk. STGTOP02 and STGCHK02 payload layouts are unchanged. Independent Province, Topology, Elevation and Terrain payloads remain separately specified; see `docs/stgmap02-v1-layer-migration.md`.
 **Byte order:** Little-endian for all integers and IEEE-754 values.
 **Alignment:** Packed records; no implicit padding. Readers must use checked arithmetic before computing offsets or allocating.
-**Integrity:** CRC-32/ISO-HDLC (the common reflected CRC-32; polynomial 0xEDB88320, init/xorout 0xFFFFFFFF). CRC is computed over the complete file with no embedded checksum field, or over the exact payload range explicitly stated below.
+**Integrity:** CRC-32/ISO-HDLC (the common reflected CRC-32; polynomial 0xEDB88320, init/xorout 0xFFFFFFFF) plus SHA-256 for every chunk in manifest version 3. Both cover the complete chunk file bytes. Version 2 has CRC-32 only.
 
 ## 1. Package layout
 
@@ -62,7 +62,7 @@ Records are sorted by province_id and IDs are dense from zero within this one er
 
 Terrain IDs are unique and sorted ascending. Province and chunk terrain references must resolve to an entry.
 
-### 2.4 Chunk directory (48 bytes per chunk)
+### 2.4 Chunk directory (48 bytes in version 2; 80 bytes in version 3)
 
 | Offset | Type | Field | Rules |
 |---:|---|---|---|
@@ -81,8 +81,9 @@ Terrain IDs are unique and sorted ascending. Province and chunk terrain referenc
 | 36 | u32 | encoded_bytes | Exact file length |
 | 40 | u32 | decoded_bytes | Exact decoded length; bounded before allocation |
 | 44 | u32 | crc32 | CRC-32 of complete chunk file |
+| 48 | byte[32] | sha256 | SHA-256 of complete chunk file; present only in manifest version 3 |
 
-Chunk keys (lod, grid_x, grid_y) and paths must be unique. Entries are sorted by lod, grid_y, grid_x. Bounds must be contained within world bounds, allowing only a documented float32 rounding tolerance. Version 2 stores uncompressed chunk files; encoded_bytes must equal decoded_bytes. Compression can be introduced only through a versioned feature flag and explicit codec metadata.
+Chunk keys (lod, grid_x, grid_y) and paths must be unique. Entries are sorted by lod, grid_y, grid_x. Bounds must be contained within world bounds, allowing only a documented float32 rounding tolerance. Both versions store uncompressed chunk files; encoded_bytes must equal decoded_bytes. Version 2 uses 48-byte records and CRC-32 only. Version 3 uses 80-byte records and requires a 32-byte SHA-256 digest after the CRC field. Readers must continue accepting version 2 but must reject a version 3 record with missing or truncated digest bytes. Compression can be introduced only through a versioned feature flag and explicit codec metadata.
 
 ## 3. Topology: topology.stgt
 
@@ -178,6 +179,7 @@ LOD identifiers are stable: 0 close, 1 regional, 2 overview. LOD thresholds are 
 - Every fragment province and terrain reference must exist in the manifest.
 - Topology province_count must equal manifest province_count.
 - CRC is verified before parsing chunk payloads.
+- Version 3 additionally verifies the full-file SHA-256 digest before parsing; CRC-32 is retained for fast accidental-corruption checks and compatibility.
 - A bad chunk fails locally; it must not invalidate unrelated chunks.
 - STGMAP01 remains a separate supported format. No implicit conversion or reinterpretation is permitted.
 - The compiler writes into a temporary package and publishes atomically only after all files and cross-file references validate.
