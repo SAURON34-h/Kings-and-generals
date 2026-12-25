@@ -110,6 +110,21 @@ bool ValidManifest() {
         Check(manifest.chunks[0].path == "chunks/l0/0_0.stgc", "chunk path should be parsed");
 }
 
+bool ValidVersion3ManifestCarriesChunkDigest() {
+    auto bytes = Fixture();
+    bytes[8] = std::byte{3};
+    bytes[9] = std::byte{0};
+    bytes.insert(bytes.begin() + 148, 32U, std::byte{0xA5});
+    StgMap02Manifest manifest;
+    const auto result = StgMap02ManifestReader::Read(bytes, manifest);
+    return Check(result.ok(), "version 3 manifest loads") &&
+           Check(manifest.chunks.size() == 1U, "version 3 chunk directory parsed") &&
+           Check(manifest.chunks[0].has_sha256, "version 3 chunk digest is marked present") &&
+           Check(manifest.chunks[0].sha256[0] == std::byte{0xA5} &&
+                 manifest.chunks[0].sha256[31] == std::byte{0xA5},
+                 "version 3 digest bytes retained");
+}
+
 bool RejectsTruncationAndTraversal() {
     auto bytes = Fixture();
     StgMap02Manifest manifest;
@@ -132,7 +147,8 @@ bool FailedReadPreservesDestination() {
 }  // namespace
 
 int main() {
-    if (!ValidManifest() || !RejectsTruncationAndTraversal() ||
+    if (!ValidManifest() || !ValidVersion3ManifestCarriesChunkDigest() ||
+        !RejectsTruncationAndTraversal() ||
         !FailedReadPreservesDestination() || !GoldenVectorAndMutationCorpus()) return EXIT_FAILURE;
     std::cout << "STGMAP02 manifest reader tests passed.\n";
     return EXIT_SUCCESS;
