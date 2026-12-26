@@ -76,7 +76,10 @@ class MainActivity : Activity() {
     private fun initializeMap(stgMap02Manifest: ByteArray) {
         mapRenderer = NativeMapSurfaceRenderer(
             assets, stgMap02Manifest, cameraZoom, cameraPanX, cameraPanY,
-            selectedProvinceId, { mapSurface.requestRender() },
+            selectedProvinceId, {
+                mapSurface.requestRender()
+                if (::mapSurface.isInitialized) mapSurface.refreshProvinceNodes()
+            },
             { zoom, panX, panY ->
                 runOnUiThread {
                     cameraZoom = zoom
@@ -123,6 +126,7 @@ class MainActivity : Activity() {
                             mapSurface.width, mapSurface.height)
                     }
                     mapSurface.requestRender()
+                    mapSurface.refreshProvinceNodes()
                     return true
                 }
             })
@@ -206,6 +210,7 @@ class MainActivity : Activity() {
                     dragStarted = false
                 }
                 MotionEvent.ACTION_UP -> {
+                    if (dragStarted) mapSurface.refreshProvinceNodes()
                     if (!dragStarted && !multiTouchOccurred && !scaleDetector.isInProgress) {
                         val tapX = event.x
                         val tapY = event.y
@@ -357,7 +362,6 @@ class MainActivity : Activity() {
 
     private fun updateCamera() {
         if (!::mapSurface.isInitialized) return
-        mapSurface.refreshProvinceNodes()
         val zoom = cameraZoom
         val panX = cameraPanX
         val panY = cameraPanY
