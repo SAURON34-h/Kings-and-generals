@@ -1326,7 +1326,7 @@ Do not start the separate physical Topology runtime until Province exit criteria
 - PR #69 merged to main as `9fe2907003f24e5ec2dbc76273f4110728c3ccf2`.
 - `_validate_ring` now rejects adjacent collinear edges that reverse direction and overlap beyond their shared endpoint. The check uses exact integer-snapped cross/dot arithmetic; ordinary same-direction collinear continuation remains valid.
 - Added regressions for invalid adjacent backtracking and valid collinear continuation. PR-head workflows passed on `a3f9c3204bfda93ead0fcc38fddfde4c204b3b87`: Android 51943744093, native 51943744188 and libFuzzer 51943744080.
-- Post-merge workflows queued on `9fe2907003f24e5ec2dbc76273f4110728c3ccf2`: Android 51943983514, native 51943983532, libFuzzer 51943983790. Verify all three before marking main green.
+- Post-merge validation passed on `9fe2907003f24e5ec2dbc76273f4110728c3ccf2`: Android 51943983514, native 51943983532 and libFuzzer 51943983790 all succeeded.
 
 
 ## 2026-12-26 — Additional hole/MultiPolygon validation tests in review (PR #70)
