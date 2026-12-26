@@ -686,7 +686,7 @@ private class NativeMapSurfaceRenderer(
         val details = entries.joinToString("\n") { (id, reason) -> "Chunk $id: $reason" }
         val remaining = failedChunkLoads.size - entries.size
         return buildString {
-            append("\${failedChunkLoads.size} province chunks are quarantined after repeated load failures.\n\n")
+            append("${failedChunkLoads.size} province chunks are quarantined after repeated load failures.\n\n")
             append(details)
             if (remaining > 0) append("\n…and $remaining more.")
             append("\n\nRetry only reloads currently visible failed chunks.")
