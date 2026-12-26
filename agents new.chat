@@ -1114,4 +1114,4 @@ The suite is an initial geometry-property expansion, not complete adversarial co
 - PR #68: https://github.com/SAURON34-h/Kings-and-generals/pull/68; branch `feature/map-failure-recovery-details`; head `73fc74e15cc4df1c8bff7d903a6c02ce4db8b19c`.
 - Adds bounded/sanitized error messages keyed by quarantined chunk ID, a diagnostics dialog showing up to 20 failed chunk reasons, and an explicit retry-visible-failures action. Automatic retry policy remains bounded; off-screen quarantines are not cleared by manual visible retry.
 - CI queued: native 51942949112, Android 51942949145, libFuzzer 51942949157. Validate Android build/Kotlin and recovery behavior; PR is draft, do not merge until all pass.
-- PR #67 accessibility merge commit `63a7c262e492d6d89c8057568f3918280dd50938`; post-merge native 51942764137 and fuzz 51942764077 passed, Android 51942764104 still running at last poll.
+- PR #67 accessibility merge commit `63a7c262e492d6d89c8057568f3918280dd50938`; post-merge validation is fully green on `63a7c262e492d6d89c8057568f3918280dd50938`: native 51942764137, Android 51942764104 and fuzz 51942764077 all passed.
