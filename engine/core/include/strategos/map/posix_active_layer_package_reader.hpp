@@ -61,7 +61,9 @@ private:
 /**
  * Resolve active.stglayer without following symlinks, parse the bounded catalog,
  * and verify every payload digest before publishing the catalog to destination.
- * destination is unchanged unless the complete required package is ready.
+ * destination is unchanged unless the complete required package is ready. Keep the
+ * returned result (or its reader_lease) alive while using that generation; releasing
+ * the lease permits inactive-generation collection.
  */
 [[nodiscard]] PosixActivePackageResult ReadActiveLayerPackage(
     const std::filesystem::path& package_root,
