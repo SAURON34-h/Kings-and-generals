@@ -1088,3 +1088,13 @@ The suite is an initial geometry-property expansion, not complete adversarial co
 - Regression covers old reader lease retained across a replacement publish, GC preserving that generation, then GC reclaiming it after lease release while leaving active generation intact.
 - PR-head native, Android and libFuzzer passed. Post-merge main validation passed: native 51941604714, Android 51941604724, libFuzzer 51941604729 all completed successfully.
 - Province is not complete. Remaining: full province-level TalkBack virtual nodes/focus navigation; persistent-failure recovery UX; broader invalid-geometry/property tests; and physical 2 GB device measurements (RSS, frame pacing, thermal/battery, sustained session). Keep Topology, Elevation and Terrain separate; do not begin the physical Topology runtime until Province exit criteria are met.
+
+
+## 2026-12-26 — Active work: province virtual accessibility nodes (PR #67)
+
+- PR #67: https://github.com/SAURON34-h/Kings-and-generals/pull/67; branch `feature/province-accessibility-nodes`; head `28245bca6d472743eb69e0745dc8729fe5d6cbfe`.
+- Native `VisibleProvinceScreenBounds` computes screen-space rectangles from visible cached STGCHK02 fragments; JNI exposes packed `[provinceId,left,top,right,bottom]` tuples. `AccessibleMapSurface` uses ExploreByTouchHelper to expose each visible province as a virtual child with stable ID label, bounds, focus and click-to-select action. Node bounds are cached between queries and refreshed when chunks arrive / camera viewport changes.
+- Important limitation: rectangles are coarse bounds over currently visible fragments, not exact polygon hit regions; accessibility action selects the province ID directly. Device TalkBack validation is still required.
+- PR-head workflows queued: native 51942210904, Android 51942210689, libFuzzer 51942210727. Inspect failures, particularly C++ JNI and Kotlin customview/ExploreByTouchHelper compilation. Do not merge until all CI passes and the bounds/virtual-node behavior is reviewed.
+- PR #66 post-merge main checks all passed: native 51941604714, Android 51941604724, fuzz 51941604729. Merge commit `51479c7c977fae2e7ae5c2e187e19111e78267e2`.
+- Province remains incomplete: persistent-failure recovery UX, broader invalid-geometry/property coverage, physical 2 GB device performance measurements, and TalkBack device testing.
