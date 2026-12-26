@@ -25,7 +25,7 @@ import java.io.ByteArrayOutputStream
 import java.io.InputStream
 
 class MainActivity : Activity() {
-    private lateinit var mapSurface: GLSurfaceView
+    private lateinit var mapSurface: AccessibleMapSurface
     private lateinit var mapRenderer: NativeMapSurfaceRenderer
     private lateinit var scaleDetector: ScaleGestureDetector
     private var cameraZoom = 1.0F
@@ -76,7 +76,10 @@ class MainActivity : Activity() {
     private fun initializeMap(stgMap02Manifest: ByteArray) {
         mapRenderer = NativeMapSurfaceRenderer(
             assets, stgMap02Manifest, cameraZoom, cameraPanX, cameraPanY,
-            selectedProvinceId, { mapSurface.requestRender() },
+            selectedProvinceId, {
+                mapSurface.requestRender()
+                if (::mapSurface.isInitialized) mapSurface.refreshProvinceNodes()
+            },
             { zoom, panX, panY ->
                 runOnUiThread {
                     cameraZoom = zoom
@@ -92,7 +95,10 @@ class MainActivity : Activity() {
         ) { message ->
             runOnUiThread { showMapError(message) }
         }
-        mapSurface = GLSurfaceView(this).apply {
+        mapSurface = AccessibleMapSurface(this).apply {
+            setProvinceBoundsProvider { mapRenderer.visibleProvinceBounds(width, height) }
+            setProvinceHitTestProvider { x, y -> mapRenderer.hitTestAccessible(x, y) }
+            setProvinceSelectionAction { provinceId -> selectProvinceFromAccessibility(provinceId) }
             isFocusable = true
             isClickable = true
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
@@ -121,6 +127,7 @@ class MainActivity : Activity() {
                             mapSurface.width, mapSurface.height)
                     }
                     mapSurface.requestRender()
+                    mapSurface.refreshProvinceNodes()
                     return true
                 }
             })
@@ -204,6 +211,7 @@ class MainActivity : Activity() {
                     dragStarted = false
                 }
                 MotionEvent.ACTION_UP -> {
+                    if (dragStarted) mapSurface.refreshProvinceNodes()
                     if (!dragStarted && !multiTouchOccurred && !scaleDetector.isInProgress) {
                         val tapX = event.x
                         val tapY = event.y
@@ -341,6 +349,16 @@ class MainActivity : Activity() {
         if (!::mapErrorView.isInitialized) return
         mapErrorView.text = message
         mapErrorView.visibility = TextView.VISIBLE
+    }
+
+    private fun selectProvinceFromAccessibility(provinceId: Int) {
+        if (provinceId < 0) return
+        selectedProvinceId = provinceId
+        mapSurface.queueEvent {
+            mapRenderer.setSelectedProvince(provinceId)
+            mapSurface.requestRender()
+        }
+        mapStatusView.text = "Selected province: $provinceId"
     }
 
     private fun updateCamera() {
@@ -700,6 +718,8 @@ private class NativeMapSurfaceRenderer(
         val renderer=nativeHandle;val index=stgMap02IndexHandle
         if(renderer!=0L&&index!=0L)NativeBridge.nativeHitTestStgMap02(renderer,index,x,y,visibleChunkIndices) else -1
     }
+    fun hitTestAccessible(x: Float, y: Float): Int = hitTest(x, y)
+
     fun hitTestWhenReady(x:Float,y:Float,callback:(Int)->Unit) {
         val result=hitTest(x,y)
         if(result!=-2){callback(result);return}
@@ -712,6 +732,13 @@ private class NativeMapSurfaceRenderer(
         synchronized(pendingTapLock){callback=pendingTapCallback;x=pendingTapX;y=pendingTapY;pendingTapCallback=null}
         if(callback!=null){val result=hitTest(x,y);callback(if(result==-2)-1 else result)}
     }
+    fun visibleProvinceBounds(width: Int, height: Int): IntArray = synchronized(stgMap02Lock) {
+        val renderer = nativeHandle
+        val index = stgMap02IndexHandle
+        if (renderer == 0L || index == 0L || width <= 0 || height <= 0) intArrayOf()
+        else NativeBridge.nativeGetVisibleProvinceBounds(renderer, index, visibleChunkIndices)
+    }
+
     fun setSelectedProvince(provinceId: Int) {
         selectedProvinceId = provinceId
         if (nativeHandle != 0L) {
