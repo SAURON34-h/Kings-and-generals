@@ -53,9 +53,14 @@ The active package reader is now implemented for POSIX host builds. It validates
 
 The POSIX host sink obtains a non-blocking exclusive flock on `.publisher.lock` before staging. A second publisher cannot enter while the first transaction is active. After acquiring the lock, the sink removes abandoned `.staging-*` directories and `.active-*.tmp` pointer files left by interrupted attempts. Pointer temporaries are created exclusively with no-follow semantics and fsynced before atomic replacement.
 
-The sink intentionally does not delete old immutable package generations. Existing readers may still hold a generation ID; safe reclamation requires an explicit lease/refcount or reader-lifetime policy.
+Generation reclamation is coordinated by a process-shared `.generation-gc.lock` and per-generation `.reader-lease.lock`. Readers acquire the global lock shared while resolving the active pointer and then retain a shared per-generation flock in `PosixActivePackageResult::reader_lease`. Writers hold the global lock shared across publication. Garbage collection takes the global lock exclusively, then takes each inactive generation lease exclusively and non-blockingly before deletion. This lock order closes the pointer-resolution/lease-acquisition race. Generations from older package layouts without a lease marker are retained conservatively.
 
 
 ## Writer concurrency and crash cleanup
 
 The POSIX host sink serializes publishers with a non-blocking flock. On startup under that lock, it removes abandoned staging directories and temporary active-pointer files. It intentionally retains old immutable generations because the code has no reader lease/refcount mechanism to prove that no process still uses them.
+
+
+## Reader leases and safe generation reclamation
+
+`ReadActiveLayerPackage` returns a `PosixActivePackageResult` that owns a shared reader lease. Keep that result (or its `reader_lease`) alive for as long as any code may open or read files from that generation. The reader first holds `.generation-gc.lock` shared while resolving `active.stglayer` and acquiring the generation's `.reader-lease.lock` shared, then releases the global lock. Publishers hold the global lock shared across the transaction so collection cannot race an in-progress publication. `CollectUnusedLayerPackageGenerations` takes the global lock exclusively, skips the active generation, and removes only inactive directories for which it can acquire the per-generation lease exclusively without waiting. Legacy generations without a lease marker are skipped. This is host POSIX tooling; Android packaged assets remain read-only.
