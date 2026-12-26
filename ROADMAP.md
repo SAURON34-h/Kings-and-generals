@@ -1298,7 +1298,7 @@ Do not start the separate physical Topology runtime until Province exit criteria
 
 ## 2026-12-26 — Persistent chunk recovery UX in review (PR #68)
 
-- PR #68: https://github.com/SAURON34-h/Kings-and-generals/pull/68, branch `feature/map-failure-recovery-details`, head `73fc74e15cc4df1c8bff7d903a6c02ce4db8b19c`.
+- PR #68: https://github.com/SAURON34-h/Kings-and-generals/pull/68, branch `feature/map-failure-recovery-details`, head `b1e8e9e03201176b734c5a9ef7fb251f00e3cec0`.
 - Adds bounded per-chunk failure reason summaries for quarantined Province loads and a recovery dialog listing chunk IDs/reasons. Retry remains explicit and applies only to currently visible failed chunks; automatic retry remains bounded.
-- PR #68 workflows queued: native 51942949112, Android 51942949145, libFuzzer 51942949157. PR remains draft; inspect Android compile and validate failure-summary formatting/retry semantics before merge.
+- PR #68 latest workflows queued on `b1e8e9e03201176b734c5a9ef7fb251f00e3cec0`: native 51943333639, Android 51943333715, libFuzzer 51943333601. Earlier Android CI found an obsolete named `retryFailures` argument after the retry API was simplified; removed it. Latest PR remains draft; validate all checks before merge.
 - PR #67 merged as `63a7c262e492d6d89c8057568f3918280dd50938`; post-merge native 51942764137, Android 51942764104 and fuzz 51942764077 all passed on merge commit `63a7c262e492d6d89c8057568f3918280dd50938`.
