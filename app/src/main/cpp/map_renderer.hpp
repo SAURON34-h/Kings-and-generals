@@ -38,6 +38,10 @@ public:
         strategos::map::StgMap02ChunkCache& cpu_cache,
         std::span<const std::uint32_t> visible_chunks) noexcept;
     [[nodiscard]] std::int32_t HitTestScreen(float pixel_x, float pixel_y) const noexcept;
+    [[nodiscard]] std::vector<std::int32_t> VisibleProvinceScreenBounds(
+        const strategos::map::StgMap02Manifest& manifest,
+        strategos::map::StgMap02ChunkCache& cpu_cache,
+        std::span<const std::uint32_t> visible_chunks) const;
     [[nodiscard]] std::int32_t HitTestStgMap02Screen(
         float pixel_x, float pixel_y,
         const strategos::map::StgMap02Manifest& manifest,
