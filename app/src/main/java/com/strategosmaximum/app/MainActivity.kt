@@ -97,6 +97,7 @@ class MainActivity : Activity() {
         }
         mapSurface = AccessibleMapSurface(this).apply {
             setProvinceBoundsProvider { mapRenderer.visibleProvinceBounds(width, height) }
+            setProvinceHitTestProvider { x, y -> mapRenderer.hitTestAccessible(x, y) }
             setProvinceSelectionAction { provinceId -> selectProvinceFromAccessibility(provinceId) }
             isFocusable = true
             isClickable = true
@@ -717,6 +718,8 @@ private class NativeMapSurfaceRenderer(
         val renderer=nativeHandle;val index=stgMap02IndexHandle
         if(renderer!=0L&&index!=0L)NativeBridge.nativeHitTestStgMap02(renderer,index,x,y,visibleChunkIndices) else -1
     }
+    fun hitTestAccessible(x: Float, y: Float): Int = hitTest(x, y)
+
     fun hitTestWhenReady(x:Float,y:Float,callback:(Int)->Unit) {
         val result=hitTest(x,y)
         if(result!=-2){callback(result);return}
