@@ -1132,3 +1132,11 @@ The suite is an initial geometry-property expansion, not complete adversarial co
 - Found an adjacent-edge gap in `_validate_ring`: sweep intentionally skips adjacent pairs, but adjacent collinear backtracking edges can overlap beyond their shared vertex. New exact cross/dot validation rejects reversed overlapping adjacent segments, preserving same-direction collinear continuation. Tests cover both.
 - CI queued: Android 51943744093, native 51943744188, fuzz 51943744080. Keep draft until all pass.
 - PR #68 merge `7f4fe354b3522412898d777621a3faa8afd8334a`: post-merge native 51943588755 and fuzz 51943588761 passed; Android 51943588728 still running at last poll.
+
+
+## 2026-12-26 — PR #69 merged: adjacent polygon edge validation
+
+- Merge commit: `9fe2907003f24e5ec2dbc76273f4110728c3ccf2`.
+- `_validate_ring` now catches adjacent collinear backtracking edges whose segments overlap beyond their shared endpoint. Uses exact integer-snapped cross/dot arithmetic; same-direction collinear continuation remains accepted.
+- Tests cover rejection and valid collinear continuation. PR-head CI passed: Android 51943744093, native 51943744188, libFuzzer 51943744080.
+- Post-merge main CI queued: Android 51943983514, native 51943983532, libFuzzer 51943983790. Poll all before claiming main green.
