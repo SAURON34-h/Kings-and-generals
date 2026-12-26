@@ -550,9 +550,7 @@ private class NativeMapSurfaceRenderer(
                     val fallback = NativeBridge.nativeSelectVisibleChunks(
                         handle, viewportAspect, desiredZoom, desiredPanX, desiredPanY, 1
                     )
-                    ProvinceChunkBudgetPolicy.selectVisible(
-                        primary, fallback, 24
-                    )
+                    ProvinceChunkBudgetPolicy.selectVisible(primary, fallback)
                 }
             }
         }
