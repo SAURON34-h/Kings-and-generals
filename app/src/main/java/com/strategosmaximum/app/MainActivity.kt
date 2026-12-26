@@ -648,7 +648,7 @@ private class NativeMapSurfaceRenderer(
                     }
                     // Refill any quota-limited visible work before selecting the next layer.
                     if (!released) {
-                        scheduleVisibleChunkLoads(visibleChunkIndices, retryFailures = false)
+                        scheduleVisibleChunkLoads(visibleChunkIndices)
                         refreshDiagnostics()
                         completePendingTapIfReady()
                     }
