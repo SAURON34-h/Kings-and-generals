@@ -1124,3 +1124,11 @@ The suite is an initial geometry-property expansion, not complete adversarial co
 - PR-head workflows passed on `b1e8e9e03201176b734c5a9ef7fb251f00e3cec0`: native 51943333639, Android 51943333715, fuzz 51943333601.
 - Post-merge workflows queued on merge SHA: Android 51943588728, native 51943588755, libFuzzer 51943588761. Poll all three before claiming main green.
 - Remaining Province gates: physical-device TalkBack review of virtual focus bounds/navigation; broader invalid geometry/property coverage; real 2 GB Android handset measurements (RSS, frame pacing, thermal/battery, sustained session). Accessibility code is in main from PR #67, all post-merge CI passed, but no real-device TalkBack test has been performed.
+
+
+## 2026-12-26 — Active invalid-geometry validation PR #69
+
+- PR #69: https://github.com/SAURON34-h/Kings-and-generals/pull/69; branch `test/map-adjacent-edge-overlap-validation`; head `a3f9c3204bfda93ead0fcc38fddfde4c204b3b87`.
+- Found an adjacent-edge gap in `_validate_ring`: sweep intentionally skips adjacent pairs, but adjacent collinear backtracking edges can overlap beyond their shared vertex. New exact cross/dot validation rejects reversed overlapping adjacent segments, preserving same-direction collinear continuation. Tests cover both.
+- CI queued: Android 51943744093, native 51943744188, fuzz 51943744080. Keep draft until all pass.
+- PR #68 merge `7f4fe354b3522412898d777621a3faa8afd8334a`: post-merge native 51943588755 and fuzz 51943588761 passed; Android 51943588728 still running at last poll.
