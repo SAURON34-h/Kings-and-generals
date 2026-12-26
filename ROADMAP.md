@@ -1257,3 +1257,12 @@ Do not start the separate physical Topology runtime until Province exit criteria
 - All three checks passed on the PR head `158bcba0dfc1de04e151be42671ca5516ce0d44c`: native-tests run 51938002197, libFuzzer run 51938002195, Android-debug run 51938002153.
 - Post-merge validation on merge commit `aec56b2d8b84128963819f5bf1a36d51c6556c8d` was queued at handoff: native 51938382956, libFuzzer 51938382945, Android-debug 51938383038. Verify all three before describing main as green.
 - Province remains incomplete. Next priorities: safe immutable-generation GC coordinated with active-reader leases/locking and concurrency tests; full province-level TalkBack virtual nodes/focus; persistent-failure recovery UX; broader invalid-geometry/property coverage; and physical 2 GB handset measurements. Per-chunk SHA-256 is implemented in main via PR #64. Do not begin the separate physical Topology runtime until Province exit criteria are met.
+
+
+## 2026-12-26 — Safe generation GC implementation in review (PR #66)
+
+- PR #66: https://github.com/SAURON34-h/Kings-and-generals/pull/66, branch `feature/posix-generation-reader-leases-gc`, head `daed5bc8a20baffe7efa2dbbd0f195f0c9970377`.
+- Adds a shared `.generation-gc.lock` protocol for readers and publishers, plus per-generation `.reader-lease.lock` files. `ReadActiveLayerPackage` returns an RAII shared lease; callers must retain it while using the immutable generation. Publisher holds the shared global lock throughout publication. Collector takes the global lock exclusively and deletes only inactive generations whose lease lock can be acquired exclusively; legacy generations without lease markers are retained.
+- Added a regression that holds an old-generation reader lease across a replacement publish, verifies collection preserves it, releases the lease, then verifies collection removes it while preserving the active generation.
+- Native, Android and libFuzzer workflows were queued on PR head `daed5bc8a20baffe7efa2dbbd0f195f0c9970377`: native 51938748723, Android 51938748722, fuzz 51938748707. Review CI and lock/race behavior before merge; PR remains draft.
+- This is not yet complete or merged. Do not mark safe generation GC complete until all checks pass and any failures are fixed.
