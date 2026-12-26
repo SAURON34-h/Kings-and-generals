@@ -1335,3 +1335,11 @@ Do not start the separate physical Topology runtime until Province exit criteria
 - Adds compiler regressions for a hole touching its outer boundary, overlapping holes, nested holes, and overlapping MultiPolygon components belonging to one province. Complements current invalid-geometry coverage; no code validation rules changed.
 - PR #70 CI queued: native 51944098902, Android 51944098836, libFuzzer 51944098845. Draft pending validation.
 - PR #69 merge commit `9fe2907003f24e5ec2dbc76273f4110728c3ccf2`: post-merge native 51943983532 passed; Android 51943983514 and libFuzzer 51943983790 were still running at this update.
+
+
+## 2026-12-26 — PR #70 merged: hole and MultiPolygon invalid geometry coverage
+
+- PR #70 merged to main as `20a872b5f99dbf1e5a7e7ee26b75799c2808154c`.
+- Added compiler tests for holes touching outer boundaries, overlapping holes, nested holes, and overlapping MultiPolygon components within the same province. All four cases are expected to be rejected by existing validation; no validation rules were changed.
+- PR-head workflows passed on `9aa2c6b0e307e052e8d2258db3e585f872df1fa7`: native 51944098902, Android 51944098836, libFuzzer 51944098845.
+- Post-merge workflows queued on `20a872b5f99dbf1e5a7e7ee26b75799c2808154c`: native 51944303890, Android 51944303857, libFuzzer 51944303903. Verify all before describing main as green.
