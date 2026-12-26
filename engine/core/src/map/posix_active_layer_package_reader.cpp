@@ -13,12 +13,26 @@
 #include <string_view>
 #include <utility>
 #include <vector>
+#include <memory>
+#include <sys/file.h>
+#include <fstream>
 
 #include <fcntl.h>
 #include <sys/stat.h>
 #include <unistd.h>
 
 namespace strategos::map {
+
+class PosixGenerationLease final {
+public:
+    explicit PosixGenerationLease(int fd) noexcept : fd_(fd) {}
+    ~PosixGenerationLease() { if (fd_ >= 0) (void)::close(fd_); }
+    PosixGenerationLease(const PosixGenerationLease&) = delete;
+    PosixGenerationLease& operator=(const PosixGenerationLease&) = delete;
+private:
+    int fd_ = -1;
+};
+
 namespace {
 class ScopedFd final {
 public:
@@ -149,6 +163,16 @@ PosixActivePackageResult ReadActiveLayerPackage(
     ScopedFd root_fd(::open(package_root.c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW));
     if (root_fd.get() < 0) return Invalid(PosixActivePackageCode::kPackageUnavailable);
 
+    // Legacy package roots may be read-only and predate the global lock file.
+    // Such generations are safe to read without a lease only when their own
+    // lease marker is also absent; the collector conservatively never deletes them.
+    ScopedFd gc_lock_fd(::openat(root_fd.get(), ".generation-gc.lock", O_RDONLY | O_CLOEXEC | O_NOFOLLOW));
+    const bool gc_coordination_available = gc_lock_fd.get() >= 0;
+    if (!gc_coordination_available && errno != ENOENT)
+        return Invalid(PosixActivePackageCode::kPackageUnavailable);
+    if (gc_coordination_available && ::flock(gc_lock_fd.get(), LOCK_SH) != 0)
+        return Invalid(PosixActivePackageCode::kPackageUnavailable);
+
     ScopedFd pointer_fd(::openat(root_fd.get(), "active.stglayer", O_RDONLY | O_CLOEXEC | O_NOFOLLOW));
     if (pointer_fd.get() < 0) return Invalid(PosixActivePackageCode::kInvalidPointer);
     struct stat pointer_stat {};
@@ -167,6 +191,17 @@ PosixActivePackageResult ReadActiveLayerPackage(
     if (packages_fd.get() < 0) return Invalid(PosixActivePackageCode::kPackageUnavailable, generation);
     ScopedFd package_fd(::openat(packages_fd.get(), generation.c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW));
     if (package_fd.get() < 0) return Invalid(PosixActivePackageCode::kPackageUnavailable, generation);
+
+    ScopedFd lease_fd(::openat(package_fd.get(), ".reader-lease.lock", O_RDONLY | O_CLOEXEC | O_NOFOLLOW));
+    const bool generation_has_lease_marker = lease_fd.get() >= 0;
+    if (!generation_has_lease_marker && errno != ENOENT)
+        return Invalid(PosixActivePackageCode::kPackageUnavailable, generation);
+    // A lease marker without the global coordination file indicates a damaged
+    // or concurrently initialized root. Fail closed rather than race collection.
+    if (generation_has_lease_marker && !gc_coordination_available)
+        return Invalid(PosixActivePackageCode::kPackageUnavailable, generation);
+    if (generation_has_lease_marker && ::flock(lease_fd.get(), LOCK_SH) != 0)
+        return Invalid(PosixActivePackageCode::kPackageUnavailable, generation);
 
     ScopedFd catalog_fd(::openat(package_fd.get(), "layers.stglayer", O_RDONLY | O_CLOEXEC | O_NOFOLLOW));
     if (catalog_fd.get() < 0) return Invalid(PosixActivePackageCode::kCatalogUnavailable, generation);
@@ -194,8 +229,59 @@ PosixActivePackageResult ReadActiveLayerPackage(
         return result;
     }
     destination = std::move(parsed);
+    if (generation_has_lease_marker)
+        result.reader_lease = std::make_shared<PosixGenerationLease>(lease_fd.release());
     result.code = PosixActivePackageCode::kReady;
     return result;
+}
+
+
+bool CollectUnusedLayerPackageGenerations(
+    const std::filesystem::path& package_root, std::size_t& removed_generations) {
+    removed_generations = 0;
+    ScopedFd root_fd(::open(package_root.c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW));
+    if (root_fd.get() < 0) return false;
+    ScopedFd gc_lock_fd(::openat(root_fd.get(), ".generation-gc.lock",
+                                 O_RDWR | O_CREAT | O_CLOEXEC | O_NOFOLLOW, 0600));
+    if (gc_lock_fd.get() < 0 || ::flock(gc_lock_fd.get(), LOCK_EX) != 0) return false;
+
+    ScopedFd pointer_fd(::openat(root_fd.get(), "active.stglayer", O_RDONLY | O_CLOEXEC | O_NOFOLLOW));
+    if (pointer_fd.get() < 0) return false;
+    struct stat pointer_stat {};
+    if (::fstat(pointer_fd.get(), &pointer_stat) != 0 || !S_ISREG(pointer_stat.st_mode) ||
+        pointer_stat.st_size < 3 || pointer_stat.st_size > 97) return false;
+    std::string pointer_content(static_cast<std::size_t>(pointer_stat.st_size), '\0');
+    if (!ReadExact(pointer_fd.get(), std::as_writable_bytes(
+            std::span<char>(pointer_content.data(), pointer_content.size())))) return false;
+    std::string active_generation;
+    if (!ValidGenerationPointer(pointer_content, active_generation)) return false;
+
+    const auto packages_path = package_root / "packages";
+    ScopedFd packages_fd(::openat(root_fd.get(), "packages", O_RDONLY | O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW));
+    if (packages_fd.get() < 0) return false;
+    std::error_code error;
+    for (std::filesystem::directory_iterator it(packages_path, error), end; !error && it != end; it.increment(error)) {
+        const auto name = it->path().filename().string();
+        if (name == active_generation) continue;
+        const auto status = it->symlink_status(error);
+        if (error) return false;
+        if (!std::filesystem::is_directory(status) || std::filesystem::is_symlink(status)) continue;
+        ScopedFd generation_fd(::openat(packages_fd.get(), name.c_str(),
+                                        O_RDONLY | O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW));
+        if (generation_fd.get() < 0) return false;
+        ScopedFd lease_fd(::openat(generation_fd.get(), ".reader-lease.lock",
+                                   O_RDWR | O_CLOEXEC | O_NOFOLLOW));
+        // Legacy generations without a lease marker cannot be proven unused.
+        if (lease_fd.get() < 0) continue;
+        if (::flock(lease_fd.get(), LOCK_EX | LOCK_NB) != 0) {
+            if (errno == EWOULDBLOCK || errno == EAGAIN) continue;
+            return false;
+        }
+        std::filesystem::remove_all(it->path(), error);
+        if (error) return false;
+        ++removed_generations;
+    }
+    return !error;
 }
 
 }  // namespace strategos::map

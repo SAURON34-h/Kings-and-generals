@@ -137,9 +137,55 @@ bool ReadsAndPreflightsActiveGeneration() {
     return Check(pointer_written && pointer_result.code == PosixActivePackageCode::kInvalidPointer,
                  "path traversal in active pointer is rejected");
 }
+
+bool ReaderLeaseProtectsOldGenerationDuringCollection() {
+    const auto root = std::filesystem::temp_directory_path() /
+        ("strategos-generation-gc-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+    std::error_code error;
+    std::filesystem::remove_all(root, error);
+    const auto support = Supports();
+    const auto limits = Limits();
+    MemorySource source;
+    source.present[0] = true;
+    source.present[1] = true;
+    source.payloads[0] = Bytes("province-v1");
+    source.payloads[1] = Bytes("topology-v1");
+    PosixAtomicLayerPackageSink first_sink(root);
+    if (!Check(PublishLayerPackage(MakeCatalog(), support, limits, source, first_sink).ok(),
+               "first generation publishes for lease test")) return false;
+
+    StgLayerCatalog first_catalog;
+    auto old_reader = ReadActiveLayerPackage(root, support, limits, first_catalog);
+    if (!Check(old_reader.ready() && old_reader.reader_lease != nullptr,
+               "active reader receives a generation lease")) return false;
+    const auto old_generation_path = root / "packages" / old_reader.generation_id;
+
+    source.payloads[0] = Bytes("province-v2");
+    source.payloads[1] = Bytes("topology-v2");
+    PosixAtomicLayerPackageSink second_sink(root);
+    if (!Check(PublishLayerPackage(MakeCatalog(), support, limits, source, second_sink).ok(),
+               "replacement generation publishes while old reader remains open")) return false;
+
+    std::size_t removed = 0;
+    if (!Check(CollectUnusedLayerPackageGenerations(root, removed) && removed == 0 &&
+               std::filesystem::exists(old_generation_path),
+               "GC preserves an inactive generation with a live reader lease")) return false;
+
+    old_reader.reader_lease.reset();
+    if (!Check(CollectUnusedLayerPackageGenerations(root, removed) && removed == 1 &&
+               !std::filesystem::exists(old_generation_path),
+               "GC reclaims the inactive generation after its reader lease ends")) return false;
+
+    StgLayerCatalog active_catalog;
+    auto active_reader = ReadActiveLayerPackage(root, support, limits, active_catalog);
+    const bool active_survives = active_reader.ready() &&
+        std::filesystem::exists(root / "packages" / active_reader.generation_id);
+    std::filesystem::remove_all(root, error);
+    return Check(active_survives, "GC never removes the active generation");
+}
 }  // namespace
 int main() {
-    if (!ReadsAndPreflightsActiveGeneration()) return EXIT_FAILURE;
+    if (!ReadsAndPreflightsActiveGeneration() || !ReaderLeaseProtectsOldGenerationDuringCollection()) return EXIT_FAILURE;
     std::cout << "POSIX active layer package reader tests passed.\n";
     return EXIT_SUCCESS;
 }
