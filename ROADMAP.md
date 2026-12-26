@@ -1319,3 +1319,11 @@ Do not start the separate physical Topology runtime until Province exit criteria
 - `_validate_ring` previously skipped adjacent edge pairs in its sweep because they normally share one endpoint; this also missed adjacent collinear edges that reverse and overlap along a segment. Added an exact cross/dot guard to reject that invalid shape while permitting ordinary collinear continuation.
 - Added regression tests for both rejection and acceptance cases. PR #69 workflows queued: Android 51943744093, native 51943744188, libFuzzer 51943744080. PR remains draft pending CI.
 - PR #68 merge commit `7f4fe354b3522412898d777621a3faa8afd8334a`: post-merge native 51943588755 and fuzz 51943588761 passed; Android 51943588728 still running at this update.
+
+
+## 2026-12-26 — PR #69 merged: adjacent-edge overlap rejection
+
+- PR #69 merged to main as `9fe2907003f24e5ec2dbc76273f4110728c3ccf2`.
+- `_validate_ring` now rejects adjacent collinear edges that reverse direction and overlap beyond their shared endpoint. The check uses exact integer-snapped cross/dot arithmetic; ordinary same-direction collinear continuation remains valid.
+- Added regressions for invalid adjacent backtracking and valid collinear continuation. PR-head workflows passed on `a3f9c3204bfda93ead0fcc38fddfde4c204b3b87`: Android 51943744093, native 51943744188 and libFuzzer 51943744080.
+- Post-merge workflows queued on `9fe2907003f24e5ec2dbc76273f4110728c3ccf2`: Android 51943983514, native 51943983532, libFuzzer 51943983790. Verify all three before marking main green.
