@@ -474,4 +474,32 @@ class STGMAP02CompilerTests(unittest.TestCase):
         self.assertAlmostEqual(clipped_area, source_area, delta=1e-5)
 
 
+    def test_comb_clip_keeps_four_disconnected_components_for_both_windings(self):
+        # Four narrow tines connected below the clipping band must remain
+        # four independent components when only their upper sections remain.
+        ring = [
+            (0, 0), (10, 0), (10, 1), (8, 1), (8, 4), (7, 4),
+            (7, 1), (6, 1), (6, 4), (5, 4), (5, 1), (4, 1),
+            (4, 4), (3, 4), (3, 1), (2, 1), (2, 4), (1, 4),
+            (1, 1), (0, 1),
+        ]
+        bounds = (0.0, 2.0, 10.0, 4.0)
+
+        def component_areas(parts):
+            areas = []
+            for part in parts:
+                self.assertEqual(len(part), len(set(part)))
+                areas.append(abs(0.5 * sum(
+                    part[i][0] * part[(i + 1) % len(part)][1] -
+                    part[(i + 1) % len(part)][0] * part[i][1]
+                    for i in range(len(part))
+                )))
+            return sorted(round(area, 6) for area in areas)
+
+        forward = clip_ring_components(ring, bounds)
+        reverse = clip_ring_components(list(reversed(ring)), bounds)
+        self.assertEqual(component_areas(forward), [2.0, 2.0, 2.0, 2.0])
+        self.assertEqual(component_areas(reverse), [2.0, 2.0, 2.0, 2.0])
+
+
 if __name__=="__main__": unittest.main()
