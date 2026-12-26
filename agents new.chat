@@ -1061,3 +1061,12 @@ The suite is an initial geometry-property expansion, not complete adversarial co
 - Province remains incomplete: add touching/disconnected geometry coverage; safe immutable generation GC with reader leases; province-level TalkBack virtual nodes/focus; persistent failure UX; physical 2 GB handset performance and sustained-session tests.
 
 - Correction to the PR #64 merge checkpoint: all post-merge workflows on `486c767045d27111051be54ea70edc0a933c3cc1` completed successfully: native 51937740151, Android 51937740130, libFuzzer 51937740099.
+
+
+## 2026-12-26 — Latest handoff after PR #65
+
+- Main merge commit: `aec56b2d8b84128963819f5bf1a36d51c6556c8d` (PR #65, squash merge).
+- PR #65 adds three adversarial clipping tests: hole crossing four chunk seams with hole flags/winding/area checks; narrow L-shaped feature across a 6×6 grid with area and non-degeneracy checks; and a comb-shaped concave polygon with four disconnected components under original and reversed winding.
+- PR-head CI all passed on `158bcba0dfc1de04e151be42671ca5516ce0d44c`: native 51938002197, fuzz 51938002195, Android 51938002153.
+- Post-merge main CI is queued; poll merge SHA checks: native 51938382956, fuzz 51938382945, Android 51938383038. Do not claim post-merge green until each completes successfully.
+- Remaining Province gates: safe package-generation GC coordinated with active reader leases/locks plus concurrency tests; province-level TalkBack virtual nodes/focus navigation; persistent-failure recovery UX; broader invalid-geometry/property tests; and physical 2 GB handset RSS/frame pacing/thermal/battery/long-session measurements. Per-chunk SHA-256 is now in main from PR #64. Do not mark Province complete or start physical Topology runtime yet.
