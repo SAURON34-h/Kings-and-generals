@@ -1155,4 +1155,4 @@ The suite is an initial geometry-property expansion, not complete adversarial co
 - Merge commit: `20a872b5f99dbf1e5a7e7ee26b75799c2808154c`.
 - Added four compiler regressions: hole touching outer boundary, overlapping holes, nested holes, and overlapping MultiPolygon components belonging to one province. Existing validation rejects these; no validation rules changed.
 - PR-head CI passed: native 51944098902, Android 51944098836, libFuzzer 51944098845.
-- Post-merge CI queued: native 51944303890, Android 51944303857, libFuzzer 51944303903. Poll all three before calling main green.
+- Post-merge validation passed on `20a872b5f99dbf1e5a7e7ee26b75799c2808154c`: native 51944303890, Android 51944303857 and libFuzzer 51944303903 all succeeded.
