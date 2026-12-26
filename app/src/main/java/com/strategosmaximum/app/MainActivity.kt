@@ -1,6 +1,7 @@
 package com.strategosmaximum.app
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.res.AssetManager
 import android.opengl.GLSurfaceView
 import android.os.Bundle
@@ -267,10 +268,17 @@ class MainActivity : Activity() {
             setBackgroundColor(Color.argb(205, 12, 20, 28))
             setPadding(12, 8, 12, 8)
             isClickable = true
-            contentDescription = "Map cache diagnostics. Tap to retry quarantined visible chunks."
+            contentDescription = "Map cache diagnostics. Tap to inspect failed province chunks and retry visible failures."
             setOnClickListener {
-                mapRenderer.retryFailedVisibleChunks()
-                mapStatusView.text = "Retrying quarantined visible chunks"
+                AlertDialog.Builder(this@MainActivity)
+                    .setTitle("Province chunk recovery")
+                    .setMessage(mapRenderer.failureSummary())
+                    .setPositiveButton("Retry visible failures") { _, _ ->
+                        mapRenderer.retryFailedVisibleChunks()
+                        mapStatusView.text = "Retrying quarantined visible chunks"
+                    }
+                    .setNegativeButton("Close", null)
+                    .show()
             }
         }
         root.addView(mapDiagnosticsView, FrameLayout.LayoutParams(
@@ -409,6 +417,7 @@ private class NativeMapSurfaceRenderer(
     private val stgMap02Lock = Any()
     private val pendingChunkLoads = ConcurrentHashMap.newKeySet<Int>()
     private val failedChunkLoads = ConcurrentHashMap.newKeySet<Int>()
+    private val failedChunkReasons = ConcurrentHashMap<Int, String>()
     private val chunkLoadRetryPolicy = ChunkLoadRetryPolicy(maximumAttempts = 3)
     private val provinceLodSelector = ProvinceLodSelector()
     private val layerWorkScheduler = LayerWorkScheduler(maximumPending = 64, maximumPendingPerLayer = 32)
@@ -554,12 +563,11 @@ private class NativeMapSurfaceRenderer(
         handle != 0L && NativeBridge.nativeIsStgMap02ChunkCached(handle, chunkIndex)
     }
 
-    private fun scheduleVisibleChunkLoads(indices: IntArray, retryFailures: Boolean = false) {
+    private fun scheduleVisibleChunkLoads(indices: IntArray) {
         if (released) return
         val retained = indices.toHashSet()
         layerWorkScheduler.retainOnly(LayerWorkScheduler.Layer.PROVINCE, retained)
         pendingChunkLoads.removeAll { it !in retained }
-        if (retryFailures) failedChunkLoads.clear()
         for (chunkIndex in indices) {
             if (chunkIndex < 0 || chunkIndex in failedChunkLoads ||
                 !chunkLoadRetryPolicy.canAttempt(chunkIndex) || isChunkCached(chunkIndex)) continue
@@ -590,6 +598,7 @@ private class NativeMapSurfaceRenderer(
                             if (NativeBridge.nativeCacheStgMap02Chunk(handle, chunkIndex, bytes)) {
                                 chunkLoadRetryPolicy.recordSuccess(chunkIndex)
                                 failedChunkLoads.remove(chunkIndex)
+                                failedChunkReasons.remove(chunkIndex)
                                 totalChunkLoads.incrementAndGet()
                                 refreshVisibleChunks()
                                 requestFrame()
@@ -628,6 +637,8 @@ private class NativeMapSurfaceRenderer(
                     if (request.layer == LayerWorkScheduler.Layer.PROVINCE) {
                         chunkLoadRetryPolicy.recordFailure(request.key)
                         failedChunkLoads.add(request.key)
+                        failedChunkReasons[request.key] = (error.message ?: error.javaClass.simpleName)
+                            .replace('\n', ' ').take(160)
                     }
                     refreshDiagnostics()
                     requestFrame()                } finally {
@@ -637,7 +648,7 @@ private class NativeMapSurfaceRenderer(
                     }
                     // Refill any quota-limited visible work before selecting the next layer.
                     if (!released) {
-                        scheduleVisibleChunkLoads(visibleChunkIndices, retryFailures = false)
+                        scheduleVisibleChunkLoads(visibleChunkIndices)
                         refreshDiagnostics()
                         completePendingTapIfReady()
                     }
@@ -658,11 +669,28 @@ private class NativeMapSurfaceRenderer(
     /** Explicit user recovery; ordinary camera refreshes never clear quarantine. */
     fun retryFailedVisibleChunks() {
         val visible = visibleChunkIndices
-        for (index in visible) {
+        val retryable = ChunkFailureVisibilityPolicy.visibleFailures(failedChunkLoads, visible)
+        for (index in retryable) {
             failedChunkLoads.remove(index)
+            failedChunkReasons.remove(index)
             chunkLoadRetryPolicy.recordSuccess(index)
         }
-        scheduleVisibleChunkLoads(visible, retryFailures = true)
+        scheduleVisibleChunkLoads(visible)
+    }
+
+    fun failureSummary(): String {
+        if (failedChunkLoads.isEmpty()) {
+            return "No quarantined province chunks. All current chunk loads have succeeded or are still pending."
+        }
+        val entries = failedChunkReasons.entries.sortedBy { it.key }.take(20)
+        val details = entries.joinToString("\n") { (id, reason) -> "Chunk $id: $reason" }
+        val remaining = failedChunkLoads.size - entries.size
+        return buildString {
+            append("${failedChunkLoads.size} province chunks are quarantined after repeated load failures.\n\n")
+            append(details)
+            if (remaining > 0) append("\n…and $remaining more.")
+            append("\n\nRetry only reloads currently visible failed chunks.")
+        }
     }
 
     private fun refreshDiagnostics() {
@@ -679,7 +707,7 @@ private class NativeMapSurfaceRenderer(
             val residentMiB = stats[1].toDouble() / (1024.0 * 1024.0)
             val budgetMiB = stats[2].toDouble() / (1024.0 * 1024.0)
             onDiagnosticsChanged(
-                "CPU cache: %.1f / %.1f MiB\nChunks: %d / %d  •  Loads: %d\nQuarantined chunks: %d".format(
+                "CPU cache: %.1f / %.1f MiB\nChunks: %d / %d  •  Loads: %d\nQuarantined chunks: %d\nTap diagnostics for details and recovery.".format(
                     java.util.Locale.US, residentMiB, budgetMiB, stats[0], snapshot.second,
                     totalChunkLoads.get(), chunkLoadRetryPolicy.exhaustedCount()
                 )
