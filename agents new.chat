@@ -1098,3 +1098,12 @@ The suite is an initial geometry-property expansion, not complete adversarial co
 - PR-head workflows queued: native 51942210904, Android 51942210689, libFuzzer 51942210727. Inspect failures, particularly C++ JNI and Kotlin customview/ExploreByTouchHelper compilation. Do not merge until all CI passes and the bounds/virtual-node behavior is reviewed.
 - PR #66 post-merge main checks all passed: native 51941604714, Android 51941604724, fuzz 51941604729. Merge commit `51479c7c977fae2e7ae5c2e187e19111e78267e2`.
 - Province remains incomplete: persistent-failure recovery UX, broader invalid-geometry/property coverage, physical 2 GB device performance measurements, and TalkBack device testing.
+
+
+## 2026-12-26 — PR #67 merged: Province virtual accessibility nodes
+
+- Merge commit: `63a7c262e492d6d89c8057568f3918280dd50938` (PR #67).
+- Android map surface now exposes visible Province fragments as ExploreByTouchHelper virtual children. JNI returns packed province screen bounds from currently visible cached chunks. Virtual nodes have Province ID labels, focus and click-to-select actions. Touch exploration uses the native polygon hit tester; focus-navigation bounds are coarse rectangles and can overlap on irregular/disconnected provinces.
+- PR-head CI passed on `1624adfe90c57c67c22a2da0167984124b915a2f`: native 51942522728, Android 51942522734, libFuzzer 51942522716. Kotlin compiler issue corrected using AccessibilityNodeInfoCompat.
+- Post-merge CI queued: native 51942764137, Android 51942764104, fuzz 51942764077. Poll all three before calling main green.
+- Do not consider accessibility gate fully validated until TalkBack is tested on a real Android device, especially swipe focus navigation and overlapping coarse bounds. Other Province gates: persistent-failure recovery UX, broader invalid-geometry/property tests, physical 2 GB device RSS/frame pacing/thermal/battery/long-session measurements.
