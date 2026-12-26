@@ -1342,4 +1342,4 @@ Do not start the separate physical Topology runtime until Province exit criteria
 - PR #70 merged to main as `20a872b5f99dbf1e5a7e7ee26b75799c2808154c`.
 - Added compiler tests for holes touching outer boundaries, overlapping holes, nested holes, and overlapping MultiPolygon components within the same province. All four cases are expected to be rejected by existing validation; no validation rules were changed.
 - PR-head workflows passed on `9aa2c6b0e307e052e8d2258db3e585f872df1fa7`: native 51944098902, Android 51944098836, libFuzzer 51944098845.
-- Post-merge workflows queued on `20a872b5f99dbf1e5a7e7ee26b75799c2808154c`: native 51944303890, Android 51944303857, libFuzzer 51944303903. Verify all before describing main as green.
+- Post-merge validation passed on `20a872b5f99dbf1e5a7e7ee26b75799c2808154c`: native 51944303890, Android 51944303857 and libFuzzer 51944303903 all succeeded.
