@@ -1148,3 +1148,11 @@ The suite is an initial geometry-property expansion, not complete adversarial co
 - Adds four adversarial invalid-source regressions: hole touching outer boundary, overlapping holes, nested holes, and overlapping MultiPolygon components within the same province. Existing validation should reject all; no rules weakened.
 - CI queued: native 51944098902, Android 51944098836, fuzz 51944098845. Keep draft until all pass.
 - PR #69 post-merge native 51943983532 passed; Android 51943983514 and fuzz 51943983790 still running at last poll.
+
+
+## 2026-12-26 — PR #70 merged: invalid hole/MultiPolygon test coverage
+
+- Merge commit: `20a872b5f99dbf1e5a7e7ee26b75799c2808154c`.
+- Added four compiler regressions: hole touching outer boundary, overlapping holes, nested holes, and overlapping MultiPolygon components belonging to one province. Existing validation rejects these; no validation rules changed.
+- PR-head CI passed: native 51944098902, Android 51944098836, libFuzzer 51944098845.
+- Post-merge CI queued: native 51944303890, Android 51944303857, libFuzzer 51944303903. Poll all three before calling main green.
