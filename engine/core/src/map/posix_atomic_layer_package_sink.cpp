@@ -126,7 +126,7 @@ bool PosixAtomicLayerPackageSink::Begin() noexcept {
         return false;
     }
     if (!CleanupAbandonedStaging(root_)) {
-        ReleaseWriterLock(lock_fd_);
+        ReleaseWriterLock(lock_fd_, generation_gc_lock_fd_);
         return false;
     }
 
@@ -151,12 +151,12 @@ bool PosixAtomicLayerPackageSink::Begin() noexcept {
             return true;
         }
         if (error && error != std::errc::file_exists) {
-            ReleaseWriterLock(lock_fd_);
+            ReleaseWriterLock(lock_fd_, generation_gc_lock_fd_);
             return false;
         }
         error.clear();
     }
-    ReleaseWriterLock(lock_fd_);
+    ReleaseWriterLock(lock_fd_, generation_gc_lock_fd_);
     return false;
 }
 
@@ -222,7 +222,7 @@ bool PosixAtomicLayerPackageSink::CommitAtomically() noexcept {
     committed_ = true;
     begun_ = false;
     (void)SyncDirectory(root_);  // Best-effort directory durability after atomic visibility.
-    ReleaseWriterLock(lock_fd_);
+    ReleaseWriterLock(lock_fd_, generation_gc_lock_fd_);
     return true;
 }
 
@@ -237,7 +237,7 @@ void PosixAtomicLayerPackageSink::Abort() noexcept {
     }
     current_file_path_.clear();
     begun_ = false;
-    ReleaseWriterLock(lock_fd_);
+    ReleaseWriterLock(lock_fd_, generation_gc_lock_fd_);
 }
 
 }  // namespace strategos::map
