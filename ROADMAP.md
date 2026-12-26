@@ -1285,3 +1285,12 @@ Do not start the separate physical Topology runtime until Province exit criteria
 - PR #67 adds a native screen-bounds query from visible cached STGCHK02 fragments and Android virtual accessibility children for visible provinces. Nodes have stable province-ID labels, focus/click actions, and select the corresponding province. Bounds are coarse screen-space rectangles; they are not polygon-precise. Cached node bounds refresh on chunk/viewport updates.
 - CI queued on PR head `28245bca6d472743eb69e0745dc8729fe5d6cbfe`: native 51942210904, Android 51942210689, libFuzzer 51942210727. PR remains draft; fix failures and perform device TalkBack review before merge. Do not mark accessibility gate complete based on CI alone.
 - Province remaining gates after this implementation: persistent-failure recovery UX; broader invalid-geometry/property coverage; physical 2 GB handset measurements (RSS, frame pacing, thermal/battery, sustained session); and on-device TalkBack navigation verification.
+
+
+## 2026-12-26 — PR #67 merged: visible Province accessibility nodes
+
+- PR #67 merged to main as `63a7c262e492d6d89c8057568f3918280dd50938`.
+- Added native screen-space bounds from currently visible cached Province chunks and JNI packed bounds API. Android `AccessibleMapSurface` uses ExploreByTouchHelper to expose visible provinces as virtual children with province-ID labels, focus and click-to-select. Touch exploration delegates to the native polygon hit tester; focus bounds are coarse rectangles and may overlap for irregular/disconnected shapes.
+- PR-head checks passed on `1624adfe90c57c67c22a2da0167984124b915a2f`: native 51942522728, Android 51942522734, libFuzzer 51942522716. Initial Kotlin type mismatch was fixed by using `AccessibilityNodeInfoCompat` before the passing run.
+- Post-merge validation queued on `63a7c262e492d6d89c8057568f3918280dd50938`: native 51942764137, Android 51942764104, libFuzzer 51942764077. Verify all three before describing main as green.
+- Accessibility implementation gate is only partially closed: actual device TalkBack testing and review of focus behavior with overlapping coarse bounds remain. Province also requires persistent-failure recovery UX, broader invalid-geometry/property coverage and physical 2 GB handset measurements (RSS, frame pacing, thermal/battery and sustained session).
