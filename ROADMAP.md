@@ -1246,3 +1246,5 @@ Do not start the separate physical Topology runtime until Province exit criteria
 - Post-merge CI on `486c767`: native workflow passed; Android and libFuzzer were still running at this checkpoint. Do not mark all merge CI green until both finish.
 - PR #65 adds two adversarial compiler tests: hole rings clipped across four chunk seams with winding/area/flag checks, and a narrow L-shaped feature clipped across a chunk grid with area/non-degeneracy/duplicate-vertex checks. Validation pending.
 - Province is still incomplete: broader touching/disconnected geometry cases, safe generation GC with reader leases, full province-level TalkBack navigation, persistent-failure recovery UX and physical 2 GB handset measurements remain open.
+
+- Post-merge validation for PR #64 merge commit `486c767045d27111051be54ea70edc0a933c3cc1` is now fully green: native tests, Android Kotlin/debug APK, and map-reader libFuzzer all passed (Actions runs 51937740151, 51937740130, 51937740099).
