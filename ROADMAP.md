@@ -1309,7 +1309,7 @@ Do not start the separate physical Topology runtime until Province exit criteria
 - PR #68 merged to main as `7f4fe354b3522412898d777621a3faa8afd8334a`.
 - Added bounded/sanitized failure reasons for quarantined Province chunk IDs and a recovery dialog showing up to 20 failures. Retry remains explicit and visible-only. `ChunkFailureVisibilityPolicy` isolates retry selection; three tests verify visible-only retry, preservation of off-screen quarantines and no clearing for an empty viewport.
 - PR-head CI passed on `b1e8e9e03201176b734c5a9ef7fb251f00e3cec0`: native 51943333639, Android 51943333715, libFuzzer 51943333601.
-- Post-merge validation queued on `7f4fe354b3522412898d777621a3faa8afd8334a`: Android 51943588728, native 51943588755, libFuzzer 51943588761. Verify all three before describing main as green.
+- Post-merge validation passed on `7f4fe354b3522412898d777621a3faa8afd8334a`: Android 51943588728, native 51943588755 and libFuzzer 51943588761 all succeeded.
 - Province remaining gates: device TalkBack verification for virtual node focus behavior; broader invalid-geometry/property coverage; and physical 2 GB handset measurements (RSS, frame pacing, thermal/battery and sustained session). Map persistent-failure recovery UX implementation is now merged, subject to post-merge CI.
 
 
