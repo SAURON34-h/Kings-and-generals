@@ -236,7 +236,7 @@ bool CollectUnusedLayerPackageGenerations(
     struct stat pointer_stat {};
     if (::fstat(pointer_fd.get(), &pointer_stat) != 0 || !S_ISREG(pointer_stat.st_mode) ||
         pointer_stat.st_size < 3 || pointer_stat.st_size > 97) return false;
-    std::string pointer_content(static_cast<std::size_t>(pointer_stat.st_size), '\\0');
+    std::string pointer_content(static_cast<std::size_t>(pointer_stat.st_size), '\0');
     if (!ReadExact(pointer_fd.get(), std::as_writable_bytes(
             std::span<char>(pointer_content.data(), pointer_content.size())))) return false;
     std::string active_generation;
