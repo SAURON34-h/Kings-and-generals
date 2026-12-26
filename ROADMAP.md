@@ -1248,3 +1248,12 @@ Do not start the separate physical Topology runtime until Province exit criteria
 - Province is still incomplete: broader touching/disconnected geometry cases, safe generation GC with reader leases, full province-level TalkBack navigation, persistent-failure recovery UX and physical 2 GB handset measurements remain open.
 
 - Post-merge validation for PR #64 merge commit `486c767045d27111051be54ea70edc0a933c3cc1` is now fully green: native tests, Android Kotlin/debug APK, and map-reader libFuzzer all passed (Actions runs 51937740151, 51937740130, 51937740099).
+
+
+## 2026-12-26 — PR #65 merged: adversarial Province geometry
+
+- PR #65 merged to main as `aec56b2d8b84128963819f5bf1a36d51c6556c8d` (squash merge).
+- Added three adversarial compiler regressions: a hole clipped across four chunk seams (hole flags, clockwise winding and area conservation); a narrow L-shaped feature across a 6×6 chunk grid (non-degenerate components, unique vertices and area conservation); and a comb-shaped concave polygon producing four disconnected components under both input windings.
+- All three checks passed on the PR head `158bcba0dfc1de04e151be42671ca5516ce0d44c`: native-tests run 51938002197, libFuzzer run 51938002195, Android-debug run 51938002153.
+- Post-merge validation on merge commit `aec56b2d8b84128963819f5bf1a36d51c6556c8d` was queued at handoff: native 51938382956, libFuzzer 51938382945, Android-debug 51938383038. Verify all three before describing main as green.
+- Province remains incomplete. Next priorities: safe immutable-generation GC coordinated with active-reader leases/locking and concurrency tests; full province-level TalkBack virtual nodes/focus; persistent-failure recovery UX; broader invalid-geometry/property coverage; and physical 2 GB handset measurements. Per-chunk SHA-256 is implemented in main via PR #64. Do not begin the separate physical Topology runtime until Province exit criteria are met.
