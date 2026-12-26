@@ -43,6 +43,7 @@ private:
     std::ofstream current_file_;
     std::string generation_id_;
     int lock_fd_ = -1;
+    int generation_gc_lock_fd_ = -1;
     bool begun_ = false;
     bool package_directory_published_ = false;
     bool committed_ = false;
