@@ -163,8 +163,14 @@ PosixActivePackageResult ReadActiveLayerPackage(
     ScopedFd root_fd(::open(package_root.c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW));
     if (root_fd.get() < 0) return Invalid(PosixActivePackageCode::kPackageUnavailable);
 
-    ScopedFd gc_lock_fd(::openat(root_fd.get(), ".generation-gc.lock", O_RDONLY | O_CREAT | O_CLOEXEC | O_NOFOLLOW, 0600));
-    if (gc_lock_fd.get() < 0 || ::flock(gc_lock_fd.get(), LOCK_SH) != 0)
+    // Legacy package roots may be read-only and predate the global lock file.
+    // Such generations are safe to read without a lease only when their own
+    // lease marker is also absent; the collector conservatively never deletes them.
+    ScopedFd gc_lock_fd(::openat(root_fd.get(), ".generation-gc.lock", O_RDONLY | O_CLOEXEC | O_NOFOLLOW));
+    const bool gc_coordination_available = gc_lock_fd.get() >= 0;
+    if (!gc_coordination_available && errno != ENOENT)
+        return Invalid(PosixActivePackageCode::kPackageUnavailable);
+    if (gc_coordination_available && ::flock(gc_lock_fd.get(), LOCK_SH) != 0)
         return Invalid(PosixActivePackageCode::kPackageUnavailable);
 
     ScopedFd pointer_fd(::openat(root_fd.get(), "active.stglayer", O_RDONLY | O_CLOEXEC | O_NOFOLLOW));
@@ -187,7 +193,14 @@ PosixActivePackageResult ReadActiveLayerPackage(
     if (package_fd.get() < 0) return Invalid(PosixActivePackageCode::kPackageUnavailable, generation);
 
     ScopedFd lease_fd(::openat(package_fd.get(), ".reader-lease.lock", O_RDONLY | O_CLOEXEC | O_NOFOLLOW));
-    if (lease_fd.get() < 0 || ::flock(lease_fd.get(), LOCK_SH) != 0)
+    const bool generation_has_lease_marker = lease_fd.get() >= 0;
+    if (!generation_has_lease_marker && errno != ENOENT)
+        return Invalid(PosixActivePackageCode::kPackageUnavailable, generation);
+    // A lease marker without the global coordination file indicates a damaged
+    // or concurrently initialized root. Fail closed rather than race collection.
+    if (generation_has_lease_marker && !gc_coordination_available)
+        return Invalid(PosixActivePackageCode::kPackageUnavailable, generation);
+    if (generation_has_lease_marker && ::flock(lease_fd.get(), LOCK_SH) != 0)
         return Invalid(PosixActivePackageCode::kPackageUnavailable, generation);
 
     ScopedFd catalog_fd(::openat(package_fd.get(), "layers.stglayer", O_RDONLY | O_CLOEXEC | O_NOFOLLOW));
@@ -216,7 +229,8 @@ PosixActivePackageResult ReadActiveLayerPackage(
         return result;
     }
     destination = std::move(parsed);
-    result.reader_lease = std::make_shared<PosixGenerationLease>(lease_fd.release());
+    if (generation_has_lease_marker)
+        result.reader_lease = std::make_shared<PosixGenerationLease>(lease_fd.release());
     result.code = PosixActivePackageCode::kReady;
     return result;
 }
