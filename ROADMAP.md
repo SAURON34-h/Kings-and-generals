@@ -1266,3 +1266,13 @@ Do not start the separate physical Topology runtime until Province exit criteria
 - Added a regression that holds an old-generation reader lease across a replacement publish, verifies collection preserves it, releases the lease, then verifies collection removes it while preserving the active generation.
 - Native, Android and libFuzzer workflows were queued on PR head `daed5bc8a20baffe7efa2dbbd0f195f0c9970377`: native 51938748723, Android 51938748722, fuzz 51938748707. Review CI and lock/race behavior before merge; PR remains draft.
 - This is not yet complete or merged. Do not mark safe generation GC complete until all checks pass and any failures are fixed.
+
+
+## 2026-12-26 — PR #66 merged: reader leases and safe generation GC
+
+- PR #66 merged to main as `51479c7c977fae2e7ae5c2e187e19111e78267e2`.
+- Added `.generation-gc.lock` coordination: readers and publishers hold shared locks; collector requires exclusive lock. Readers retain a per-generation shared `.reader-lease.lock` in `PosixActivePackageResult::reader_lease`; publisher creates lease markers for new generations.
+- `CollectUnusedLayerPackageGenerations` skips the active generation, reclaims only inactive generations with an obtainable exclusive lease, and conservatively retains legacy generations without lease markers.
+- Added regression for reader lease lifetime across replacement publication and subsequent collection. PR-head native, Android and libFuzzer workflows passed.
+- Post-merge workflows are queued on merge commit `51479c7c977fae2e7ae5c2e187e19111e78267e2`: native 51941604714, Android 51941604724, libFuzzer 51941604729. Verify all before calling main green.
+- This closes the safe generation-reclamation implementation gate, subject to post-merge CI. Province still has remaining gates: full province-level TalkBack virtual nodes/focus; persistent-failure recovery UX; broader invalid-geometry/property coverage; and physical 2 GB handset memory, frame pacing, thermal/battery and sustained-session measurements. Do not mark Province complete until these are addressed and device measurements exist.
