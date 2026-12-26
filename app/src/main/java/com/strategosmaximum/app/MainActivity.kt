@@ -563,12 +563,11 @@ private class NativeMapSurfaceRenderer(
         handle != 0L && NativeBridge.nativeIsStgMap02ChunkCached(handle, chunkIndex)
     }
 
-    private fun scheduleVisibleChunkLoads(indices: IntArray, retryFailures: Boolean = false) {
+    private fun scheduleVisibleChunkLoads(indices: IntArray) {
         if (released) return
         val retained = indices.toHashSet()
         layerWorkScheduler.retainOnly(LayerWorkScheduler.Layer.PROVINCE, retained)
         pendingChunkLoads.removeAll { it !in retained }
-        if (retryFailures) failedChunkLoads.clear()
         for (chunkIndex in indices) {
             if (chunkIndex < 0 || chunkIndex in failedChunkLoads ||
                 !chunkLoadRetryPolicy.canAttempt(chunkIndex) || isChunkCached(chunkIndex)) continue
@@ -675,7 +674,7 @@ private class NativeMapSurfaceRenderer(
             failedChunkReasons.remove(index)
             chunkLoadRetryPolicy.recordSuccess(index)
         }
-        scheduleVisibleChunkLoads(visible, retryFailures = true)
+        scheduleVisibleChunkLoads(visible)
     }
 
     fun failureSummary(): String {
