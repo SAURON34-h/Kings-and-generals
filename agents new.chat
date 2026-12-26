@@ -1139,7 +1139,7 @@ The suite is an initial geometry-property expansion, not complete adversarial co
 - Merge commit: `9fe2907003f24e5ec2dbc76273f4110728c3ccf2`.
 - `_validate_ring` now catches adjacent collinear backtracking edges whose segments overlap beyond their shared endpoint. Uses exact integer-snapped cross/dot arithmetic; same-direction collinear continuation remains accepted.
 - Tests cover rejection and valid collinear continuation. PR-head CI passed: Android 51943744093, native 51943744188, libFuzzer 51943744080.
-- Post-merge main CI queued: Android 51943983514, native 51943983532, libFuzzer 51943983790. Poll all before claiming main green.
+- Post-merge validation passed on `9fe2907003f24e5ec2dbc76273f4110728c3ccf2`: Android 51943983514, native 51943983532 and libFuzzer 51943983790 all succeeded.
 
 
 ## 2026-12-26 — Active geometry tests PR #70
