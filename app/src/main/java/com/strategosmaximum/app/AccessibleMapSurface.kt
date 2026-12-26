@@ -7,6 +7,7 @@ import android.view.View
 import android.widget.Button
 import android.opengl.GLSurfaceView
 import androidx.core.view.ViewCompat
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import androidx.customview.widget.ExploreByTouchHelper
 
 /**
@@ -50,7 +51,7 @@ internal class AccessibleMapSurface(context: Context) : GLSurfaceView(context) {
 
         override fun onPopulateNodeForVirtualView(
             virtualViewId: Int,
-            node: android.view.accessibility.AccessibilityNodeInfo
+            node: AccessibilityNodeInfoCompat
         ) {
             val provinceId = virtualViewId - 1
             val values = bounds()
@@ -73,7 +74,7 @@ internal class AccessibleMapSurface(context: Context) : GLSurfaceView(context) {
             node.className = Button::class.java.name
             node.contentDescription = "Province $provinceId"
             node.isClickable = true
-            node.addAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK)
+            node.addAction(AccessibilityNodeInfoCompat.ACTION_CLICK)
         }
 
         override fun onPerformActionForVirtualView(
@@ -81,7 +82,7 @@ internal class AccessibleMapSurface(context: Context) : GLSurfaceView(context) {
             action: Int,
             arguments: android.os.Bundle?
         ): Boolean {
-            if (action != android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK) return false
+            if (action != AccessibilityNodeInfoCompat.ACTION_CLICK) return false
             val provinceId = virtualViewId - 1
             selectionAction?.invoke(provinceId)
             sendEventForVirtualView(
