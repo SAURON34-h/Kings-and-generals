@@ -1276,3 +1276,12 @@ Do not start the separate physical Topology runtime until Province exit criteria
 - Added regression for reader lease lifetime across replacement publication and subsequent collection. PR-head native, Android and libFuzzer workflows passed.
 - Post-merge validation passed on merge commit `51479c7c977fae2e7ae5c2e187e19111e78267e2`: native 51941604714, Android 51941604724, and libFuzzer 51941604729 all completed successfully.
 - This closes the safe generation-reclamation implementation gate, subject to post-merge CI. Province still has remaining gates: full province-level TalkBack virtual nodes/focus; persistent-failure recovery UX; broader invalid-geometry/property coverage; and physical 2 GB handset memory, frame pacing, thermal/battery and sustained-session measurements. Do not mark Province complete until these are addressed and device measurements exist.
+
+
+## 2026-12-26 — Province accessibility implementation in review (PR #67)
+
+- PR #67: https://github.com/SAURON34-h/Kings-and-generals/pull/67, branch `feature/province-accessibility-nodes`, head `28245bca6d472743eb69e0745dc8729fe5d6cbfe`.
+- Post-merge validation for PR #66 passed on `51479c7c977fae2e7ae5c2e187e19111e78267e2`: native 51941604714, Android 51941604724 and libFuzzer 51941604729 all succeeded.
+- PR #67 adds a native screen-bounds query from visible cached STGCHK02 fragments and Android virtual accessibility children for visible provinces. Nodes have stable province-ID labels, focus/click actions, and select the corresponding province. Bounds are coarse screen-space rectangles; they are not polygon-precise. Cached node bounds refresh on chunk/viewport updates.
+- CI queued on PR head `28245bca6d472743eb69e0745dc8729fe5d6cbfe`: native 51942210904, Android 51942210689, libFuzzer 51942210727. PR remains draft; fix failures and perform device TalkBack review before merge. Do not mark accessibility gate complete based on CI alone.
+- Province remaining gates after this implementation: persistent-failure recovery UX; broader invalid-geometry/property coverage; physical 2 GB handset measurements (RSS, frame pacing, thermal/battery, sustained session); and on-device TalkBack navigation verification.
