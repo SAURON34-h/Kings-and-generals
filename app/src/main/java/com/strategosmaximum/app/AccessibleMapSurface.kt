@@ -19,23 +19,17 @@ import androidx.customview.widget.ExploreByTouchHelper
 internal class AccessibleMapSurface(context: Context) : GLSurfaceView(context) {
     private var boundsProvider: (() -> IntArray)? = null
     private var selectionAction: ((Int) -> Unit)? = null
+    private var hitTestProvider: ((Float, Float) -> Int)? = null
     @Volatile private var cachedBounds: IntArray = intArrayOf()
 
     private val provinceHelper = object : ExploreByTouchHelper(this) {
         private fun bounds(): IntArray = cachedBounds
 
         override fun getVirtualViewAt(x: Float, y: Float): Int {
-            val values = bounds()
-            var index = 0
-            while (index + 4 < values.size) {
-                val provinceId = values[index]
-                if (Rect(values[index + 1], values[index + 2],
-                        values[index + 3], values[index + 4]).contains(x.toInt(), y.toInt())) {
-                    return provinceId + 1
-                }
-                index += 5
-            }
-            return INVALID_ID
+            // Resolve touch exploration against the exact cached polygon geometry;
+            // rectangular node bounds are only the accessibility focus targets.
+            val provinceId = hitTestProvider?.invoke(x, y) ?: -1
+            return if (provinceId >= 0) provinceId + 1 else INVALID_ID
         }
 
         override fun getVisibleVirtualViews(virtualViewIds: MutableList<Int>) {
@@ -108,6 +102,10 @@ internal class AccessibleMapSurface(context: Context) : GLSurfaceView(context) {
     fun setProvinceBoundsProvider(provider: () -> IntArray) {
         boundsProvider = provider
         refreshProvinceNodes()
+    }
+
+    fun setProvinceHitTestProvider(provider: (Float, Float) -> Int) {
+        hitTestProvider = provider
     }
 
     fun setProvinceSelectionAction(action: (Int) -> Unit) {
