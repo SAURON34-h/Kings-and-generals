@@ -177,6 +177,32 @@ Java_com_strategosmaximum_app_NativeBridge_nativeDrawStgMap02(
         ? JNI_TRUE : JNI_FALSE;
 }
 
+
+extern "C" JNIEXPORT jintArray JNICALL
+Java_com_strategosmaximum_app_NativeBridge_nativeGetVisibleProvinceBounds(
+    JNIEnv* env, jobject, jlong renderer_handle, jlong index_handle, jintArray visible_array) {
+    auto* renderer = reinterpret_cast<strategos::android::NativeMapRenderer*>(renderer_handle);
+    auto* runtime = reinterpret_cast<StgMap02RuntimeIndex*>(index_handle);
+    if (renderer == nullptr || runtime == nullptr || visible_array == nullptr) return env->NewIntArray(0);
+    const jsize count = env->GetArrayLength(visible_array);
+    if (count <= 0) return env->NewIntArray(0);
+    std::vector<jint> raw(static_cast<std::size_t>(count));
+    env->GetIntArrayRegion(visible_array, 0, count, raw.data());
+    if (env->ExceptionCheck()) return env->NewIntArray(0);
+    std::vector<std::uint32_t> ids;
+    ids.reserve(raw.size());
+    for (const jint value : raw)
+        if (value >= 0 && static_cast<std::size_t>(value) < runtime->manifest.chunks.size())
+            ids.push_back(static_cast<std::uint32_t>(value));
+    const auto bounds = renderer->VisibleProvinceScreenBounds(runtime->manifest, runtime->cache, ids);
+    if (bounds.size() > static_cast<std::size_t>(std::numeric_limits<jsize>::max()))
+        return env->NewIntArray(0);
+    const jsize size = static_cast<jsize>(bounds.size());
+    jintArray result = env->NewIntArray(size);
+    if (result != nullptr && size > 0) env->SetIntArrayRegion(result, 0, size, bounds.data());
+    return result;
+}
+
 extern "C" JNIEXPORT jint JNICALL
 Java_com_strategosmaximum_app_NativeBridge_nativeHitTestStgMap02(
     JNIEnv* env,jobject,jlong renderer_handle,jlong index_handle,jfloat px,jfloat py,jintArray visible_array) {
