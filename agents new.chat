@@ -1140,3 +1140,11 @@ The suite is an initial geometry-property expansion, not complete adversarial co
 - `_validate_ring` now catches adjacent collinear backtracking edges whose segments overlap beyond their shared endpoint. Uses exact integer-snapped cross/dot arithmetic; same-direction collinear continuation remains accepted.
 - Tests cover rejection and valid collinear continuation. PR-head CI passed: Android 51943744093, native 51943744188, libFuzzer 51943744080.
 - Post-merge main CI queued: Android 51943983514, native 51943983532, libFuzzer 51943983790. Poll all before claiming main green.
+
+
+## 2026-12-26 — Active geometry tests PR #70
+
+- PR #70: https://github.com/SAURON34-h/Kings-and-generals/pull/70; branch `test/map-hole-and-multipolygon-invalid-geometry`; head `9aa2c6b0e307e052e8d2258db3e585f872df1fa7`.
+- Adds four adversarial invalid-source regressions: hole touching outer boundary, overlapping holes, nested holes, and overlapping MultiPolygon components within the same province. Existing validation should reject all; no rules weakened.
+- CI queued: native 51944098902, Android 51944098836, fuzz 51944098845. Keep draft until all pass.
+- PR #69 post-merge native 51943983532 passed; Android 51943983514 and fuzz 51943983790 still running at last poll.
