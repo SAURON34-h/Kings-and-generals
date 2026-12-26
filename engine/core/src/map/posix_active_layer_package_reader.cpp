@@ -223,7 +223,7 @@ PosixActivePackageResult ReadActiveLayerPackage(
 
 
 bool CollectUnusedLayerPackageGenerations(
-    const std::filesystem::path& package_root, std::size_t& removed_generations) noexcept {
+    const std::filesystem::path& package_root, std::size_t& removed_generations) {
     removed_generations = 0;
     ScopedFd root_fd(::open(package_root.c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW));
     if (root_fd.get() < 0) return false;
