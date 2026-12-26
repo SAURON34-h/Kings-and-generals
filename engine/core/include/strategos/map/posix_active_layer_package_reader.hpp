@@ -3,6 +3,7 @@
 #include "strategos/map/layer_package_preflight.hpp"
 
 #include <filesystem>
+#include <memory>
 #include <string>
 
 namespace strategos::map {
@@ -16,10 +17,14 @@ enum class PosixActivePackageCode : std::uint8_t {
     kPayloadPreflightFailed
 };
 
+class PosixGenerationLease;
+
 struct PosixActivePackageResult final {
     PosixActivePackageCode code = PosixActivePackageCode::kPackageUnavailable;
     std::string generation_id;
     LayerPackagePreflightResult preflight;
+    // Keeps the immutable generation alive while the caller retains this result.
+    std::shared_ptr<PosixGenerationLease> reader_lease;
     [[nodiscard]] constexpr bool ready() const noexcept { return code == PosixActivePackageCode::kReady; }
 };
 
@@ -44,6 +49,14 @@ private:
         std::span<const LayerPayloadLimit>,
         StgLayerCatalog&);
 };
+
+/**
+ * Reclaim every inactive generation whose reader lease can be exclusively acquired.
+ * Returns false on filesystem/locking errors; unknown legacy generations without a
+ * lease file are retained conservatively. The active generation is never removed.
+ */
+[[nodiscard]] bool CollectUnusedLayerPackageGenerations(
+    const std::filesystem::path& package_root, std::size_t& removed_generations) noexcept;
 
 /**
  * Resolve active.stglayer without following symlinks, parse the bounded catalog,
