@@ -1302,3 +1302,12 @@ Do not start the separate physical Topology runtime until Province exit criteria
 - Adds bounded per-chunk failure reason summaries for quarantined Province loads and a recovery dialog listing chunk IDs/reasons. Retry remains explicit and applies only to currently visible failed chunks; automatic retry remains bounded.
 - PR #68 latest workflows queued on `b1e8e9e03201176b734c5a9ef7fb251f00e3cec0`: native 51943333639, Android 51943333715, libFuzzer 51943333601. Earlier Android CI found an obsolete named `retryFailures` argument after the retry API was simplified; removed it. Latest PR remains draft; validate all checks before merge.
 - PR #67 merged as `63a7c262e492d6d89c8057568f3918280dd50938`; post-merge native 51942764137, Android 51942764104 and fuzz 51942764077 all passed on merge commit `63a7c262e492d6d89c8057568f3918280dd50938`.
+
+
+## 2026-12-26 — PR #68 merged: persistent chunk recovery UX
+
+- PR #68 merged to main as `7f4fe354b3522412898d777621a3faa8afd8334a`.
+- Added bounded/sanitized failure reasons for quarantined Province chunk IDs and a recovery dialog showing up to 20 failures. Retry remains explicit and visible-only. `ChunkFailureVisibilityPolicy` isolates retry selection; three tests verify visible-only retry, preservation of off-screen quarantines and no clearing for an empty viewport.
+- PR-head CI passed on `b1e8e9e03201176b734c5a9ef7fb251f00e3cec0`: native 51943333639, Android 51943333715, libFuzzer 51943333601.
+- Post-merge validation queued on `7f4fe354b3522412898d777621a3faa8afd8334a`: Android 51943588728, native 51943588755, libFuzzer 51943588761. Verify all three before describing main as green.
+- Province remaining gates: device TalkBack verification for virtual node focus behavior; broader invalid-geometry/property coverage; and physical 2 GB handset measurements (RSS, frame pacing, thermal/battery and sustained session). Map persistent-failure recovery UX implementation is now merged, subject to post-merge CI.
