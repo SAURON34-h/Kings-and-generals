@@ -669,7 +669,8 @@ private class NativeMapSurfaceRenderer(
     /** Explicit user recovery; ordinary camera refreshes never clear quarantine. */
     fun retryFailedVisibleChunks() {
         val visible = visibleChunkIndices
-        for (index in visible) {
+        val retryable = ChunkFailureVisibilityPolicy.visibleFailures(failedChunkLoads, visible)
+        for (index in retryable) {
             failedChunkLoads.remove(index)
             failedChunkReasons.remove(index)
             chunkLoadRetryPolicy.recordSuccess(index)
