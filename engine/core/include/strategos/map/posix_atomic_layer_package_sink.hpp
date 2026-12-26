@@ -13,8 +13,9 @@ namespace strategos::map {
  *
  * Each package is written into a private staging directory, renamed to an immutable
  * generation directory, then made active by atomically replacing a small pointer file.
- * Old generations are retained so readers holding the previous pointer remain valid.
- * Writers are serialized with a non-blocking POSIX file lock; abandoned staging
+ * Readers and publishers coordinate with a shared generation-GC lock. Each generation
+ * carries a reader-lease lock; GC may remove only inactive generations with no readers.
+ * Writers are serialized with a non-blocking publisher lock; abandoned staging
  * directories and pointer temporaries are cleaned only while that lock is held.
  */
 class PosixAtomicLayerPackageSink final : public LayerPackageTransactionSink {
