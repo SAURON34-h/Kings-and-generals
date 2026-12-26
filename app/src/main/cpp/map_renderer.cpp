@@ -823,6 +823,86 @@ std::int32_t NativeMapRenderer::HitTestStgMap02Screen(
     return -1;
 }
 
+
+std::vector<std::int32_t> NativeMapRenderer::VisibleProvinceScreenBounds(
+    const strategos::map::StgMap02Manifest& manifest,
+    strategos::map::StgMap02ChunkCache& cache,
+    const std::span<const std::uint32_t> visible) const {
+    struct Bounds final {
+        float min_x = std::numeric_limits<float>::max();
+        float min_y = std::numeric_limits<float>::max();
+        float max_x = std::numeric_limits<float>::lowest();
+        float max_y = std::numeric_limits<float>::lowest();
+    };
+    std::vector<Bounds> bounds(manifest.province_count);
+    if (!ready_ || viewport_width_ <= 0 || viewport_height_ <= 0 ||
+        manifest.province_count == 0U) return {};
+    for (const auto chunk_index : visible) {
+        const auto chunk = cache.Get(chunk_index);
+        if (!chunk) continue;
+        for (const auto& fragment : chunk->fragments) {
+            if (fragment.province_id >= bounds.size() || fragment.ring_count == 0U ||
+                static_cast<std::uint64_t>(fragment.first_ring) + fragment.ring_count >
+                    chunk->rings.size()) continue;
+            auto& box = bounds[fragment.province_id];
+            for (std::uint32_t ring_offset = 0; ring_offset < fragment.ring_count; ++ring_offset) {
+                const auto& ring = chunk->rings[fragment.first_ring + ring_offset];
+                if (ring.vertex_count < 3U ||
+                    static_cast<std::uint64_t>(ring.first_vertex) + ring.vertex_count >
+                        chunk->vertices.size()) continue;
+                for (std::uint32_t vertex_offset = 0; vertex_offset < ring.vertex_count; ++vertex_offset) {
+                    const auto& point = chunk->vertices[ring.first_vertex + vertex_offset];
+                    if (!std::isfinite(point.x) || !std::isfinite(point.y)) continue;
+                    box.min_x = std::min(box.min_x, point.x);
+                    box.min_y = std::min(box.min_y, point.y);
+                    box.max_x = std::max(box.max_x, point.x);
+                    box.max_y = std::max(box.max_y, point.y);
+                }
+            }
+        }
+    }
+    const float world_min_x = static_cast<float>(manifest.world_min_x);
+    const float world_min_y = static_cast<float>(manifest.world_min_y);
+    const float world_size_x = static_cast<float>(manifest.world_max_x - manifest.world_min_x);
+    const float world_size_y = static_cast<float>(manifest.world_max_y - manifest.world_min_y);
+    if (!(world_size_x > 0.0F) || !(world_size_y > 0.0F)) return {};
+    const auto correction = strategos::map::ComputeMapAspectCorrection(
+        world_size_x / world_size_y, viewport_aspect_);
+    const auto limits = strategos::map::ComputeCameraPanLimits(
+        world_size_x / world_size_y, viewport_aspect_, camera_zoom_);
+    const float pan_x = strategos::map::CameraPanFractionToClip(camera_pan_x_, limits.x);
+    const float pan_y = strategos::map::CameraPanFractionToClip(camera_pan_y_, limits.y);
+    const auto screen_x = [&](float x) {
+        const float normalized = ((x - world_min_x) / world_size_x) * 2.0F - 1.0F;
+        const float clip = normalized * correction.x * camera_zoom_ + pan_x;
+        return (clip + 1.0F) * 0.5F * static_cast<float>(viewport_width_);
+    };
+    const auto screen_y = [&](float y) {
+        const float normalized = ((y - world_min_y) / world_size_y) * 2.0F - 1.0F;
+        const float clip = normalized * correction.y * camera_zoom_ + pan_y;
+        return (1.0F - clip) * 0.5F * static_cast<float>(viewport_height_);
+    };
+    std::vector<std::int32_t> result;
+    result.reserve(bounds.size() * 5U);
+    for (std::size_t id = 0; id < bounds.size(); ++id) {
+        const auto& box = bounds[id];
+        if (!(box.min_x <= box.max_x) || !(box.min_y <= box.max_y)) continue;
+        const float left = std::min(screen_x(box.min_x), screen_x(box.max_x));
+        const float right = std::max(screen_x(box.min_x), screen_x(box.max_x));
+        const float top = std::min(screen_y(box.min_y), screen_y(box.max_y));
+        const float bottom = std::max(screen_y(box.min_y), screen_y(box.max_y));
+        if (right < 0.0F || bottom < 0.0F ||
+            left >= static_cast<float>(viewport_width_) ||
+            top >= static_cast<float>(viewport_height_)) continue;
+        result.push_back(static_cast<std::int32_t>(id));
+        result.push_back(static_cast<std::int32_t>(std::clamp(left, 0.0F, static_cast<float>(viewport_width_))));
+        result.push_back(static_cast<std::int32_t>(std::clamp(top, 0.0F, static_cast<float>(viewport_height_))));
+        result.push_back(static_cast<std::int32_t>(std::clamp(right, 0.0F, static_cast<float>(viewport_width_))));
+        result.push_back(static_cast<std::int32_t>(std::clamp(bottom, 0.0F, static_cast<float>(viewport_height_))));
+    }
+    return result;
+}
+
 std::int32_t NativeMapRenderer::HitTestScreen(
     const float pixel_x, const float pixel_y) const noexcept {
     if (!ready_ || viewport_width_ <= 0 || viewport_height_ <= 0 ||
