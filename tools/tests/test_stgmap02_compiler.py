@@ -182,6 +182,40 @@ class STGMAP02CompilerTests(unittest.TestCase):
     def test_hole_must_be_strictly_inside_outer_ring(self):
         with self.assertRaisesRegex(CompileError,"strictly contained"):
             self.source([{"type":"Feature","properties":{"province_id":0,"terrain_id":1},"geometry":{"type":"Polygon","coordinates":[sq(0,0,4,4),sq(3,3,5,5)]}}])
+    def test_rejects_hole_touching_outer_boundary(self):
+        outer=sq(0,0,4,4)
+        touching_hole=[[0,1],[1,1],[1,2],[0,2],[0,1]]
+        geometry={"type":"Feature","properties":{"province_id":0,"terrain_id":1},
+                  "geometry":{"type":"Polygon","coordinates":[outer,touching_hole]}}
+        with self.assertRaisesRegex(CompileError,"strictly contained"):
+            self.source([geometry])
+
+    def test_rejects_overlapping_holes(self):
+        outer=sq(0,0,10,10)
+        first=sq(1,1,5,5)
+        second=sq(4,4,8,8)
+        geometry={"type":"Feature","properties":{"province_id":0,"terrain_id":1},
+                  "geometry":{"type":"Polygon","coordinates":[outer,first,second]}}
+        with self.assertRaisesRegex(CompileError,"holes must not overlap or nest"):
+            self.source([geometry])
+
+    def test_rejects_nested_holes(self):
+        outer=sq(0,0,10,10)
+        first=sq(1,1,9,9)
+        nested=sq(3,3,4,4)
+        geometry={"type":"Feature","properties":{"province_id":0,"terrain_id":1},
+                  "geometry":{"type":"Polygon","coordinates":[outer,first,nested]}}
+        with self.assertRaisesRegex(CompileError,"holes must not overlap or nest"):
+            self.source([geometry])
+
+    def test_rejects_overlapping_multipolygon_components_in_same_province(self):
+        first=[sq(0,0,3,3)]
+        second=[sq(2,2,4,4)]
+        geometry={"type":"Feature","properties":{"province_id":0,"terrain_id":1},
+                  "geometry":{"type":"MultiPolygon","coordinates":[first,second]}}
+        with self.assertRaisesRegex(CompileError,"positive-area interior overlap"):
+            self.source([geometry])
+
     def test_missing_terrain_rejected(self):
         self.geo.write_text(json.dumps({"type":"FeatureCollection","features":[feature(0,sq(0,0,1,1),7)]}))
         with self.assertRaisesRegex(CompileError,"missing terrain"):
