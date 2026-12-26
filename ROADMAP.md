@@ -1294,3 +1294,11 @@ Do not start the separate physical Topology runtime until Province exit criteria
 - PR-head checks passed on `1624adfe90c57c67c22a2da0167984124b915a2f`: native 51942522728, Android 51942522734, libFuzzer 51942522716. Initial Kotlin type mismatch was fixed by using `AccessibilityNodeInfoCompat` before the passing run.
 - Post-merge validation queued on `63a7c262e492d6d89c8057568f3918280dd50938`: native 51942764137, Android 51942764104, libFuzzer 51942764077. Verify all three before describing main as green.
 - Accessibility implementation gate is only partially closed: actual device TalkBack testing and review of focus behavior with overlapping coarse bounds remain. Province also requires persistent-failure recovery UX, broader invalid-geometry/property coverage and physical 2 GB handset measurements (RSS, frame pacing, thermal/battery and sustained session).
+
+
+## 2026-12-26 — Persistent chunk recovery UX in review (PR #68)
+
+- PR #68: https://github.com/SAURON34-h/Kings-and-generals/pull/68, branch `feature/map-failure-recovery-details`, head `73fc74e15cc4df1c8bff7d903a6c02ce4db8b19c`.
+- Adds bounded per-chunk failure reason summaries for quarantined Province loads and a recovery dialog listing chunk IDs/reasons. Retry remains explicit and applies only to currently visible failed chunks; automatic retry remains bounded.
+- PR #68 workflows queued: native 51942949112, Android 51942949145, libFuzzer 51942949157. PR remains draft; inspect Android compile and validate failure-summary formatting/retry semantics before merge.
+- PR #67 merged as `63a7c262e492d6d89c8057568f3918280dd50938`; post-merge native 51942764137 and fuzz 51942764077 passed, Android 51942764104 was still running at this update. Verify Android before marking PR #67 post-merge green.
