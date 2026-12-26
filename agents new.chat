@@ -1079,3 +1079,12 @@ The suite is an initial geometry-property expansion, not complete adversarial co
 - Regression: hold reader lease for generation 1, publish generation 2, verify GC cannot remove generation 1; release lease, verify GC reclaims generation 1 and leaves generation 2 active.
 - CI queued on PR head: native 51938748723, Android 51938748722, libFuzzer 51938748707. Inspect all workflows, especially native compilation/tests. PR #66 is draft and must not be merged until all checks pass and lock-order/race behavior is reviewed.
 - Previous PR #65 is merged as `aec56b2d8b84128963819f5bf1a36d51c6556c8d`; post-merge native 51938382956, Android 51938383038 and fuzz 51938382945 all passed.
+
+
+## 2026-12-26 — PR #66 merged: generation reader leases and GC
+
+- PR #66 merged to main as `51479c7c977fae2e7ae5c2e187e19111e78267e2`.
+- Reader/publisher/collector coordination uses shared/exclusive `.generation-gc.lock`; per-generation `.reader-lease.lock` prevents deleting generations held by readers. `ReadActiveLayerPackage` returns `reader_lease`; callers must retain the result/lease while using the generation. Publisher creates lease markers; collector skips active generation and legacy generations without markers.
+- Regression covers old reader lease retained across a replacement publish, GC preserving that generation, then GC reclaiming it after lease release while leaving active generation intact.
+- PR-head native, Android and libFuzzer passed. Post-merge main runs are pending: native 51941604714, Android 51941604724, libFuzzer 51941604729. Poll these before claiming main green.
+- Province is not complete. Remaining: full province-level TalkBack virtual nodes/focus navigation; persistent-failure recovery UX; broader invalid-geometry/property tests; and physical 2 GB device measurements (RSS, frame pacing, thermal/battery, sustained session). Keep Topology, Elevation and Terrain separate; do not begin the physical Topology runtime until Province exit criteria are met.
