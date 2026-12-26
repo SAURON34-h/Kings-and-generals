@@ -83,11 +83,17 @@ bool CleanupAbandonedStaging(const std::filesystem::path& root) noexcept {
     return !error;
 }
 
-void ReleaseWriterLock(int& lock_fd) noexcept {
-    if (lock_fd < 0) return;
-    (void)::flock(lock_fd, LOCK_UN);
-    (void)::close(lock_fd);
-    lock_fd = -1;
+void ReleaseWriterLock(int& lock_fd, int& gc_lock_fd) noexcept {
+    if (lock_fd >= 0) {
+        (void)::flock(lock_fd, LOCK_UN);
+        (void)::close(lock_fd);
+        lock_fd = -1;
+    }
+    if (gc_lock_fd >= 0) {
+        (void)::flock(gc_lock_fd, LOCK_UN);
+        (void)::close(gc_lock_fd);
+        gc_lock_fd = -1;
+    }
 }
 }  // namespace
 
@@ -105,11 +111,18 @@ bool PosixAtomicLayerPackageSink::Begin() noexcept {
     if (error || !std::filesystem::is_directory(packages_status) ||
         std::filesystem::is_symlink(packages_status)) return false;
 
+    generation_gc_lock_fd_ = ::open((root_ / ".generation-gc.lock").c_str(),
+                                    O_CREAT | O_RDWR | O_CLOEXEC | O_NOFOLLOW, 0600);
+    if (generation_gc_lock_fd_ < 0 || ::flock(generation_gc_lock_fd_, LOCK_SH) != 0) {
+        if (generation_gc_lock_fd_ >= 0) (void)::close(generation_gc_lock_fd_);
+        generation_gc_lock_fd_ = -1;
+        return false;
+    }
     lock_fd_ = ::open((root_ / ".publisher.lock").c_str(),
                       O_CREAT | O_RDWR | O_CLOEXEC | O_NOFOLLOW, 0600);
-    if (lock_fd_ < 0) return false;
+    if (lock_fd_ < 0) { ReleaseWriterLock(lock_fd_, generation_gc_lock_fd_); return false; }
     if (::flock(lock_fd_, LOCK_EX | LOCK_NB) != 0) {
-        ReleaseWriterLock(lock_fd_);
+        ReleaseWriterLock(lock_fd_, generation_gc_lock_fd_);
         return false;
     }
     if (!CleanupAbandonedStaging(root_)) {
@@ -123,6 +136,15 @@ bool PosixAtomicLayerPackageSink::Begin() noexcept {
         package_directory_ = root_ / "packages" / generation_id_;
         temporary_pointer_ = root_ / (".active-" + generation_id_ + ".tmp");
         if (std::filesystem::create_directory(staging_directory_, error)) {
+            const int lease_fd = ::open((staging_directory_ / ".reader-lease.lock").c_str(),
+                                        O_CREAT | O_EXCL | O_RDWR | O_CLOEXEC | O_NOFOLLOW, 0600);
+            if (lease_fd < 0 || ::fsync(lease_fd) != 0) {
+                if (lease_fd >= 0) (void)::close(lease_fd);
+                std::filesystem::remove_all(staging_directory_, error);
+                ReleaseWriterLock(lock_fd_, generation_gc_lock_fd_);
+                return false;
+            }
+            (void)::close(lease_fd);
             begun_ = true;
             package_directory_published_ = false;
             committed_ = false;
