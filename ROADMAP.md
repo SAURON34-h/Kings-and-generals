@@ -1239,3 +1239,10 @@ Do not start the separate physical Topology runtime until Province exit criteria
 - Province remains incomplete: broader geometry edge cases, safe generation GC/reader leases, full TalkBack province navigation, persistent-failure UX and physical 2 GB handset measurements remain exit gates.
 
 - Follow-up after initial PR #64 fuzz failure: `generate_stglayer_catalog.py` now accepts both manifest v2 and v3; added an explicit v3 catalog-generation test. The original fuzz failure was an outdated version guard, not a reader/compiler failure. Rerun all CI on the updated head before considering merge.
+
+
+## 2026-12-26 — STGMAP02 v3 merged; adversarial clipping tests underway
+- [x] Merged PR #64 (`486c767045d27111051be54ea70edc0a933c3cc1`): STGMAP02 manifest v3 adds per-chunk SHA-256; v2 manifests remain readable. Compiler emits v3, runtime verifies CRC-32 and SHA-256, and catalog generation accepts both versions.
+- Post-merge CI on `486c767`: native workflow passed; Android and libFuzzer were still running at this checkpoint. Do not mark all merge CI green until both finish.
+- PR #65 adds two adversarial compiler tests: hole rings clipped across four chunk seams with winding/area/flag checks, and a narrow L-shaped feature clipped across a chunk grid with area/non-degeneracy/duplicate-vertex checks. Validation pending.
+- Province is still incomplete: broader touching/disconnected geometry cases, safe generation GC with reader leases, full province-level TalkBack navigation, persistent-failure recovery UX and physical 2 GB handset measurements remain open.
