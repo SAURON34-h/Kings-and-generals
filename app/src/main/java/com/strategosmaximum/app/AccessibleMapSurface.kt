@@ -19,9 +19,10 @@ import androidx.customview.widget.ExploreByTouchHelper
 internal class AccessibleMapSurface(context: Context) : GLSurfaceView(context) {
     private var boundsProvider: (() -> IntArray)? = null
     private var selectionAction: ((Int) -> Unit)? = null
+    @Volatile private var cachedBounds: IntArray = intArrayOf()
 
     private val provinceHelper = object : ExploreByTouchHelper(this) {
-        private fun bounds(): IntArray = boundsProvider?.invoke() ?: intArrayOf()
+        private fun bounds(): IntArray = cachedBounds
 
         override fun getVirtualViewAt(x: Float, y: Float): Int {
             val values = bounds()
@@ -114,7 +115,10 @@ internal class AccessibleMapSurface(context: Context) : GLSurfaceView(context) {
     }
 
     fun refreshProvinceNodes() {
-        provinceHelper.invalidateRoot()
+        post {
+            cachedBounds = boundsProvider?.invoke() ?: intArrayOf()
+            provinceHelper.invalidateRoot()
+        }
     }
 
     override fun dispatchHoverEvent(event: MotionEvent): Boolean {
