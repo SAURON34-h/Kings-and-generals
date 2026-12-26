@@ -1070,3 +1070,12 @@ The suite is an initial geometry-property expansion, not complete adversarial co
 - PR-head CI all passed on `158bcba0dfc1de04e151be42671ca5516ce0d44c`: native 51938002197, fuzz 51938002195, Android 51938002153.
 - Post-merge main CI is queued; poll merge SHA checks: native 51938382956, fuzz 51938382945, Android 51938383038. Do not claim post-merge green until each completes successfully.
 - Remaining Province gates: safe package-generation GC coordinated with active reader leases/locks plus concurrency tests; province-level TalkBack virtual nodes/focus navigation; persistent-failure recovery UX; broader invalid-geometry/property tests; and physical 2 GB handset RSS/frame pacing/thermal/battery/long-session measurements. Per-chunk SHA-256 is now in main from PR #64. Do not mark Province complete or start physical Topology runtime yet.
+
+
+## 2026-12-26 — Active work: reader leases and safe generation GC (PR #66)
+
+- PR: https://github.com/SAURON34-h/Kings-and-generals/pull/66; branch `feature/posix-generation-reader-leases-gc`; head `daed5bc8a20baffe7efa2dbbd0f195f0c9970377`.
+- Protocol: readers acquire `.generation-gc.lock` shared while resolving active pointer and taking `.reader-lease.lock` shared on that generation; returned `PosixActivePackageResult::reader_lease` must stay alive while the generation is in use. Publishers hold the global lock shared for the transaction. GC takes the global lock exclusive, skips the active generation, and removes only generations whose per-generation lease can be locked exclusively. Legacy generations without lease markers are retained conservatively.
+- Regression: hold reader lease for generation 1, publish generation 2, verify GC cannot remove generation 1; release lease, verify GC reclaims generation 1 and leaves generation 2 active.
+- CI queued on PR head: native 51938748723, Android 51938748722, libFuzzer 51938748707. Inspect all workflows, especially native compilation/tests. PR #66 is draft and must not be merged until all checks pass and lock-order/race behavior is reviewed.
+- Previous PR #65 is merged as `aec56b2d8b84128963819f5bf1a36d51c6556c8d`; post-merge native 51938382956, Android 51938383038 and fuzz 51938382945 all passed.
