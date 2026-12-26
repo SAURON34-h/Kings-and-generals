@@ -1115,3 +1115,12 @@ The suite is an initial geometry-property expansion, not complete adversarial co
 - Adds bounded/sanitized error messages keyed by quarantined chunk ID, a diagnostics dialog showing up to 20 failed chunk reasons, and an explicit retry-visible-failures action. Automatic retry policy remains bounded; off-screen quarantines are not cleared by manual visible retry.
 - Latest CI queued on `b1e8e9e03201176b734c5a9ef7fb251f00e3cec0`: native 51943333639, Android 51943333715, libFuzzer 51943333601. Earlier Android run found one stale named argument `retryFailures` in a scheduler callback; fixed. Validate new Android compile/tests plus native/fuzz before merge; PR is draft.
 - PR #67 accessibility merge commit `63a7c262e492d6d89c8057568f3918280dd50938`; post-merge validation is fully green on `63a7c262e492d6d89c8057568f3918280dd50938`: native 51942764137, Android 51942764104 and fuzz 51942764077 all passed.
+
+
+## 2026-12-26 — PR #68 merged: persistent Province chunk recovery UX
+
+- Merge commit: `7f4fe354b3522412898d777621a3faa8afd8334a` (PR #68).
+- Failure UX now retains bounded/sanitized reasons by chunk ID, and the diagnostics panel opens a recovery dialog listing up to 20 quarantined chunks. Manual retry clears only visible failures; `ChunkFailureVisibilityPolicy` selects retryable IDs and tests cover off-screen preservation and empty viewport. Automatic retry remains bounded.
+- PR-head workflows passed on `b1e8e9e03201176b734c5a9ef7fb251f00e3cec0`: native 51943333639, Android 51943333715, fuzz 51943333601.
+- Post-merge workflows queued on merge SHA: Android 51943588728, native 51943588755, libFuzzer 51943588761. Poll all three before claiming main green.
+- Remaining Province gates: physical-device TalkBack review of virtual focus bounds/navigation; broader invalid geometry/property coverage; real 2 GB Android handset measurements (RSS, frame pacing, thermal/battery, sustained session). Accessibility code is in main from PR #67, all post-merge CI passed, but no real-device TalkBack test has been performed.
