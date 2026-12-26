@@ -1,0 +1,132 @@
+package com.strategosmaximum.app
+
+import android.content.Context
+import android.graphics.Rect
+import android.view.MotionEvent
+import android.view.View
+import android.widget.Button
+import android.opengl.GLSurfaceView
+import androidx.core.view.ViewCompat
+import androidx.customview.widget.ExploreByTouchHelper
+
+/**
+ * Exposes visible Province fragments as virtual accessibility children.
+ *
+ * Bounds are supplied by the native renderer from the same cached geometry
+ * used for drawing and hit testing. Province IDs remain stable across viewport
+ * refreshes; off-screen or not-yet-loaded provinces are not exposed.
+ */
+internal class AccessibleMapSurface(context: Context) : GLSurfaceView(context) {
+    private var boundsProvider: (() -> IntArray)? = null
+    private var selectionAction: ((Int) -> Unit)? = null
+
+    private val provinceHelper = object : ExploreByTouchHelper(this) {
+        private fun bounds(): IntArray = boundsProvider?.invoke() ?: intArrayOf()
+
+        override fun getVirtualViewAt(x: Float, y: Float): Int {
+            val values = bounds()
+            var index = 0
+            while (index + 4 < values.size) {
+                val provinceId = values[index]
+                if (Rect(values[index + 1], values[index + 2],
+                        values[index + 3], values[index + 4]).contains(x.toInt(), y.toInt())) {
+                    return provinceId + 1
+                }
+                index += 5
+            }
+            return INVALID_ID
+        }
+
+        override fun getVisibleVirtualViews(virtualViewIds: MutableList<Int>) {
+            val values = bounds()
+            var index = 0
+            while (index + 4 < values.size) {
+                virtualViewIds.add(values[index] + 1)
+                index += 5
+            }
+        }
+
+        override fun onPopulateEventForVirtualView(
+            virtualViewId: Int,
+            event: android.view.accessibility.AccessibilityEvent
+        ) {
+            event.contentDescription = "Province ${virtualViewId - 1}"
+        }
+
+        override fun onPopulateNodeForVirtualView(
+            virtualViewId: Int,
+            node: android.view.accessibility.AccessibilityNodeInfo
+        ) {
+            val provinceId = virtualViewId - 1
+            val values = bounds()
+            var index = 0
+            var found = false
+            while (index + 4 < values.size) {
+                if (values[index] == provinceId) {
+                    node.setBoundsInParent(Rect(
+                        values[index + 1], values[index + 2],
+                        values[index + 3], values[index + 4]
+                    ))
+                    found = true
+                    break
+                }
+                index += 5
+            }
+            if (!found) {
+                node.setBoundsInParent(Rect(0, 0, 1, 1))
+            }
+            node.className = Button::class.java.name
+            node.contentDescription = "Province $provinceId"
+            node.isClickable = true
+            node.addAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK)
+        }
+
+        override fun onPerformActionForVirtualView(
+            virtualViewId: Int,
+            action: Int,
+            arguments: android.os.Bundle?
+        ): Boolean {
+            if (action != android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK) return false
+            val provinceId = virtualViewId - 1
+            selectionAction?.invoke(provinceId)
+            sendEventForVirtualView(
+                virtualViewId,
+                android.view.accessibility.AccessibilityEvent.TYPE_VIEW_CLICKED
+            )
+            return true
+        }
+    }
+
+    init {
+        isFocusable = true
+        isFocusableInTouchMode = true
+        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+        ViewCompat.setAccessibilityDelegate(this, provinceHelper)
+    }
+
+    fun setProvinceBoundsProvider(provider: () -> IntArray) {
+        boundsProvider = provider
+        refreshProvinceNodes()
+    }
+
+    fun setProvinceSelectionAction(action: (Int) -> Unit) {
+        selectionAction = action
+    }
+
+    fun refreshProvinceNodes() {
+        provinceHelper.invalidateRoot()
+    }
+
+    override fun dispatchHoverEvent(event: MotionEvent): Boolean {
+        return provinceHelper.dispatchHoverEvent(event) || super.dispatchHoverEvent(event)
+    }
+
+    override fun onFocusChanged(
+        gainFocus: Boolean,
+        direction: Int,
+        previouslyFocusedRect: Rect?
+    ) {
+        super.onFocusChanged(gainFocus, direction, previouslyFocusedRect)
+        provinceHelper.onFocusChanged(gainFocus, direction, previouslyFocusedRect)
+    }
+}
