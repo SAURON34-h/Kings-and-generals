@@ -25,7 +25,7 @@ import java.io.ByteArrayOutputStream
 import java.io.InputStream
 
 class MainActivity : Activity() {
-    private lateinit var mapSurface: GLSurfaceView
+    private lateinit var mapSurface: AccessibleMapSurface
     private lateinit var mapRenderer: NativeMapSurfaceRenderer
     private lateinit var scaleDetector: ScaleGestureDetector
     private var cameraZoom = 1.0F
@@ -92,7 +92,9 @@ class MainActivity : Activity() {
         ) { message ->
             runOnUiThread { showMapError(message) }
         }
-        mapSurface = GLSurfaceView(this).apply {
+        mapSurface = AccessibleMapSurface(this).apply {
+            setProvinceBoundsProvider { mapRenderer.visibleProvinceBounds(width, height) }
+            setProvinceSelectionAction { provinceId -> selectProvinceFromAccessibility(provinceId) }
             isFocusable = true
             isClickable = true
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
@@ -343,8 +345,19 @@ class MainActivity : Activity() {
         mapErrorView.visibility = TextView.VISIBLE
     }
 
+    private fun selectProvinceFromAccessibility(provinceId: Int) {
+        if (provinceId < 0) return
+        selectedProvinceId = provinceId
+        mapSurface.queueEvent {
+            mapRenderer.setSelectedProvince(provinceId)
+            mapSurface.requestRender()
+        }
+        mapStatusView.text = "Selected province: $provinceId"
+    }
+
     private fun updateCamera() {
         if (!::mapSurface.isInitialized) return
+        mapSurface.refreshProvinceNodes()
         val zoom = cameraZoom
         val panX = cameraPanX
         val panY = cameraPanY
@@ -712,6 +725,13 @@ private class NativeMapSurfaceRenderer(
         synchronized(pendingTapLock){callback=pendingTapCallback;x=pendingTapX;y=pendingTapY;pendingTapCallback=null}
         if(callback!=null){val result=hitTest(x,y);callback(if(result==-2)-1 else result)}
     }
+    fun visibleProvinceBounds(width: Int, height: Int): IntArray = synchronized(stgMap02Lock) {
+        val renderer = nativeHandle
+        val index = stgMap02IndexHandle
+        if (renderer == 0L || index == 0L || width <= 0 || height <= 0) intArrayOf()
+        else NativeBridge.nativeGetVisibleProvinceBounds(renderer, index, visibleChunkIndices)
+    }
+
     fun setSelectedProvince(provinceId: Int) {
         selectedProvinceId = provinceId
         if (nativeHandle != 0L) {
