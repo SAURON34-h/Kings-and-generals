@@ -56,7 +56,7 @@ private:
  * lease file are retained conservatively. The active generation is never removed.
  */
 [[nodiscard]] bool CollectUnusedLayerPackageGenerations(
-    const std::filesystem::path& package_root, std::size_t& removed_generations) noexcept;
+    const std::filesystem::path& package_root, std::size_t& removed_generations);
 
 /**
  * Resolve active.stglayer without following symlinks, parse the bounded catalog,
