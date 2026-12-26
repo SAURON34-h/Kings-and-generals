@@ -1311,3 +1311,11 @@ Do not start the separate physical Topology runtime until Province exit criteria
 - PR-head CI passed on `b1e8e9e03201176b734c5a9ef7fb251f00e3cec0`: native 51943333639, Android 51943333715, libFuzzer 51943333601.
 - Post-merge validation queued on `7f4fe354b3522412898d777621a3faa8afd8334a`: Android 51943588728, native 51943588755, libFuzzer 51943588761. Verify all three before describing main as green.
 - Province remaining gates: device TalkBack verification for virtual node focus behavior; broader invalid-geometry/property coverage; and physical 2 GB handset measurements (RSS, frame pacing, thermal/battery and sustained session). Map persistent-failure recovery UX implementation is now merged, subject to post-merge CI.
+
+
+## 2026-12-26 — Additional invalid-geometry guard in review (PR #69)
+
+- PR #69: https://github.com/SAURON34-h/Kings-and-generals/pull/69, branch `test/map-adjacent-edge-overlap-validation`, head `a3f9c3204bfda93ead0fcc38fddfde4c204b3b87`.
+- `_validate_ring` previously skipped adjacent edge pairs in its sweep because they normally share one endpoint; this also missed adjacent collinear edges that reverse and overlap along a segment. Added an exact cross/dot guard to reject that invalid shape while permitting ordinary collinear continuation.
+- Added regression tests for both rejection and acceptance cases. PR #69 workflows queued: Android 51943744093, native 51943744188, libFuzzer 51943744080. PR remains draft pending CI.
+- PR #68 merge commit `7f4fe354b3522412898d777621a3faa8afd8334a`: post-merge native 51943588755 and fuzz 51943588761 passed; Android 51943588728 still running at this update.
