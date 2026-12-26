@@ -679,15 +679,17 @@ private class NativeMapSurfaceRenderer(
     }
 
     fun failureSummary(): String {
-        if (failedChunkLoads.isEmpty()) return "No quarantined province chunks. All current chunk loads have succeeded or are still pending."
+        if (failedChunkLoads.isEmpty()) {
+            return "No quarantined province chunks. All current chunk loads have succeeded or are still pending."
+        }
         val entries = failedChunkReasons.entries.sortedBy { it.key }.take(20)
-        val details = entries.joinToString("\\n") { (id, reason) -> "Chunk $id: $reason" }
+        val details = entries.joinToString("\n") { (id, reason) -> "Chunk $id: $reason" }
         val remaining = failedChunkLoads.size - entries.size
         return buildString {
-            append(\"${failedChunkLoads.size} province chunks are quarantined after repeated load failures.\\n\\n\")
+            append("\${failedChunkLoads.size} province chunks are quarantined after repeated load failures.\n\n")
             append(details)
-            if (remaining > 0) append(\"\\n…and $remaining more.\")
-            append(\"\\n\\nRetry only reloads currently visible failed chunks.\")
+            if (remaining > 0) append("\n…and $remaining more.")
+            append("\n\nRetry only reloads currently visible failed chunks.")
         }
     }
 
@@ -705,7 +707,7 @@ private class NativeMapSurfaceRenderer(
             val residentMiB = stats[1].toDouble() / (1024.0 * 1024.0)
             val budgetMiB = stats[2].toDouble() / (1024.0 * 1024.0)
             onDiagnosticsChanged(
-                "CPU cache: %.1f / %.1f MiB\nChunks: %d / %d  •  Loads: %d\nQuarantined chunks: %d\\nTap diagnostics for details and recovery.".format(
+                "CPU cache: %.1f / %.1f MiB\nChunks: %d / %d  •  Loads: %d\nQuarantined chunks: %d\nTap diagnostics for details and recovery.".format(
                     java.util.Locale.US, residentMiB, budgetMiB, stats[0], snapshot.second,
                     totalChunkLoads.get(), chunkLoadRetryPolicy.exhaustedCount()
                 )
