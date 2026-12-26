@@ -1052,3 +1052,10 @@ The suite is an initial geometry-property expansion, not complete adversarial co
 - `docs/stgmap02-binary-spec.md` updated. Province is still not complete; remaining exit gates include adversarial geometry (holes/touching/narrow/disconnected), safe generation GC with reader leases, full TalkBack virtual province nodes/focus, persistent-failure recovery UX and physical 2 GB handset measurements.
 
 - PR #64 CI first exposed an STGLYR01 generator guard hard-coded to STGMAP02 v2. Fixed `tools/generate_stglayer_catalog.py` to accept v2 and v3, and added `test_accepts_stgmap02_manifest_v3`. Recheck latest PR head workflows; previous fuzz attempt failed at corpus preparation before fuzzing, so no fuzz coverage result yet.
+
+
+## 2026-12-26 — Handoff after PR #64 merge
+- PR #64 merged as `486c767045d27111051be54ea70edc0a933c3cc1`. STGMAP02 v3 chunk SHA-256 is in main; v2 compatibility retained. Post-merge native CI passed; Android and fuzz workflows were still running at handoff.
+- Active draft PR #65: https://github.com/SAURON34-h/Kings-and-generals/pull/65, branch `test/map-adversarial-hole-seams`, head `ce688ab47bd65581330322e25fcff63393205168`.
+- PR #65 adds compiler tests for hole preservation across four chunk seams (hole flags, clockwise winding, outer/hole area totals) and narrow L-shaped feature clipping across the chunk grid. Poll head checks and inspect failures; do not weaken area/winding assertions to force green.
+- Province remains incomplete: add touching/disconnected geometry coverage; safe immutable generation GC with reader leases; province-level TalkBack virtual nodes/focus; persistent failure UX; physical 2 GB handset performance and sustained-session tests.
