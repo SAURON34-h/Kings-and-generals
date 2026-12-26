@@ -61,6 +61,15 @@ class STGMAP02CompilerTests(unittest.TestCase):
         with self.assertRaisesRegex(CompileError,"repeated vertex"):
             self.source([feature(0,ring)])
 
+    def test_rejects_adjacent_collinear_backtracking_edges(self):
+        ring=[[0,0],[2,0],[1,0],[1,2],[0,2],[0,0]]
+        with self.assertRaisesRegex(CompileError,"overlapping adjacent edges"):
+            self.source([feature(0,ring)])
+
+    def test_allows_collinear_continuation_along_boundary(self):
+        ring=[[0,0],[1,0],[2,0],[2,1],[0,1],[0,0]]
+        _validate_ring(ring[:-1], 0, 1_000_000)
+
     def test_rejects_self_intersection(self):
         ring=[[0,0],[2,2],[0,2],[2,0],[0,0]]
         with self.assertRaisesRegex(CompileError,"self-intersects"):
