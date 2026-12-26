@@ -1301,4 +1301,4 @@ Do not start the separate physical Topology runtime until Province exit criteria
 - PR #68: https://github.com/SAURON34-h/Kings-and-generals/pull/68, branch `feature/map-failure-recovery-details`, head `73fc74e15cc4df1c8bff7d903a6c02ce4db8b19c`.
 - Adds bounded per-chunk failure reason summaries for quarantined Province loads and a recovery dialog listing chunk IDs/reasons. Retry remains explicit and applies only to currently visible failed chunks; automatic retry remains bounded.
 - PR #68 workflows queued: native 51942949112, Android 51942949145, libFuzzer 51942949157. PR remains draft; inspect Android compile and validate failure-summary formatting/retry semantics before merge.
-- PR #67 merged as `63a7c262e492d6d89c8057568f3918280dd50938`; post-merge native 51942764137 and fuzz 51942764077 passed, Android 51942764104 was still running at this update. Verify Android before marking PR #67 post-merge green.
+- PR #67 merged as `63a7c262e492d6d89c8057568f3918280dd50938`; post-merge native 51942764137, Android 51942764104 and fuzz 51942764077 all passed on merge commit `63a7c262e492d6d89c8057568f3918280dd50938`.
