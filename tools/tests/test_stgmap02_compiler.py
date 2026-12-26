@@ -1,3 +1,4 @@
+import hashlib
 import json
 import math
 import random
@@ -103,7 +104,11 @@ class STGMAP02CompilerTests(unittest.TestCase):
         manifest=files["map.stgmap2"]
         h=MANIFEST_HEADER.unpack_from(manifest)
         self.assertEqual(MANIFEST_HEADER.size,80)
-        self.assertEqual(h[0:8],(b"STGMAP02",2,80,0,2,1,summary["chunks"],0))
+        self.assertEqual(h[0:8],(b"STGMAP02",3,80,0,2,1,summary["chunks"],0))
+        self.assertEqual(CHUNK_DIR_REC.size,80)
+        first_chunk=next(data for path,data in files.items() if path.endswith(".stgc"))
+        first_record=CHUNK_DIR_REC.unpack_from(manifest,80+2*8+1*12)
+        self.assertEqual(first_record[-1],hashlib.sha256(first_chunk).digest())
         self.assertGreater(summary["chunks"],0)
         self.assertTrue(any(p.startswith("chunks/l0/") for p in files))
         self.assertTrue(any(p.startswith("chunks/l1/") for p in files))

@@ -15,11 +15,13 @@ namespace {
 constexpr std::size_t kHeaderBytes = 80;
 constexpr std::size_t kProvinceRecordBytes = 8;
 constexpr std::size_t kTerrainRecordBytes = 12;
-constexpr std::size_t kChunkRecordBytes = 48;
+constexpr std::size_t kLegacyChunkRecordBytes = 48;
+constexpr std::size_t kSha256ChunkRecordBytes = 80;
 constexpr std::uint32_t kMaxProvinces = 4'000'000U;
 constexpr std::uint32_t kMaxTerrains = 65'536U;
 constexpr std::uint32_t kMaxChunks = 1'000'000U;
-constexpr std::uint16_t kVersion = 2;
+constexpr std::uint16_t kLegacyVersion = 2;
+constexpr std::uint16_t kSha256Version = 3;
 
 class Reader final {
 public:
@@ -131,7 +133,8 @@ StgMap02ManifestResult StgMap02ManifestReader::Read(
         !reader.U32(terrain_offset32) || !reader.U32(chunk_offset32)) {
         return {StgMap02ManifestCode::kTruncatedData, 0};
     }
-    if (version != kVersion) return {StgMap02ManifestCode::kUnsupportedVersion, 0};
+    if (version != kLegacyVersion && version != kSha256Version)
+        return {StgMap02ManifestCode::kUnsupportedVersion, 0};
     if (header_bytes != kHeaderBytes || flags != 0U || reserved != 0U ||
         province_count == 0U || province_count > kMaxProvinces ||
         terrain_count == 0U || terrain_count > kMaxTerrains ||
@@ -144,10 +147,12 @@ StgMap02ManifestResult StgMap02ManifestReader::Read(
     }
 
     const auto province_offset = static_cast<std::size_t>(province_offset64);
+    const std::size_t chunk_record_bytes = version == kSha256Version
+        ? kSha256ChunkRecordBytes : kLegacyChunkRecordBytes;
     std::size_t terrain_offset = 0, chunk_offset = 0, path_offset = 0;
     if (!AddMul(province_offset, province_count, kProvinceRecordBytes, terrain_offset) ||
         !AddMul(terrain_offset, terrain_count, kTerrainRecordBytes, chunk_offset) ||
-        !AddMul(chunk_offset, chunk_count, kChunkRecordBytes, path_offset) ||
+        !AddMul(chunk_offset, chunk_count, chunk_record_bytes, path_offset) ||
         province_offset != kHeaderBytes || terrain_offset32 != terrain_offset ||
         chunk_offset32 != chunk_offset || path_offset > bytes.size()) {
         return {StgMap02ManifestCode::kInvalidSectionLayout, 0};
@@ -195,6 +200,7 @@ StgMap02ManifestResult StgMap02ManifestReader::Read(
         std::int32_t grid_x = 0, grid_y = 0;
         float cx0 = 0, cy0 = 0, cx1 = 0, cy1 = 0;
         std::uint32_t path_rel = 0, encoded = 0, decoded = 0, crc = 0;
+        Sha256Digest sha256{};
         if (!sections.U8(lod) || !sections.U8(chunk_flags) || !sections.U16(reserved16) ||
             !sections.I32(grid_x) || !sections.I32(grid_y) ||
             !sections.F32(cx0) || !sections.F32(cy0) || !sections.F32(cx1) ||
@@ -215,6 +221,14 @@ StgMap02ManifestResult StgMap02ManifestReader::Read(
             !keys.insert(std::tuple{lod, grid_x, grid_y}).second) {
             return {StgMap02ManifestCode::kInvalidChunkDirectory, i};
         }
+        if (version == kSha256Version) {
+            for (std::size_t digest_byte = 0; digest_byte < sha256.size(); ++digest_byte) {
+                std::uint8_t value = 0;
+                if (!sections.U8(value))
+                    return {StgMap02ManifestCode::kTruncatedData, i};
+                sha256[digest_byte] = static_cast<std::byte>(value);
+            }
+        }
         previous_key = key;
         const std::size_t path_begin = path_offset + path_rel;
         if (path_begin < path_offset || path_begin > bytes.size() ||
@@ -227,8 +241,11 @@ StgMap02ManifestResult StgMap02ManifestReader::Read(
         if (!SafeRelativePath(path) || !paths.insert(path).second)
             return {StgMap02ManifestCode::kInvalidPath, i};
 
-        parsed.chunks.push_back({lod, grid_x, grid_y, cx0, cy0, cx1, cy1,
-                                 std::move(path), encoded, decoded, crc});
+        StgMap02Chunk chunk{lod, grid_x, grid_y, cx0, cy0, cx1, cy1,
+                            std::move(path), encoded, decoded, crc};
+        chunk.sha256 = sha256;
+        chunk.has_sha256 = version == kSha256Version;
+        parsed.chunks.push_back(std::move(chunk));
     }
 
     destination = std::move(parsed);

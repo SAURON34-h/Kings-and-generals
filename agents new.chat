@@ -1042,3 +1042,13 @@ PR #63: https://github.com/SAURON34-h/Kings-and-generals/pull/63, branch `test/p
 New deterministic compiler property test: 96 radially ordered simple polygons, each clipped into a 5×5 chunk grid; checks area conservation, winding reversal, nonzero/simple output vertices and rectangle bounds. Native, Android and libFuzzer workflows were in progress when handed off. Check results before editing or merging. If geometry properties fail, fix the implementation and preserve the failing seed as a focused regression; do not relax tolerances merely to get green CI.
 
 The suite is an initial geometry-property expansion, not complete adversarial coverage. Still extend to holes, touching components, narrow provinces, disconnected intersections and varied concave cases. Do not mark Province exit complete. Other open gates remain safe generation GC/read leases, per-chunk SHA-256/runtime verification, full province-level accessibility, persistent-failure UX, and physical 2 GB device measurements.
+
+
+## 2026-12-25 — Handoff: STGMAP02 SHA-256 (PR #64)
+- PR #63 merged as `42a44570d2d428f218679fbc7f8f3eefa5ccaa5a`; its deterministic radial clipping properties passed all three workflows.
+- Active PR #64: `feature/stgmap02-chunk-sha256`, head `8e7f5c259efcd12e20607e4ce2f7171bf81db029` at handoff. It adds STGMAP02 manifest v3 (80-byte chunk records with full-file SHA-256), retains v2 parser compatibility, compiler v3 output, and runtime CRC+SHA verification.
+- New tests cover v3 digest decoding, successful SHA verification, a tampered chunk whose CRC is recomputed (must fail SHA), compiler output digest bytes and package integration requiring every entry to carry SHA.
+- CI was queued when this note was written. Poll `/commits/8e7f5c259efcd12e20607e4ce2f7171bf81db029/check-runs`; inspect failures and fix them without weakening assertions. Do not merge before all three workflows pass.
+- `docs/stgmap02-binary-spec.md` updated. Province is still not complete; remaining exit gates include adversarial geometry (holes/touching/narrow/disconnected), safe generation GC with reader leases, full TalkBack virtual province nodes/focus, persistent-failure recovery UX and physical 2 GB handset measurements.
+
+- PR #64 CI first exposed an STGLYR01 generator guard hard-coded to STGMAP02 v2. Fixed `tools/generate_stglayer_catalog.py` to accept v2 and v3, and added `test_accepts_stgmap02_manifest_v3`. Recheck latest PR head workflows; previous fuzz attempt failed at corpus preparation before fuzzing, so no fuzz coverage result yet.

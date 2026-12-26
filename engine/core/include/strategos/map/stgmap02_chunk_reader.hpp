@@ -45,6 +45,7 @@ enum class StgMap02ChunkCode : std::uint8_t {
     kInvalidChunkIndex,
     kInvalidLength,
     kCrcMismatch,
+    kSha256Mismatch,
     kInvalidHeader,
     kInvalidFragment,
     kInvalidRing,
@@ -64,7 +65,7 @@ struct StgMap02ChunkResult final {
  * Strict, allocation-bounded STGCHK02 reader.
  *
  * The manifest supplies the expected chunk identity, bounds, byte length,
- * checksum, province directory size and terrain table. Parsing is
+ * CRC/SHA-256 checksums, province directory size and terrain table. Parsing is
  * transactional: destination is unchanged on every failure.
  */
 class StgMap02ChunkReader final {

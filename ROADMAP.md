@@ -1228,3 +1228,14 @@ Do not start the separate physical Topology runtime until Province exit criteria
 - Added a seeded deterministic test over 96 radially ordered simple polygons. Each polygon is clipped over a 5×5 chunk grid. Assertions cover source-to-grid area conservation, winding-reversal invariance, non-degenerate output, no duplicate output vertices and rectangle containment.
 - Native tests, Android debug build and map-reader fuzz workflows were queued/in progress at checkpoint time. Do not mark this test suite verified until native compiler tests complete. If it finds counterexamples, fix the clipping implementation rather than weakening tolerances without geometric justification.
 - PR #63 is draft/unmerged. It does not close the broader geometry/property gate by itself; expand coverage to holes, touching components, narrow features and arbitrary concave polygons after this suite is stable.
+
+
+## 2026-12-25 — STGMAP02 per-chunk SHA-256 work (PR #64)
+- Merged PR #63: deterministic clipping properties passed native, Android and libFuzzer CI; this expands coverage but does not complete Province geometry validation.
+- PR #64 adds manifest v3 with 80-byte chunk-directory records carrying SHA-256 after CRC-32; v2 remains readable as legacy CRC-only input.
+- Compiler emits v3 and hashes complete chunk bytes. Runtime verifies CRC-32 and SHA-256 before parsing; SHA verification is conditional on v3 metadata.
+- Added manifest v3 digest parsing, valid/tampered chunk hash tests, compiler digest assertions and package-integration checks. Updated `docs/stgmap02-binary-spec.md`.
+- CI for PR #64 is pending at checkpoint; do not merge until native, Android and libFuzzer workflows pass.
+- Province remains incomplete: broader geometry edge cases, safe generation GC/reader leases, full TalkBack province navigation, persistent-failure UX and physical 2 GB handset measurements remain exit gates.
+
+- Follow-up after initial PR #64 fuzz failure: `generate_stglayer_catalog.py` now accepts both manifest v2 and v3; added an explicit v3 catalog-generation test. The original fuzz failure was an outdated version guard, not a reader/compiler failure. Rerun all CI on the updated head before considering merge.
