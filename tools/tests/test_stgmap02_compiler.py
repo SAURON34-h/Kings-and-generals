@@ -393,4 +393,113 @@ class STGMAP02CompilerTests(unittest.TestCase):
             )
 
 
+    def test_hole_clipping_across_chunk_grid_conserves_outer_and_hole_area(self):
+        outer = sq(0, 0, 8, 8)
+        hole = sq(3, 3, 5, 5)
+        provinces, terrains = self.source([{
+            "type": "Feature",
+            "properties": {"province_id": 0, "terrain_id": 1},
+            "geometry": {"type": "Polygon", "coordinates": [outer, hole]},
+        }])
+        files, _ = build_package(provinces, terrains, 2, 2)
+
+        outer_area = 0.0
+        hole_area = 0.0
+        hole_fragments = 0
+        for path, data in files.items():
+            if not path.endswith(".stgc") or "/l0/" not in path:
+                continue
+            header = CHUNK_HEADER.unpack_from(data)
+            fragment_count, ring_count, vertex_count = header[10:13]
+            ring_offset = CHUNK_HEADER.size + fragment_count * 20
+            vertex_offset = ring_offset + ring_count * 12
+            vertices = [
+                struct.unpack_from("<ff", data, vertex_offset + i * 8)
+                for i in range(vertex_count)
+            ]
+            for index in range(ring_count):
+                start, count, flags = struct.unpack_from(
+                    "<III", data, ring_offset + index * 12
+                )
+                points = vertices[start:start + count]
+                area = 0.5 * sum(
+                    points[i][0] * points[(i + 1) % count][1] -
+                    points[(i + 1) % count][0] * points[i][1]
+                    for i in range(count)
+                )
+                self.assertNotEqual(area, 0.0)
+                if flags & 1:
+                    self.assertLess(area, 0.0, "hole winding must remain clockwise")
+                    hole_area += abs(area)
+                    hole_fragments += 1
+                else:
+                    self.assertGreater(area, 0.0, "outer winding must remain counter-clockwise")
+                    outer_area += area
+
+        self.assertEqual(hole_fragments, 4)
+        self.assertAlmostEqual(outer_area, 64.0, places=4)
+        self.assertAlmostEqual(hole_area, 4.0, places=4)
+        self.assertAlmostEqual(outer_area - hole_area, 60.0, places=4)
+
+    def test_narrow_l_shaped_feature_conserves_area_across_chunk_grid(self):
+        # A narrow but valid corridor crosses several chunk boundaries.
+        ring = [
+            (0.1, 0.1), (5.9, 0.1), (5.9, 0.14), (1.1, 0.14),
+            (1.1, 5.9), (1.06, 5.9), (1.06, 0.14), (0.1, 0.14),
+        ]
+
+        def signed_area(points):
+            return 0.5 * sum(
+                points[i][0] * points[(i + 1) % len(points)][1] -
+                points[(i + 1) % len(points)][0] * points[i][1]
+                for i in range(len(points))
+            )
+
+        source_area = abs(signed_area(ring))
+        clipped_area = 0.0
+        components = 0
+        for y in range(6):
+            for x in range(6):
+                parts = clip_ring_components(
+                    ring, (float(x), float(y), float(x + 1), float(y + 1))
+                )
+                for part in parts:
+                    area = abs(signed_area(part))
+                    self.assertGreater(area, 1e-8)
+                    self.assertEqual(len(part), len(set(part)))
+                    clipped_area += area
+                    components += 1
+
+        self.assertGreater(components, 8)
+        self.assertAlmostEqual(clipped_area, source_area, delta=1e-5)
+
+
+    def test_comb_clip_keeps_four_disconnected_components_for_both_windings(self):
+        # Four narrow tines connected below the clipping band must remain
+        # four independent components when only their upper sections remain.
+        ring = [
+            (0, 0), (10, 0), (10, 1), (8, 1), (8, 4), (7, 4),
+            (7, 1), (6, 1), (6, 4), (5, 4), (5, 1), (4, 1),
+            (4, 4), (3, 4), (3, 1), (2, 1), (2, 4), (1, 4),
+            (1, 1), (0, 1),
+        ]
+        bounds = (0.0, 2.0, 10.0, 4.0)
+
+        def component_areas(parts):
+            areas = []
+            for part in parts:
+                self.assertEqual(len(part), len(set(part)))
+                areas.append(abs(0.5 * sum(
+                    part[i][0] * part[(i + 1) % len(part)][1] -
+                    part[(i + 1) % len(part)][0] * part[i][1]
+                    for i in range(len(part))
+                )))
+            return sorted(round(area, 6) for area in areas)
+
+        forward = clip_ring_components(ring, bounds)
+        reverse = clip_ring_components(list(reversed(ring)), bounds)
+        self.assertEqual(component_areas(forward), [2.0, 2.0, 2.0, 2.0])
+        self.assertEqual(component_areas(reverse), [2.0, 2.0, 2.0, 2.0])
+
+
 if __name__=="__main__": unittest.main()
