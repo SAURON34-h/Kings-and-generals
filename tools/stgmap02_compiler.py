@@ -60,6 +60,20 @@ def _validate_ring(points, province_id, scale):
     if len(set(snapped))!=len(snapped):
         raise CompileError(f"province {province_id}: ring contains a repeated vertex")
     n=len(snapped)
+    # Adjacent edges may share their endpoint, but may not reverse over the
+    # same segment. The non-adjacent sweep below intentionally skips adjacent
+    # pairs, so detect collinear backtracking explicitly here.
+    for i, current in enumerate(snapped):
+        previous = snapped[(i - 1) % n]
+        following = snapped[(i + 1) % n]
+        incoming = (current[0] - previous[0], current[1] - previous[1])
+        outgoing = (following[0] - current[0], following[1] - current[1])
+        cross = incoming[0] * outgoing[1] - incoming[1] * outgoing[0]
+        dot = incoming[0] * outgoing[0] + incoming[1] * outgoing[1]
+        if cross == 0 and dot < 0:
+            raise CompileError(
+                f"province {province_id}: polygon ring has overlapping adjacent edges"
+            )
     # X-sweep broad phase: only test edge pairs with overlapping bounding boxes.
     edges=[]
     for i,a in enumerate(snapped):
