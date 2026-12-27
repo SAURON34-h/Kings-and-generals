@@ -15,7 +15,7 @@
 
 **Status date:** 27 December 2026  
 **Repository:** [SAURON34-h/Kings-and-generals](https://github.com/SAURON34-h/Kings-and-generals)  
-**Current branch:** `main` at `41174dc611e375ee0bd03bd494d2c7c5455901d4` (PRs #71, #73 and #74 merged).
+**Current branch:** `main` at `e9317c03d745af815a0585b5352ab035f968d7ab` (PRs #71, #73, #74 and #75 merged).
 **Current checkpoint:** PR #55 completed the shared scheduler foundation, added sanitizer-backed continuous fuzzing for the four current map/package readers, and switched Android to a 400-province organic showcase. Native CI passed 23/23 CTest tests and 75 Python tests; the 400-province STGMAP02 package integration passed. Android Kotlin tests and debug APK build/upload passed. The generated map has 400 provinces (180/100/70/50 across four landmasses), 19,728 curved-edge vertices, one lake hole and 185 STGMAP02 chunks (446,632 package bytes). Fuzz CI completed successfully with valid manifest/topology/catalog/chunk seeds. PR #59 fixed disconnected concave province/chunk intersections by emitting separate simple rings; native, compiler, sanitizer-fuzz and Android debug APK CI all passed. The catalog remains Province-only; independent Topology, Elevation, Terrain and Political runtime layers remain future work.
 
 This roadmap describes the intended path from the current foundation to a polished, release-ready Android grand-strategy game engine and a playable game built on it. It is a dependency-aware plan, not a promise of dates. A phase is not complete just because code exists: its acceptance criteria and tests must pass.
@@ -141,7 +141,7 @@ Province adjacency and movement-edge topology in STGTOP02 remain part of the Pro
 - [x] Generate the current organic 200-province/two-landmass stress fixture.
 - [x] Fix disconnected concave province clipping across chunk boundaries using component-aware rectangle intersections and canonical shared-edge precision. PR #61 also handles point-touching boundary junctions by angular face tracing; arbitrary multipolygon clipping remains open.
 - [x] Reproduce the organic fixture's 467 LOD0 and 325 LOD1 province fragment records; assert all 200 provinces are represented and per-province area conservation against source geometry across both LODs. The report has not yet been captured as a committed reproducible test.
-- [~] Validate duplicate IDs, missing references, self-intersections, degenerate rings and invalid province-local references. The native chunk reader now rejects zero-length edges and zero-area rings; compiler validation rejects repeated vertices and self-intersections. PR #74 adds 12 seeded multi-hole/chunk-grid cases with per-chunk area/winding invariants; exhaustive polygon topology validation and continuous geometry fuzzing remain open. Terrain classification is owned by the separate Terrain layer.
+- [~] Validate duplicate IDs, missing references, self-intersections, degenerate rings and invalid province-local references. The native chunk reader now rejects zero-length edges and zero-area rings; compiler validation rejects repeated vertices and self-intersections. PR #74 adds 12 seeded multi-hole/chunk-grid cases and PR #75 adds valid disconnected concave U/L components with holes crossing chunk boundaries; per-chunk area/winding invariants pass. Exhaustive polygon topology validation and continuous geometry fuzzing remain open. Terrain classification is owned by the separate Terrain layer.
 - [~] Prove cross-chunk seam equivalence and cross-LOD identity. PR #61 adds CI coverage that reconstructs vertical/horizontal chunk edges per province and compares both sides in both LOD groupings. Exhaustive adversarial seam and cross-LOD equivalence coverage remains open.
 - [ ] Implement topology-preserving geometric simplification and a genuine overview LOD.
 - [ ] Simplify coarse LOD geometry while protecting narrow provinces, islands and important borders.
@@ -1417,3 +1417,12 @@ Do not start the separate physical Topology runtime until Province exit criteria
 - PR #75: https://github.com/SAURON34-h/Kings-and-generals/pull/75; branch `test/concave-multipolygon-hole-properties`; head `2379375b92f0a9c75bf021a82c9ffd8c778254bb`.
 - Adds a valid disconnected two-component MultiPolygon with concave U/L components and three holes crossing chunk-grid boundaries. Checks per-chunk winding/component signatures under reversed input winding, non-degenerate rings, hole fragment count, and total outer/hole area conservation.
 - CI currently running: native 52113858385, Android 52113858407, libFuzzer 52113858380. Do not merge until all three pass; if geometry invariants fail, inspect/fix the compiler rather than weakening assertions.
+
+
+## 2026-12-27 — PR #75 merged: concave MultiPolygon/hole interactions
+
+- PR #75 merged to main as `e9317c03d745af815a0585b5352ab035f968d7ab`.
+- Added a valid disconnected two-component MultiPolygon with a concave U-shaped component and a concave L-shaped component. Both components contain holes; all three holes cross chunk-grid boundaries.
+- Regression checks per-chunk ring-area/component signatures under reversed outer/hole winding, non-degenerate rings, correct outer/hole winding, expected hole fragmentation, and total outer/hole area conservation.
+- PR-head CI passed on `2379375b92f0a9c75bf021a82c9ffd8c778254bb`: native/CTest, 93 map compiler tests, Android Kotlin/debug APK and libFuzzer. Post-merge workflows are not yet reported for merge commit `e9317c03d745af815a0585b5352ab035f968d7ab`; verify them if GitHub dispatches main workflows.
+- This closes the specific valid concave MultiPolygon/hole/chunk-boundary fixture gap, not the full Province geometry gate. Arbitrary multipolygon topology, point-touch/hole interactions, continuous geometry mutation fuzzing, genuine simplified LOD, device accessibility and physical 2 GB profiling remain open.
