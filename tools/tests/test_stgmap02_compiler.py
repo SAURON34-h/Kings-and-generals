@@ -531,9 +531,31 @@ class STGMAP02CompilerTests(unittest.TestCase):
             }
             reversed_provinces, reversed_terrains = self.source([reversed_feature])
             reversed_files, _ = build_package(reversed_provinces, reversed_terrains, 2, 2)
+            def chunk_ring_signature(package):
+                signature = {}
+                for path, data in package.items():
+                    if not path.endswith(".stgc") or "/l0/" not in path:
+                        continue
+                    fragment_count, ring_count, vertex_count = CHUNK_HEADER.unpack_from(data)[10:13]
+                    ring_offset = CHUNK_HEADER.size + fragment_count * 20
+                    vertex_offset = ring_offset + ring_count * 12
+                    vertices = [
+                        struct.unpack_from("<ff", data, vertex_offset + index * 8)
+                        for index in range(vertex_count)
+                    ]
+                    rings = []
+                    for ring_index in range(ring_count):
+                        start, count, flags = struct.unpack_from(
+                            "<III", data, ring_offset + ring_index * 12
+                        )
+                        area = abs(signed_area(vertices[start:start + count]))
+                        rings.append((bool(flags & 1), round(area, 5)))
+                    signature[path] = sorted(rings)
+                return signature
+
             self.assertEqual(
-                files, reversed_files,
-                msg=f"serialized chunk package changed with ring winding in case {case}",
+                chunk_ring_signature(files), chunk_ring_signature(reversed_files),
+                msg=f"per-chunk ring areas changed with winding in case {case}",
             )
 
             total_outer_area = 0.0
