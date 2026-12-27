@@ -150,7 +150,7 @@ bool LargeVisibleWorkingSetStaysByteBounded() {
     std::cout << "Large-map cache stress: budget=" << budget
               << " peak=" << final.peak_resident_bytes
               << " loads=" << loads
-              << " evictions=" << final.evictions << '\\n';
+              << " evictions=" << final.evictions << '\n';
     return Check(final.peak_resident_bytes <= budget,
                  "large-map peak resident payload stays within configured budget");
 }
