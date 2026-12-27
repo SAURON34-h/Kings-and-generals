@@ -8,14 +8,14 @@
 - Renderer fragment rejection now emits Android error logs with province ID, chunk index and failure reason. Failed detail fragments do not generate geometry; overview chunks remain earlier in the visible render list as fallback while detail streams.
 - Organic-400 package integration now triangulates every fragment in both LODs using Earcut and compares summed triangle area against outer-ring area minus assigned holes. Failures report province, chunk and LOD.
 - PR-head CI passed on `1b1dfd2614ed8d01b10844bd1dcbeb5e0e65100c`: native 24/24 tests, Android Kotlin/debug APK build, and libFuzzer. User confirmed the runtime map bug is fixed and authorized merge.
-- Post-merge CI is running on merge commit `bdcf680c7bdd1e5c7e8990f1739a3b4a4c61df30`; runs: native `52111019260`, Android `52111019228`, libFuzzer `52111019226`. Do not claim post-merge CI green until all finish.
+- Post-merge CI passed on merge commit `bdcf680c7bdd1e5c7e8990f1739a3b4a4c61df30`: native `52111019260`, Android `52111019228`, libFuzzer `52111019226`.
 - Physical-device validation remains valuable for 720×1344 at 2.6×/3×/4×, but the user has confirmed the map-gap fix. Keep measured 2 GB device performance as a separate release gate.
-- Follow-up issue #72: add a synthetic large-map stress test proving decoded CPU cache bytes stay within budget and measuring repeated pan/zoom load/eviction churn. This is a required gate before importing substantially larger real-world maps; it does not block this merge.
+- Follow-up issue #72 was completed by PR #73 (merged below): synthetic oversized-visible-set cache tests and Android load-history tracking now prevent repeated reloads for chunks evicted while continuously visible.
 # Strategos Maximum — Development Roadmap
 
 **Status date:** 27 December 2026  
 **Repository:** [SAURON34-h/Kings-and-generals](https://github.com/SAURON34-h/Kings-and-generals)  
-**Current branch:** `main` at `bdcf680c7bdd1e5c7e8990f1739a3b4a4c61df30` (PR #71 merged).
+**Current branch:** `main` at `93baaff9d9239967c7379f56f79e2166d83008d3` (PRs #71 and #73 merged).
 **Current checkpoint:** PR #55 completed the shared scheduler foundation, added sanitizer-backed continuous fuzzing for the four current map/package readers, and switched Android to a 400-province organic showcase. Native CI passed 23/23 CTest tests and 75 Python tests; the 400-province STGMAP02 package integration passed. Android Kotlin tests and debug APK build/upload passed. The generated map has 400 provinces (180/100/70/50 across four landmasses), 19,728 curved-edge vertices, one lake hole and 185 STGMAP02 chunks (446,632 package bytes). Fuzz CI completed successfully with valid manifest/topology/catalog/chunk seeds. PR #59 fixed disconnected concave province/chunk intersections by emitting separate simple rings; native, compiler, sanitizer-fuzz and Android debug APK CI all passed. The catalog remains Province-only; independent Topology, Elevation, Terrain and Political runtime layers remain future work.
 
 This roadmap describes the intended path from the current foundation to a polished, release-ready Android grand-strategy game engine and a playable game built on it. It is a dependency-aware plan, not a promise of dates. A phase is not complete just because code exists: its acceptance criteria and tests must pass.
@@ -1373,8 +1373,9 @@ Do not start the separate physical Topology runtime until Province exit criteria
 - PR #71 merged to main as `bdcf680c7bdd1e5c7e8990f1739a3b4a4c61df30`. User confirmed the organic-400 black map gaps are fixed. The change replaces custom renderer triangulation with Mapbox Earcut v2.2.4, preserves its ISC license, logs rejected fragments with province/chunk/reason, keeps overview fallback underneath detail, and removes the fixed 24-detail-chunk cutoff.
 - PR-head CI passed on `1b1dfd2614ed8d01b10844bd1dcbeb5e0e65100c`: native 24/24, Android debug build/Kotlin tests and map-reader fuzzing.
 - Post-merge CI on `bdcf680c7bdd1e5c7e8990f1739a3b4a4c61df30` was still running at this handoff: native 52111019260, Android 52111019228, libFuzzer 52111019226.
-- Issue #72 is the next required pre-real-world-map gate: synthetic maps with hundreds/thousands of chunks, visible working sets both below and above cache capacity, hard resident-byte bound assertions, and repeated pan/zoom measurements for misses, reloads and evictions. Current cache budget is a hard bound on decoded vector capacities, not total process RSS/GPU memory. Do not claim this test exists yet.
-- Keep real-world map import blocked until #72 proves bounded memory and the runtime loader does not continuously churn when visible detail exceeds cache capacity. If the stress test exposes churn, fix scheduling/admission/retention rather than weakening the test.
+- Issue #72 is completed by PR #73. The synthetic test covers a 64-chunk visible set against a 16-chunk cache, 20 repeated refreshes, overlapping pan, disjoint pan and return pan; it asserts peak resident payload bytes remain within budget and verifies stable visible chunks are not reloaded.
+- Android `VisibleChunkLoadTracker` remembers successful loads until a chunk leaves the visible set, then permits reload on re-entry. Overview geometry remains fallback when all visible detail cannot be resident simultaneously. The byte budget covers decoded vector capacities only, not total process RSS/GPU/allocator overhead.
+- Larger real-world maps are no longer blocked on the issue #72 test gap, but must still be staged with increasing synthetic map sizes and validated against device RSS, GPU memory, frame pacing and sustained-session behavior.
 - Existing next Province exit gates remain: physical 2 GB handset RSS/frame pacing/thermal/battery/long-session measurements, device TalkBack focus validation, and remaining adversarial geometry/property coverage. Do not start the separate physical Topology runtime until Province exit criteria are met.
 
 
@@ -1382,3 +1383,15 @@ Do not start the separate physical Topology runtime until Province exit criteria
 
 - All three post-merge workflows passed on `bdcf680c7bdd1e5c7e8990f1739a3b4a4c61df30`: native core tests 52111019260, Android debug build 52111019228, and map-reader fuzzing 52111019226.
 - Android Kotlin unit tests, debug APK build and artifact upload succeeded. Artifact: `strategos-maximum-debug-apk`, 2,155,935 bytes, Actions run 52111019228.
+
+
+## 2026-12-27 — PR #73 merged: large-visible-set cache stability
+
+- PR #73 merged to main as `93baaff9d9239967c7379f56f79e2166d83008d3`; closes issue #72.
+- Android loader now tracks successful chunk loads during each uninterrupted visibility interval. A chunk evicted from the byte-bounded CPU cache is not repeatedly fetched/decoded while it remains visible. It becomes eligible again after leaving visibility and later re-entering. Existing overview-first fallback remains in place for detail sets that cannot fit simultaneously.
+- Added Android unit tests for a 96-chunk visible set, 20 stable refreshes, overlapping pans, leave/re-enter, and cache-hit retention.
+- Extended native cache tests with a 64-visible-chunk/16-chunk-capacity synthetic working set, 20 unchanged refreshes, overlapping and disjoint pan sequences, and assertions on resident-byte high-water mark, load count and evictions.
+- Updated `docs/stgmap02-chunk-cache.md` to state exactly what the cache budget measures and what it does not.
+- PR-head CI passed on `4eb5d08592888b6269efa833ddc5000341be235b`: native workflow 52112251641, Android workflow 52112251655, libFuzzer workflow 52112251630. Kotlin tests and debug APK build/upload passed after correcting the overlap test to assert only the intersection as previously loaded.
+- This closes the deterministic cache-budget/streaming-thrash gate. It does not establish a total 2 GB process-memory guarantee or replace physical-device profiling.
+- Next Province gates: physical 2 GB handset RSS/frame pacing/thermal/battery/sustained-session measurements, device TalkBack focus validation, and remaining adversarial geometry/property coverage. Continue to defer the separate Topology runtime until Province exit criteria are met.
