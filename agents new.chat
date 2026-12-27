@@ -11,7 +11,7 @@
 - Remaining pre-merge gate: physical 720×1344 viewport test at 2.6×/3×/4×, confirm provinces 239 and 316 visibly fill, and verify no gaps/flicker during detail LOD transitions. CI does not replace the handset rendering check.
 # Strategos Maximum — New Chat Handoff
 
-**Read this file before changing code.** Current main baseline is `3623c8a5759c87b00290bdaaddd5106eb1577cee` (23 December 2026). PRs #34–#55 and #58–#59 are merged; the four-landmass showcase and disconnected concave clipping fix are in main. They add STGLYR01 writing/publication and POSIX host lifecycle, bounded fair per-layer IO scheduling, the STGMAP02 v1 migration boundary, organic fragment/area regression coverage, golden vectors/mutation coverage for the current binary formats, Android AAssetManager streaming/preflight, deterministic APK catalog generation and a startup gate that verifies the required Province manifest before creating the renderer.
+**Read this file before changing code.** Current main baseline is `bdcf680c7bdd1e5c7e8990f1739a3b4a4c61df30` (27 December 2026). PR #71 is merged; the current baseline includes the 400-province organic showcase, progressive Province detail streaming and Earcut triangulation. They add STGLYR01 writing/publication and POSIX host lifecycle, bounded fair per-layer IO scheduling, the STGMAP02 v1 migration boundary, organic fragment/area regression coverage, golden vectors/mutation coverage for the current binary formats, Android AAssetManager streaming/preflight, deterministic APK catalog generation and a startup gate that verifies the required Province manifest before creating the renderer.
 
 ## Project identity and constraints
 
@@ -1177,3 +1177,13 @@ The suite is an initial geometry-property expansion, not complete adversarial co
 - Accessibility bounds are now queried only while Android accessibility is enabled. A state-change listener populates/clears cached bounds when accessibility is toggled.
 - Kotlin policy tests cover overview-first ordering, de-duplication and a detail set larger than the former 24-chunk limit.
 - Required follow-up validation before merge: add/run the requested organic-400 viewport regression at 720×1344 and 2.6×/3×/4×; verify native draw order and cache byte-budget behavior; run Android/native/fuzz CI; test curved borders and LOD transitions on the 2 GB handset. Do not claim the black-area issue fully resolved until those checks pass.
+
+
+## 2026-12-27 — Latest handoff after PR #71 merge
+
+- Main merge commit: `bdcf680c7bdd1e5c7e8990f1739a3b4a4c61df30` (PR #71). The user confirmed the map-gap fix is resolved. Earcut v2.2.4 replaces custom fragment triangulation; license preserved; fragment failures are logged; overview fallback remains under streaming detail; fixed 24-chunk detail cutoff removed.
+- PR-head CI passed on `1b1dfd2614ed8d01b10844bd1dcbeb5e0e65100c`: native 24/24, Android debug build/Kotlin tests and libFuzzer.
+- Post-merge main CI still running at handoff: native 52111019260, Android 52111019228, libFuzzer 52111019226. Verify all three before calling main green.
+- Issue #72: https://github.com/SAURON34-h/Kings-and-generals/issues/72. Required before real-world map import: synthetic large-map tests with visible chunk sets both below and above the byte-bounded CPU cache capacity; assert resident payload bytes never exceed budget; measure misses/reloads/evictions across repeated pan/zoom; verify stable working sets do not thrash. The cache budget counts decoded vector capacities only, not total RSS/GPU/allocator overhead. Do not claim the test is implemented yet.
+- If a viewport's visible working set exceeds cache capacity and repeated requests churn, fix admission/prioritization/retention in the loader. Do not solve it by restoring a fixed chunk-count cap or weakening assertions. Current organic-400 map is small relative to the existing cache budget; this is a future-scale gate, not a reason to revert PR #71.
+- Province remains incomplete: physical 2 GB device profiling (RSS, frame pacing, thermal/battery, sustained sessions), TalkBack device validation, and broader geometry/property coverage remain. Do not begin physical Topology runtime until Province exit gates are met.
