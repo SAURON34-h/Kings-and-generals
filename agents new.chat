@@ -1187,3 +1187,10 @@ The suite is an initial geometry-property expansion, not complete adversarial co
 - Issue #72: https://github.com/SAURON34-h/Kings-and-generals/issues/72. Required before real-world map import: synthetic large-map tests with visible chunk sets both below and above the byte-bounded CPU cache capacity; assert resident payload bytes never exceed budget; measure misses/reloads/evictions across repeated pan/zoom; verify stable working sets do not thrash. The cache budget counts decoded vector capacities only, not total RSS/GPU/allocator overhead. Do not claim the test is implemented yet.
 - If a viewport's visible working set exceeds cache capacity and repeated requests churn, fix admission/prioritization/retention in the loader. Do not solve it by restoring a fixed chunk-count cap or weakening assertions. Current organic-400 map is small relative to the existing cache budget; this is a future-scale gate, not a reason to revert PR #71.
 - Province remains incomplete: physical 2 GB device profiling (RSS, frame pacing, thermal/battery, sustained sessions), TalkBack device validation, and broader geometry/property coverage remain. Do not begin physical Topology runtime until Province exit gates are met.
+
+
+## 2026-12-27 — PR #71 post-merge CI correction
+
+- Confirmed all post-merge workflows passed on `bdcf680c7bdd1e5c7e8990f1739a3b4a4c61df30`: native 52111019260, Android 52111019228 and libFuzzer 52111019226.
+- Android Kotlin unit tests, debug APK build and artifact upload all succeeded. Artifact `strategos-maximum-debug-apk` is attached to Actions run 52111019228 (2,155,935 bytes).
+- ROADMAP.md records this final CI result. Issue #72 remains the next pre-real-world-map engineering gate; it is tracked but its stress test is not yet implemented.
