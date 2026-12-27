@@ -1,3 +1,7 @@
+#include "mapbox/earcut.hpp"
+#include <array>
+#include <algorithm>
+#include <cmath>
 #include "strategos/map/stgmap02_chunk_reader.hpp"
 #include "strategos/map/stgmap02_manifest_reader.hpp"
 #include "strategos/map/stgtop02_topology_reader.hpp"
@@ -11,6 +15,94 @@
 #include <string>
 #include <vector>
 namespace {
+bool PointInRing(const StgMap02ChunkData& chunk, const StgMap02Ring& ring, float x, float y) {
+    bool inside = false;
+    for (std::uint32_t i = 0, j = ring.vertex_count - 1U; i < ring.vertex_count; j = i++) {
+        const auto& a = chunk.vertices[ring.first_vertex + i];
+        const auto& b = chunk.vertices[ring.first_vertex + j];
+        if (((a.y > y) != (b.y > y)) && x < (b.x - a.x) * (y - a.y) / (b.y - a.y) + a.x)
+            inside = !inside;
+    }
+    return inside;
+}
+double RingArea(const StgMap02ChunkData& chunk, const StgMap02Ring& ring) {
+    double area = 0.0;
+    for (std::uint32_t i = 0; i < ring.vertex_count; ++i) {
+        const auto& a = chunk.vertices[ring.first_vertex + i];
+        const auto& b = chunk.vertices[ring.first_vertex + (i + 1U) % ring.vertex_count];
+        area += static_cast<double>(a.x) * b.y - static_cast<double>(b.x) * a.y;
+    }
+    return std::abs(area * 0.5);
+}
+bool ValidateFragmentTriangulation(
+    const StgMap02ChunkData& chunk, const StgMap02Fragment& fragment,
+    std::uint32_t chunk_index, std::uint8_t lod) {
+    std::vector<bool> assigned(fragment.ring_count, false);
+    double expected_area = 0.0;
+    double triangle_area = 0.0;
+    for (std::uint32_t outer_offset = 0; outer_offset < fragment.ring_count; ++outer_offset) {
+        const auto& outer = chunk.rings[fragment.first_ring + outer_offset];
+        if (outer.flags == 1U) continue;
+        std::vector<std::vector<std::array<double, 2>>> polygon;
+        std::vector<std::uint32_t> global_indices;
+        const auto append = [&](const StgMap02Ring& ring) {
+            std::vector<std::array<double, 2>> coordinates;
+            coordinates.reserve(ring.vertex_count);
+            for (std::uint32_t i = 0; i < ring.vertex_count; ++i) {
+                const auto global = ring.first_vertex + i;
+                const auto& p = chunk.vertices[global];
+                coordinates.push_back({static_cast<double>(p.x), static_cast<double>(p.y)});
+                global_indices.push_back(global);
+            }
+            polygon.push_back(std::move(coordinates));
+        };
+        append(outer);
+        expected_area += RingArea(chunk, outer);
+        for (std::uint32_t hole_offset = 0; hole_offset < fragment.ring_count; ++hole_offset) {
+            const auto& hole = chunk.rings[fragment.first_ring + hole_offset];
+            if (hole.flags != 1U || assigned[hole_offset]) continue;
+            const auto& first = chunk.vertices[hole.first_vertex];
+            if (PointInRing(chunk, outer, first.x, first.y)) {
+                append(hole);
+                expected_area -= RingArea(chunk, hole);
+                assigned[hole_offset] = true;
+            }
+        }
+        const auto indices = mapbox::earcut<std::uint32_t>(polygon);
+        if (indices.empty() || indices.size() % 3U != 0U) {
+            std::cerr << "triangulation failed province=" << fragment.province_id
+                      << " chunk=" << chunk_index << " lod=" << static_cast<unsigned>(lod) << '\n';
+            return false;
+        }
+        for (std::size_t i = 0; i < indices.size(); i += 3U) {
+            const auto ia = global_indices[indices[i]];
+            const auto ib = global_indices[indices[i + 1U]];
+            const auto ic = global_indices[indices[i + 2U]];
+            const auto& a = chunk.vertices[ia];
+            const auto& b = chunk.vertices[ib];
+            const auto& c = chunk.vertices[ic];
+            const double cross = (static_cast<double>(b.x) - a.x) * (static_cast<double>(c.y) - a.y) -
+                                 (static_cast<double>(b.y) - a.y) * (static_cast<double>(c.x) - a.x);
+            triangle_area += std::abs(cross) * 0.5;
+        }
+    }
+    for (std::uint32_t i = 0; i < fragment.ring_count; ++i) {
+        if (chunk.rings[fragment.first_ring + i].flags == 1U && !assigned[i]) {
+            std::cerr << "unassigned hole province=" << fragment.province_id
+                      << " chunk=" << chunk_index << " lod=" << static_cast<unsigned>(lod) << '\n';
+            return false;
+        }
+    }
+    const double tolerance = std::max(1.0e-7, expected_area * 2.0e-5);
+    if (!(expected_area > 0.0) || std::abs(triangle_area - expected_area) > tolerance) {
+        std::cerr << "area mismatch province=" << fragment.province_id << " chunk=" << chunk_index
+                  << " lod=" << static_cast<unsigned>(lod) << " expected=" << expected_area
+                  << " triangulated=" << triangle_area << " tolerance=" << tolerance << '\n';
+        return false;
+    }
+    return true;
+}
+
 using namespace strategos::map;
 bool ReadBytes(const std::filesystem::path& path, std::vector<std::byte>& out) {
     std::ifstream input(path, std::ios::binary);
@@ -61,6 +153,10 @@ int main(int argc, char** argv) {
         if (entry.lod >= seen_by_lod.size()) return Fail("unexpected LOD index") ? 0 : 2;
         for (const auto& fragment : chunk.fragments) {
             if (fragment.province_id >= expected) return Fail("fragment province out of range") ? 0 : 2;
+            if (static_cast<std::uint64_t>(fragment.first_ring) + fragment.ring_count > chunk.rings.size())
+                return Fail("fragment ring range invalid") ? 0 : 2;
+            if (!ValidateFragmentTriangulation(chunk, fragment, i, entry.lod))
+                return Fail("Earcut triangulation or area validation failed") ? 0 : 2;
             seen_by_lod[entry.lod][fragment.province_id] = true;
         }
     }
@@ -83,7 +179,7 @@ int main(int argc, char** argv) {
     truncated.pop_back();
     if (StgMap02ChunkReader::Read(truncated, manifest, 0, rejected).code !=
         StgMap02ChunkCode::kInvalidLength) return Fail("truncated chunk was not rejected") ? 0 : 2;
-    std::cout << "STGMAP02 package integration passed: provinces=" << expected
+    std::cout << "STGMAP02 package integration and per-fragment Earcut area checks passed: provinces=" << expected
               << " chunks=" << manifest.chunks.size()
               << " directed_edges=" << topology.edges.size()
               << " fragments=" << fragments << " vertices=" << vertices
