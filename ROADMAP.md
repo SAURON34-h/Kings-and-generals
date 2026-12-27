@@ -1426,3 +1426,9 @@ Do not start the separate physical Topology runtime until Province exit criteria
 - Regression checks per-chunk ring-area/component signatures under reversed outer/hole winding, non-degenerate rings, correct outer/hole winding, expected hole fragmentation, and total outer/hole area conservation.
 - PR-head CI passed on `2379375b92f0a9c75bf021a82c9ffd8c778254bb`: native/CTest, 93 map compiler tests, Android Kotlin/debug APK and libFuzzer. Post-merge workflows are not yet reported for merge commit `e9317c03d745af815a0585b5352ab035f968d7ab`; verify them if GitHub dispatches main workflows.
 - This closes the specific valid concave MultiPolygon/hole/chunk-boundary fixture gap, not the full Province geometry gate. Arbitrary multipolygon topology, point-touch/hole interactions, continuous geometry mutation fuzzing, genuine simplified LOD, device accessibility and physical 2 GB profiling remain open.
+
+
+## 2026-12-27 — PR #75 post-merge CI confirmed
+
+- All post-merge workflows passed on `e9317c03d745af815a0585b5352ab035f968d7ab`: native core tests 52114115705, Android debug build 52114115539, and map-reader fuzzing 52114115626.
+- Android Kotlin tests, debug APK build and artifact upload passed. Artifact `strategos-maximum-debug-apk` is attached to Actions run 52114115539 (2,156,681 bytes).
