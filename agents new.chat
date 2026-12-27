@@ -1214,3 +1214,10 @@ The suite is an initial geometry-property expansion, not complete adversarial co
 - PR-head CI passed on `b085df4104266d4d6c48ccb0de278ed28170a356`: native/CTest, 92 map compiler tests, Android Kotlin/debug APK and libFuzzer. Post-merge CI is queued: native 52113366126, Android 52113366560, libFuzzer 52113366108.
 - Geometry/property gate remains partial. Next deterministic tests should target arbitrary concave multipolygons, holes crossing component/chunk boundaries, touching-point cases and randomized winding/translation invariants. Then add continuous geometry mutation fuzzing. Do not mark the Province geometry gate complete based on PR #74 alone.
 - Remaining Province gates also include genuine topology-preserving geometric LOD and zoom hysteresis, on-device TalkBack focus review, rapid-pan/surface lifecycle/low-memory validation, and physical 2 GB device measurements (RSS, GPU memory, frame pacing, thermal/battery and sustained sessions). Do not start the separate Topology runtime until the Province exit gate is satisfied.
+
+
+## 2026-12-27 — PR #74 post-merge CI confirmed
+
+- Post-merge main CI passed on `41174dc611e375ee0bd03bd494d2c7c5455901d4`: native 52113366126, Android 52113366560 and libFuzzer 52113366108.
+- Android Kotlin tests, debug APK build and artifact upload succeeded. Artifact `strategos-maximum-debug-apk` is attached to Actions run 52113366560 (2,156,680 bytes).
+- ROADMAP.md now records the post-merge result. PR #74 improves, but does not complete, the broader Province geometry/property exit gate.
