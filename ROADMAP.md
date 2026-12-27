@@ -1,3 +1,13 @@
+
+
+## 2026-12-27 — Earcut triangulation and progressive-detail repair
+
+- Active branch: `fix/province-detail-streaming-accessibility`, PR #71.
+- User identified two confirmed missing organic-400 fragments: province IDs 239 and 316. The renderer's custom ear-clipping triangulator could reject valid polygon pieces and roll back the complete fragment, exposing the background.
+- Replaced custom triangulation with vendored Mapbox Earcut v2.2.4 at `app/src/main/cpp/third_party/mapbox/earcut.hpp`; preserved the upstream ISC license alongside it. Source is pinned to upstream tag v2.2.4.
+- Renderer fragment rejection now emits Android error logs with province ID, chunk index and failure reason. Failed detail fragments do not generate geometry; overview chunks remain earlier in the visible render list as fallback while detail streams.
+- Organic-400 package integration now triangulates every fragment in both LODs using Earcut and compares summed triangle area against outer-ring area minus assigned holes. Failures report province, chunk and LOD.
+- Required gate: CI must pass native package integration, Android build/tests and fuzzing. Explicitly confirm provinces 239 and 316 in the fixture's fragment checks and confirm the progressive-detail zoom regression before merge. Do not merge on the basis of the earlier custom-triangulator test results.
 # Strategos Maximum — Development Roadmap
 
 **Status date:** 24 December 2026  
