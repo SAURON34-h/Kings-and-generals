@@ -2,18 +2,20 @@
 
 ## 2026-12-27 — Earcut triangulation and progressive-detail repair
 
-- Active branch: `fix/province-detail-streaming-accessibility`, PR #71.
+- Merged to `main` via PR #71; merge commit `bdcf680c7bdd1e5c7e8990f1739a3b4a4c61df30`.
 - User identified two confirmed missing organic-400 fragments: province IDs 239 and 316. The renderer's custom ear-clipping triangulator could reject valid polygon pieces and roll back the complete fragment, exposing the background.
 - Replaced custom triangulation with vendored Mapbox Earcut v2.2.4 at `app/src/main/cpp/third_party/mapbox/earcut.hpp`; preserved the upstream ISC license alongside it. Source is pinned to upstream tag v2.2.4.
 - Renderer fragment rejection now emits Android error logs with province ID, chunk index and failure reason. Failed detail fragments do not generate geometry; overview chunks remain earlier in the visible render list as fallback while detail streams.
 - Organic-400 package integration now triangulates every fragment in both LODs using Earcut and compares summed triangle area against outer-ring area minus assigned holes. Failures report province, chunk and LOD.
-- CI passed on commit `50571418173a7e0c35dc3e13c8773ede98c03618`: native CTest 24/24 (including `strategos_organic_400_stgmap02_integration` and all-fragment area checks), map compiler tests, map graph benchmark, Android Kotlin tests/debug APK build and upload, and PR libFuzzer run. APK artifact is attached to Actions run `52091045312`.
-- Remaining pre-merge gate: physical 720×1344 viewport test at 2.6×/3×/4×, confirm provinces 239 and 316 visibly fill, and verify no gaps/flicker during detail LOD transitions. CI does not replace the handset rendering check.
+- PR-head CI passed on `1b1dfd2614ed8d01b10844bd1dcbeb5e0e65100c`: native 24/24 tests, Android Kotlin/debug APK build, and libFuzzer. User confirmed the runtime map bug is fixed and authorized merge.
+- Post-merge CI is running on merge commit `bdcf680c7bdd1e5c7e8990f1739a3b4a4c61df30`; runs: native `52111019260`, Android `52111019228`, libFuzzer `52111019226`. Do not claim post-merge CI green until all finish.
+- Physical-device validation remains valuable for 720×1344 at 2.6×/3×/4×, but the user has confirmed the map-gap fix. Keep measured 2 GB device performance as a separate release gate.
+- Follow-up issue #72: add a synthetic large-map stress test proving decoded CPU cache bytes stay within budget and measuring repeated pan/zoom load/eviction churn. This is a required gate before importing substantially larger real-world maps; it does not block this merge.
 # Strategos Maximum — Development Roadmap
 
-**Status date:** 24 December 2026  
+**Status date:** 27 December 2026  
 **Repository:** [SAURON34-h/Kings-and-generals](https://github.com/SAURON34-h/Kings-and-generals)  
-**Current branch:** main at `ecac5bc376f6fcc97ce3d7c0911eccff2c96844f` (PRs #58–#60 merged); PR #61 is open.
+**Current branch:** `main` at `bdcf680c7bdd1e5c7e8990f1739a3b4a4c61df30` (PR #71 merged).
 **Current checkpoint:** PR #55 completed the shared scheduler foundation, added sanitizer-backed continuous fuzzing for the four current map/package readers, and switched Android to a 400-province organic showcase. Native CI passed 23/23 CTest tests and 75 Python tests; the 400-province STGMAP02 package integration passed. Android Kotlin tests and debug APK build/upload passed. The generated map has 400 provinces (180/100/70/50 across four landmasses), 19,728 curved-edge vertices, one lake hole and 185 STGMAP02 chunks (446,632 package bytes). Fuzz CI completed successfully with valid manifest/topology/catalog/chunk seeds. PR #59 fixed disconnected concave province/chunk intersections by emitting separate simple rings; native, compiler, sanitizer-fuzz and Android debug APK CI all passed. The catalog remains Province-only; independent Topology, Elevation, Terrain and Political runtime layers remain future work.
 
 This roadmap describes the intended path from the current foundation to a polished, release-ready Android grand-strategy game engine and a playable game built on it. It is a dependency-aware plan, not a promise of dates. A phase is not complete just because code exists: its acceptance criteria and tests must pass.
@@ -1364,3 +1366,13 @@ Do not start the separate physical Topology runtime until Province exit criteria
 - Accessibility bounds are now queried only while Android accessibility is enabled. A state-change listener populates/clears cached bounds when accessibility is toggled.
 - Kotlin policy tests cover overview-first ordering, de-duplication and a detail set larger than the former 24-chunk limit.
 - Required follow-up validation before merge: add/run the requested organic-400 viewport regression at 720×1344 and 2.6×/3×/4×; verify native draw order and cache byte-budget behavior; run Android/native/fuzz CI; test curved borders and LOD transitions on the 2 GB handset. Do not claim the black-area issue fully resolved until those checks pass.
+
+
+## 2026-12-27 — PR #71 merged; large-map cache stress gate
+
+- PR #71 merged to main as `bdcf680c7bdd1e5c7e8990f1739a3b4a4c61df30`. User confirmed the organic-400 black map gaps are fixed. The change replaces custom renderer triangulation with Mapbox Earcut v2.2.4, preserves its ISC license, logs rejected fragments with province/chunk/reason, keeps overview fallback underneath detail, and removes the fixed 24-detail-chunk cutoff.
+- PR-head CI passed on `1b1dfd2614ed8d01b10844bd1dcbeb5e0e65100c`: native 24/24, Android debug build/Kotlin tests and map-reader fuzzing.
+- Post-merge CI on `bdcf680c7bdd1e5c7e8990f1739a3b4a4c61df30` was still running at this handoff: native 52111019260, Android 52111019228, libFuzzer 52111019226.
+- Issue #72 is the next required pre-real-world-map gate: synthetic maps with hundreds/thousands of chunks, visible working sets both below and above cache capacity, hard resident-byte bound assertions, and repeated pan/zoom measurements for misses, reloads and evictions. Current cache budget is a hard bound on decoded vector capacities, not total process RSS/GPU memory. Do not claim this test exists yet.
+- Keep real-world map import blocked until #72 proves bounded memory and the runtime loader does not continuously churn when visible detail exceeds cache capacity. If the stress test exposes churn, fix scheduling/admission/retention rather than weakening the test.
+- Existing next Province exit gates remain: physical 2 GB handset RSS/frame pacing/thermal/battery/long-session measurements, device TalkBack focus validation, and remaining adversarial geometry/property coverage. Do not start the separate physical Topology runtime until Province exit criteria are met.
