@@ -11,7 +11,7 @@
 - Remaining pre-merge gate: physical 720×1344 viewport test at 2.6×/3×/4×, confirm provinces 239 and 316 visibly fill, and verify no gaps/flicker during detail LOD transitions. CI does not replace the handset rendering check.
 # Strategos Maximum — New Chat Handoff
 
-**Read this file before changing code.** Current main baseline is `41174dc611e375ee0bd03bd494d2c7c5455901d4` (27 December 2026). PRs #71, #73 and #74 are merged; the baseline includes the 400-province organic showcase, progressive Province detail streaming, Earcut triangulation, large-visible-set cache churn protection and seeded multi-hole geometry properties. They add STGLYR01 writing/publication and POSIX host lifecycle, bounded fair per-layer IO scheduling, the STGMAP02 v1 migration boundary, organic fragment/area regression coverage, golden vectors/mutation coverage for the current binary formats, Android AAssetManager streaming/preflight, deterministic APK catalog generation and a startup gate that verifies the required Province manifest before creating the renderer.
+**Read this file before changing code.** Current main baseline is `e9317c03d745af815a0585b5352ab035f968d7ab` (27 December 2026). PRs #71, #73, #74 and #75 are merged; the baseline includes the 400-province organic showcase, progressive Province detail streaming, Earcut triangulation, large-visible-set cache churn protection, seeded multi-hole properties and valid concave MultiPolygon/hole chunk-boundary coverage. They add STGLYR01 writing/publication and POSIX host lifecycle, bounded fair per-layer IO scheduling, the STGMAP02 v1 migration boundary, organic fragment/area regression coverage, golden vectors/mutation coverage for the current binary formats, Android AAssetManager streaming/preflight, deterministic APK catalog generation and a startup gate that verifies the required Province manifest before creating the renderer.
 
 ## Project identity and constraints
 
@@ -1229,3 +1229,12 @@ The suite is an initial geometry-property expansion, not complete adversarial co
 - Adds two disconnected concave components (U and L shapes), each with holes; holes cross chunk-grid boundaries. Tests per-chunk ring-area/component invariants under reversed winding, ring winding/non-degeneracy, hole fragmentation and total outer/hole area conservation.
 - CI in progress: native 52113858385, Android 52113858407, libFuzzer 52113858380. Do not merge until all pass.
 - PR #74's 12 seeded multi-hole tests are merged and all post-merge workflows passed on main commit `41174dc611e375ee0bd03bd494d2c7c5455901d4`.
+
+
+## 2026-12-27 — Latest handoff after PR #75 merge
+
+- Main merge commit: `e9317c03d745af815a0585b5352ab035f968d7ab` (PR #75).
+- PR #75 adds valid disconnected concave MultiPolygon coverage: U-shaped and L-shaped components, holes in both, all holes crossing chunk-grid boundaries. It asserts per-chunk ring-area/component invariants under winding reversal, non-degenerate rings, outer/hole winding, hole fragment count and exact aggregate area conservation.
+- PR-head CI passed on `2379375b92f0a9c75bf021a82c9ffd8c778254bb`: native/CTest, 93 map compiler tests, Android Kotlin/debug APK and libFuzzer. Post-merge main workflows for `e9317c03d745af815a0585b5352ab035f968d7ab` have not yet been confirmed; check workflow dispatch before claiming main green.
+- Geometry/property gate remains partial. Continue with adversarial point-touch/hole/component configurations and continuous geometry mutation fuzzing. Do not mark the Province layer complete based on deterministic fixtures alone.
+- Other Province exit gates remain: genuine topology-preserving geometric simplification and overview LOD with zoom hysteresis; on-device TalkBack focus behavior; rapid-pan/surface lifecycle/low-memory tests; and physical 2 GB device RSS/GPU/frame-time/thermal/battery/sustained-session measurements.
