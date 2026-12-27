@@ -1410,3 +1410,10 @@ Do not start the separate physical Topology runtime until Province exit criteria
 
 - All post-merge workflows passed on `41174dc611e375ee0bd03bd494d2c7c5455901d4`: native core tests 52113366126, Android debug build 52113366560, and map-reader fuzzing 52113366108.
 - Android Kotlin tests, debug APK build and artifact upload passed. Artifact `strategos-maximum-debug-apk` is attached to Actions run 52113366560 (2,156,680 bytes).
+
+
+## 2026-12-27 — Active geometry coverage PR #75
+
+- PR #75: https://github.com/SAURON34-h/Kings-and-generals/pull/75; branch `test/concave-multipolygon-hole-properties`; head `2379375b92f0a9c75bf021a82c9ffd8c778254bb`.
+- Adds a valid disconnected two-component MultiPolygon with concave U/L components and three holes crossing chunk-grid boundaries. Checks per-chunk winding/component signatures under reversed input winding, non-degenerate rings, hole fragment count, and total outer/hole area conservation.
+- CI currently running: native 52113858385, Android 52113858407, libFuzzer 52113858380. Do not merge until all three pass; if geometry invariants fail, inspect/fix the compiler rather than weakening assertions.
