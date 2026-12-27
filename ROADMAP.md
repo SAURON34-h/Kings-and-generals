@@ -1,3 +1,14 @@
+
+
+## 2026-12-27 — Earcut triangulation and progressive-detail repair
+
+- Active branch: `fix/province-detail-streaming-accessibility`, PR #71.
+- User identified two confirmed missing organic-400 fragments: province IDs 239 and 316. The renderer's custom ear-clipping triangulator could reject valid polygon pieces and roll back the complete fragment, exposing the background.
+- Replaced custom triangulation with vendored Mapbox Earcut v2.2.4 at `app/src/main/cpp/third_party/mapbox/earcut.hpp`; preserved the upstream ISC license alongside it. Source is pinned to upstream tag v2.2.4.
+- Renderer fragment rejection now emits Android error logs with province ID, chunk index and failure reason. Failed detail fragments do not generate geometry; overview chunks remain earlier in the visible render list as fallback while detail streams.
+- Organic-400 package integration now triangulates every fragment in both LODs using Earcut and compares summed triangle area against outer-ring area minus assigned holes. Failures report province, chunk and LOD.
+- CI passed on commit `50571418173a7e0c35dc3e13c8773ede98c03618`: native CTest 24/24 (including `strategos_organic_400_stgmap02_integration` and all-fragment area checks), map compiler tests, map graph benchmark, Android Kotlin tests/debug APK build and upload, and PR libFuzzer run. APK artifact is attached to Actions run `52091045312`.
+- Remaining pre-merge gate: physical 720×1344 viewport test at 2.6×/3×/4×, confirm provinces 239 and 316 visibly fill, and verify no gaps/flicker during detail LOD transitions. CI does not replace the handset rendering check.
 # Strategos Maximum — Development Roadmap
 
 **Status date:** 24 December 2026  
@@ -1343,3 +1354,13 @@ Do not start the separate physical Topology runtime until Province exit criteria
 - Added compiler tests for holes touching outer boundaries, overlapping holes, nested holes, and overlapping MultiPolygon components within the same province. All four cases are expected to be rejected by existing validation; no validation rules were changed.
 - PR-head workflows passed on `9aa2c6b0e307e052e8d2258db3e585f872df1fa7`: native 51944098902, Android 51944098836, libFuzzer 51944098845.
 - Post-merge validation passed on `20a872b5f99dbf1e5a7e7ee26b75799c2808154c`: native 51944303890, Android 51944303857 and libFuzzer 51944303903 all succeeded.
+
+
+## 2026-12-26 — Active fix: progressive Province detail streaming
+
+- Branch: `fix/province-detail-streaming-accessibility`.
+- Root cause confirmed in `ProvinceChunkBudgetPolicy`: when the visible detail set exceeded a fixed count of 24, the policy returned overview chunks only. That prevented detailed chunks from entering the loader queue and explains the user's report of coarse curved borders and dark/black uncovered regions at intermediate deep zoom.
+- Fix changes selection to retain overview chunks first and append all visible detail chunks. This keeps fallback coverage underneath detail while chunks stream. The CPU/GPU caches, not a fixed chunk count, remain responsible for enforcing byte budgets; chunk counts are not a reliable proxy for memory because payload sizes vary.
+- Accessibility bounds are now queried only while Android accessibility is enabled. A state-change listener populates/clears cached bounds when accessibility is toggled.
+- Kotlin policy tests cover overview-first ordering, de-duplication and a detail set larger than the former 24-chunk limit.
+- Required follow-up validation before merge: add/run the requested organic-400 viewport regression at 720×1344 and 2.6×/3×/4×; verify native draw order and cache byte-budget behavior; run Android/native/fuzz CI; test curved borders and LOD transitions on the 2 GB handset. Do not claim the black-area issue fully resolved until those checks pass.

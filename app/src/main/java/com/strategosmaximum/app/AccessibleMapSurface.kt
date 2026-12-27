@@ -1,6 +1,7 @@
 package com.strategosmaximum.app
 
 import android.content.Context
+import android.view.accessibility.AccessibilityManager
 import android.graphics.Rect
 import android.view.MotionEvent
 import android.view.View
@@ -19,6 +20,8 @@ import androidx.customview.widget.ExploreByTouchHelper
  */
 internal class AccessibleMapSurface(context: Context) : GLSurfaceView(context) {
     private var boundsProvider: (() -> IntArray)? = null
+    private val accessibilityManager =
+        context.getSystemService(Context.ACCESSIBILITY_SERVICE) as AccessibilityManager
     private var selectionAction: ((Int) -> Unit)? = null
     private var hitTestProvider: ((Float, Float) -> Int)? = null
     @Volatile private var cachedBounds: IntArray = intArrayOf()
@@ -98,6 +101,13 @@ internal class AccessibleMapSurface(context: Context) : GLSurfaceView(context) {
         isFocusableInTouchMode = true
         importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
         ViewCompat.setAccessibilityDelegate(this, provinceHelper)
+        accessibilityManager.addAccessibilityStateChangeListener { enabled ->
+            post {
+                cachedBounds = if (enabled) boundsProvider?.invoke() ?: intArrayOf()
+                    else intArrayOf()
+                provinceHelper.invalidateRoot()
+            }
+        }
     }
 
     fun setProvinceBoundsProvider(provider: () -> IntArray) {
@@ -114,8 +124,17 @@ internal class AccessibleMapSurface(context: Context) : GLSurfaceView(context) {
     }
 
     fun refreshProvinceNodes() {
+        // Native screen-space bounds are relatively expensive and are only
+        // needed while an accessibility service is active. Normal pinches and
+        // chunk arrivals must not trigger this work on ordinary play sessions.
+        if (!accessibilityManager.isEnabled) {
+            cachedBounds = intArrayOf()
+            return
+        }
         post {
-            cachedBounds = boundsProvider?.invoke() ?: intArrayOf()
+            cachedBounds = if (accessibilityManager.isEnabled)
+                boundsProvider?.invoke() ?: intArrayOf()
+            else intArrayOf()
             provinceHelper.invalidateRoot()
         }
     }
