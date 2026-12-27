@@ -1,5 +1,24 @@
+#include <algorithm>
+#include <array>
+#include <chrono>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+#include <iterator>
+#include <string>
+#include <vector>
+
 #include "mapbox/earcut.hpp"
-#
+#include "strategos/map/stgmap02_chunk_reader.hpp"
+#include "strategos/map/stgmap02_manifest_reader.hpp"
+#include "strategos/map/stgtop02_topology_reader.hpp"
+
+namespace {
+using namespace strategos::map;
+
 bool PointInRing(const StgMap02ChunkData& chunk, const StgMap02Ring& ring, float x, float y) {
     bool inside = false;
     for (std::uint32_t i = 0, j = ring.vertex_count - 1U; i < ring.vertex_count; j = i++) {
@@ -10,6 +29,7 @@ bool PointInRing(const StgMap02ChunkData& chunk, const StgMap02Ring& ring, float
     }
     return inside;
 }
+
 double RingArea(const StgMap02ChunkData& chunk, const StgMap02Ring& ring) {
     double area = 0.0;
     for (std::uint32_t i = 0; i < ring.vertex_count; ++i) {
@@ -19,6 +39,7 @@ double RingArea(const StgMap02ChunkData& chunk, const StgMap02Ring& ring) {
     }
     return std::abs(area * 0.5);
 }
+
 bool ValidateFragmentTriangulation(
     const StgMap02ChunkData& chunk, const StgMap02Fragment& fragment,
     std::uint32_t chunk_index, std::uint8_t lod) {
@@ -35,8 +56,8 @@ bool ValidateFragmentTriangulation(
             coordinates.reserve(ring.vertex_count);
             for (std::uint32_t i = 0; i < ring.vertex_count; ++i) {
                 const auto global = ring.first_vertex + i;
-                const auto& p = chunk.vertices[global];
-                coordinates.push_back({static_cast<double>(p.x), static_cast<double>(p.y)});
+                const auto& point = chunk.vertices[global];
+                coordinates.push_back({static_cast<double>(point.x), static_cast<double>(point.y)});
                 global_indices.push_back(global);
             }
             polygon.push_back(std::move(coordinates));
@@ -60,12 +81,12 @@ bool ValidateFragmentTriangulation(
             return false;
         }
         for (std::size_t i = 0; i < indices.size(); i += 3U) {
-            const auto ia = global_indices[indices[i]];
-            const auto ib = global_indices[indices[i + 1U]];
-            const auto ic = global_indices[indices[i + 2U]];
-            const auto& a = chunk.vertices[ia];
-            const auto& b = chunk.vertices[ib];
-            const auto& c = chunk.vertices[ic];
+            if (indices[i] >= global_indices.size() ||
+                indices[i + 1U] >= global_indices.size() ||
+                indices[i + 2U] >= global_indices.size()) return false;
+            const auto& a = chunk.vertices[global_indices[indices[i]]];
+            const auto& b = chunk.vertices[global_indices[indices[i + 1U]]];
+            const auto& c = chunk.vertices[global_indices[indices[i + 2U]]];
             const double cross = (static_cast<double>(b.x) - a.x) * (static_cast<double>(c.y) - a.y) -
                                  (static_cast<double>(b.y) - a.y) * (static_cast<double>(c.x) - a.x);
             triangle_area += std::abs(cross) * 0.5;
@@ -88,23 +109,6 @@ bool ValidateFragmentTriangulation(
     return true;
 }
 
-using namespace strategos::map;include <array>
-#include <algorithm>
-#include <cmath>
-#include "strategos/map/stgmap02_chunk_reader.hpp"
-#include "strategos/map/stgmap02_manifest_reader.hpp"
-#include "strategos/map/stgtop02_topology_reader.hpp"
-#include <chrono>
-#include <cstddef>
-#include <cstdint>
-#include <filesystem>
-#include <fstream>
-#include <iostream>
-#include <iterator>
-#include <string>
-#include <vector>
-namespace {
-
 bool ReadBytes(const std::filesystem::path& path, std::vector<std::byte>& out) {
     std::ifstream input(path, std::ios::binary);
     if (!input) return false;
@@ -114,11 +118,13 @@ bool ReadBytes(const std::filesystem::path& path, std::vector<std::byte>& out) {
         out[i] = static_cast<std::byte>(static_cast<unsigned char>(raw[i]));
     return input.good() || input.eof();
 }
+
 bool Fail(const std::string& message) {
     std::cerr << "FAILED: " << message << '\n';
     return false;
 }
-}
+} // namespace
+
 int main(int argc, char** argv) {
     if (argc != 3) return Fail("usage: package_integration <package-dir> <expected-provinces>") ? 0 : 2;
     const std::filesystem::path root(argv[1]);
@@ -136,6 +142,7 @@ int main(int argc, char** argv) {
     StgTop02Topology topology;
     if (!StgTop02TopologyReader::Read(topology_bytes, expected, topology).ok())
         return Fail("topology reader rejected compiler output") ? 0 : 2;
+
     std::vector<std::vector<bool>> seen_by_lod(2, std::vector<bool>(expected, false));
     std::uint64_t fragments = 0, vertices = 0, chunk_file_bytes = 0;
     const auto started = std::chrono::steady_clock::now();
