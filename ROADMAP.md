@@ -1376,3 +1376,9 @@ Do not start the separate physical Topology runtime until Province exit criteria
 - Issue #72 is the next required pre-real-world-map gate: synthetic maps with hundreds/thousands of chunks, visible working sets both below and above cache capacity, hard resident-byte bound assertions, and repeated pan/zoom measurements for misses, reloads and evictions. Current cache budget is a hard bound on decoded vector capacities, not total process RSS/GPU memory. Do not claim this test exists yet.
 - Keep real-world map import blocked until #72 proves bounded memory and the runtime loader does not continuously churn when visible detail exceeds cache capacity. If the stress test exposes churn, fix scheduling/admission/retention rather than weakening the test.
 - Existing next Province exit gates remain: physical 2 GB handset RSS/frame pacing/thermal/battery/long-session measurements, device TalkBack focus validation, and remaining adversarial geometry/property coverage. Do not start the separate physical Topology runtime until Province exit criteria are met.
+
+
+## 2026-12-27 — Post-merge CI confirmed
+
+- All three post-merge workflows passed on `bdcf680c7bdd1e5c7e8990f1739a3b4a4c61df30`: native core tests 52111019260, Android debug build 52111019228, and map-reader fuzzing 52111019226.
+- Android Kotlin unit tests, debug APK build and artifact upload succeeded. Artifact: `strategos-maximum-debug-apk`, 2,155,935 bytes, Actions run 52111019228.
