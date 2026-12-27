@@ -3,6 +3,7 @@
 #include <cstdlib>
 #include <iostream>
 #include <string_view>
+#include <unordered_set>
 
 namespace {
 using strategos::map::StgMap02ChunkCache;
@@ -76,10 +77,88 @@ bool OversizedAndClear() {
     return Check(cache.size() == 0 && cache.resident_bytes() == 0,
                  "unleased chunk cleared and accounting reset");
 }
+
+bool LargeVisibleWorkingSetStaysByteBounded() {
+    constexpr std::size_t kVisibleChunks = 64;
+    constexpr std::size_t kCapacityChunks = 16;
+    const auto chunk_bytes = StgMap02ChunkCache::PayloadBytes(Chunk(4));
+    const auto budget = chunk_bytes * kCapacityChunks;
+    StgMap02ChunkCache cache(budget);
+    std::unordered_set<std::uint32_t> loaded_during_visibility;
+    std::size_t loads = 0;
+
+    const auto load_visible = [&](const std::uint32_t begin, const std::uint32_t end) {
+        std::unordered_set<std::uint32_t> visible;
+        for (auto index = begin; index < end; ++index) visible.insert(index);
+        for (auto it = loaded_during_visibility.begin(); it != loaded_during_visibility.end();) {
+            if (!visible.contains(*it)) it = loaded_during_visibility.erase(it);
+            else ++it;
+        }
+        for (auto index = begin; index < end; ++index) {
+            if (loaded_during_visibility.contains(index)) continue;
+            if (cache.Contains(index)) {
+                loaded_during_visibility.insert(index);
+                continue;
+            }
+            if (!cache.Insert(index, Chunk(4))) return false;
+            loaded_during_visibility.insert(index);
+            ++loads;
+            if (cache.resident_bytes() > budget) return false;
+        }
+        return cache.resident_bytes() <= budget &&
+               cache.GetStats().peak_resident_bytes <= budget;
+    };
+
+    // The 64-chunk viewport is four times larger than the decoded cache.
+    if (!Check(load_visible(0, kVisibleChunks), "cold large viewport loads within budget"))
+        return false;
+    const auto after_cold = cache.GetStats();
+    if (!Check(loads == 64, "cold viewport loads each visible chunk once") ||
+        !Check(after_cold.evictions == 48, "cold viewport evicts only to the byte budget") ||
+        !Check(after_cold.resident_bytes == budget, "cold viewport fills but never exceeds cache")) return false;
+
+    // Twenty repeated camera refreshes with an unchanged viewport must not
+    // re-read the 48 visible chunks that were evicted from the cache.
+    for (int pass = 0; pass < 20; ++pass) {
+        if (!Check(load_visible(0, kVisibleChunks), "stable viewport remains bounded")) return false;
+    }
+    const auto after_refresh = cache.GetStats();
+    if (!Check(loads == 64, "stable viewport performs no reloads") ||
+        !Check(after_refresh.evictions == after_cold.evictions,
+               "stable viewport causes no additional evictions")) return false;
+
+    // A 32-chunk pan overlap retains its history; only newly visible chunks load.
+    if (!Check(load_visible(32, 96), "overlapping pan stays bounded") ||
+        !Check(loads == 96, "overlapping pan loads only 32 newly visible chunks")) return false;
+    const auto after_pan = cache.GetStats();
+    for (int pass = 0; pass < 20; ++pass) {
+        if (!Check(load_visible(32, 96), "overlapping viewport refresh stays bounded")) return false;
+    }
+    const auto after_pan_refresh = cache.GetStats();
+    if (!Check(loads == 96, "overlap refresh does not reload evicted visible chunks") ||
+        !Check(after_pan_refresh.evictions == after_pan.evictions,
+               "overlap refresh does not churn cache")) return false;
+
+    // Once chunks leave the viewport, a later return starts a new visibility
+    // interval and permits a fresh load.
+    if (!Check(load_visible(96, 128), "pan to a disjoint viewport") ||
+        !Check(loads == 128, "new viewport loads its new working set") ||
+        !Check(load_visible(0, 32), "return pan remains bounded") ||
+        !Check(loads == 160, "re-entered chunks may be loaded again")) return false;
+
+    const auto final = cache.GetStats();
+    std::cout << "Large-map cache stress: budget=" << budget
+              << " peak=" << final.peak_resident_bytes
+              << " loads=" << loads
+              << " evictions=" << final.evictions << '\n';
+    return Check(final.peak_resident_bytes <= budget,
+                 "large-map peak resident payload stays within configured budget");
+}
 }  // namespace
 
 int main() {
-    if (!BoundedLruEviction() || !LeasesPreventEviction() || !OversizedAndClear())
+    if (!BoundedLruEviction() || !LeasesPreventEviction() || !OversizedAndClear() ||
+        !LargeVisibleWorkingSetStaysByteBounded())
         return EXIT_FAILURE;
     std::cout << "STGCHK02 bounded chunk cache tests passed.\n";
     return EXIT_SUCCESS;

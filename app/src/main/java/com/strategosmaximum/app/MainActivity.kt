@@ -416,6 +416,7 @@ private class NativeMapSurfaceRenderer(
     private var stgMap02IndexHandle = 0L
     private val stgMap02Lock = Any()
     private val pendingChunkLoads = ConcurrentHashMap.newKeySet<Int>()
+    private val visibleChunkLoadTracker = VisibleChunkLoadTracker()
     private val failedChunkLoads = ConcurrentHashMap.newKeySet<Int>()
     private val failedChunkReasons = ConcurrentHashMap<Int, String>()
     private val chunkLoadRetryPolicy = ChunkLoadRetryPolicy(maximumAttempts = 3)
@@ -564,11 +565,13 @@ private class NativeMapSurfaceRenderer(
     private fun scheduleVisibleChunkLoads(indices: IntArray) {
         if (released) return
         val retained = indices.toHashSet()
+        visibleChunkLoadTracker.retainVisible(retained)
         layerWorkScheduler.retainOnly(LayerWorkScheduler.Layer.PROVINCE, retained)
         pendingChunkLoads.removeAll { it !in retained }
         for (chunkIndex in indices) {
             if (chunkIndex < 0 || chunkIndex in failedChunkLoads ||
-                !chunkLoadRetryPolicy.canAttempt(chunkIndex) || isChunkCached(chunkIndex)) continue
+                !chunkLoadRetryPolicy.canAttempt(chunkIndex) ||
+                !visibleChunkLoadTracker.shouldLoad(chunkIndex, isChunkCached(chunkIndex))) continue
             val accepted = layerWorkScheduler.enqueue(
                 LayerWorkScheduler.Layer.PROVINCE, chunkIndex,
                 LayerWorkScheduler.Priority.HIGH
@@ -594,6 +597,10 @@ private class NativeMapSurfaceRenderer(
                         val handle = stgMap02IndexHandle
                         if (handle != 0L) {
                             if (NativeBridge.nativeCacheStgMap02Chunk(handle, chunkIndex, bytes)) {
+                                // Do not re-read a chunk that was already loaded during
+                                // this continuous visibility interval if a larger working
+                                // set later evicts it from the byte-bounded cache.
+                                visibleChunkLoadTracker.recordLoaded(chunkIndex)
                                 chunkLoadRetryPolicy.recordSuccess(chunkIndex)
                                 failedChunkLoads.remove(chunkIndex)
                                 failedChunkReasons.remove(chunkIndex)

@@ -32,3 +32,27 @@ leases short to avoid cache pressure.
   longer needed so LRU eviction can reclaim the payload.
 - GPU residency needs a separate cache and GL-context-thread destruction policy.
 - Do not treat this cache budget as a total application-memory guarantee.
+
+## Oversized visible working sets
+
+The Android loader also tracks successful chunk loads for each uninterrupted
+visibility interval. If a viewport's visible detail set is larger than the CPU
+cache, chunks loaded early in the interval may later be evicted as newer chunks
+arrive. The loader does not repeatedly fetch those same evicted chunks on every
+camera refresh: it remembers that they were already attempted successfully
+until they leave the visible set. Overview geometry remains the fallback while
+the complete detail set is not resident.
+
+When a chunk leaves visibility, its load-history entry is discarded. If the
+camera later returns to that chunk, it can be loaded again. This bounds repeated
+I/O/decode churn without imposing a fixed visible-chunk count. It does not make
+all visible details simultaneously resident when their combined payload
+exceeds the configured cache budget.
+
+The native large-working-set regression simulates a 64-chunk viewport against
+a 16-chunk cache, repeats stable and overlapping pan updates, and checks peak
+resident payload bytes, load counts and evictions. Android unit tests cover
+continuous-visibility retention, overlapping pans, leave/re-enter behavior,
+and cache hits. These are deterministic payload-cache and scheduling tests;
+they do not represent total process RSS, GPU memory, or physical-device frame
+pacing.
