@@ -11,7 +11,7 @@
 - Remaining pre-merge gate: physical 720×1344 viewport test at 2.6×/3×/4×, confirm provinces 239 and 316 visibly fill, and verify no gaps/flicker during detail LOD transitions. CI does not replace the handset rendering check.
 # Strategos Maximum — New Chat Handoff
 
-**Read this file before changing code.** Current main baseline is `bdcf680c7bdd1e5c7e8990f1739a3b4a4c61df30` (27 December 2026). PR #71 is merged; the current baseline includes the 400-province organic showcase, progressive Province detail streaming and Earcut triangulation. They add STGLYR01 writing/publication and POSIX host lifecycle, bounded fair per-layer IO scheduling, the STGMAP02 v1 migration boundary, organic fragment/area regression coverage, golden vectors/mutation coverage for the current binary formats, Android AAssetManager streaming/preflight, deterministic APK catalog generation and a startup gate that verifies the required Province manifest before creating the renderer.
+**Read this file before changing code.** Current main baseline is `93baaff9d9239967c7379f56f79e2166d83008d3` (27 December 2026). PRs #71 and #73 are merged; the baseline includes the 400-province organic showcase, progressive Province detail streaming, Earcut triangulation, and large-visible-set cache churn protection. They add STGLYR01 writing/publication and POSIX host lifecycle, bounded fair per-layer IO scheduling, the STGMAP02 v1 migration boundary, organic fragment/area regression coverage, golden vectors/mutation coverage for the current binary formats, Android AAssetManager streaming/preflight, deterministic APK catalog generation and a startup gate that verifies the required Province manifest before creating the renderer.
 
 ## Project identity and constraints
 
@@ -1184,7 +1184,7 @@ The suite is an initial geometry-property expansion, not complete adversarial co
 - Main merge commit: `bdcf680c7bdd1e5c7e8990f1739a3b4a4c61df30` (PR #71). The user confirmed the map-gap fix is resolved. Earcut v2.2.4 replaces custom fragment triangulation; license preserved; fragment failures are logged; overview fallback remains under streaming detail; fixed 24-chunk detail cutoff removed.
 - PR-head CI passed on `1b1dfd2614ed8d01b10844bd1dcbeb5e0e65100c`: native 24/24, Android debug build/Kotlin tests and libFuzzer.
 - Post-merge main CI still running at handoff: native 52111019260, Android 52111019228, libFuzzer 52111019226. Verify all three before calling main green.
-- Issue #72: https://github.com/SAURON34-h/Kings-and-generals/issues/72. Required before real-world map import: synthetic large-map tests with visible chunk sets both below and above the byte-bounded CPU cache capacity; assert resident payload bytes never exceed budget; measure misses/reloads/evictions across repeated pan/zoom; verify stable working sets do not thrash. The cache budget counts decoded vector capacities only, not total RSS/GPU/allocator overhead. Do not claim the test is implemented yet.
+- Issue #72 is closed by merged PR #73. Do not recreate the old 24-chunk cap. `VisibleChunkLoadTracker` tracks successful chunk loads until each chunk leaves the visible set, avoiding repeated reads/decodes for continuously visible chunks evicted by the byte-bounded cache. It permits a new load after the chunk leaves and re-enters visibility. Overview fallback remains visible while the complete detail set is not cached. The cache budget covers decoded vector capacities only, not total RSS/GPU/allocator overhead.
 - If a viewport's visible working set exceeds cache capacity and repeated requests churn, fix admission/prioritization/retention in the loader. Do not solve it by restoring a fixed chunk-count cap or weakening assertions. Current organic-400 map is small relative to the existing cache budget; this is a future-scale gate, not a reason to revert PR #71.
 - Province remains incomplete: physical 2 GB device profiling (RSS, frame pacing, thermal/battery, sustained sessions), TalkBack device validation, and broader geometry/property coverage remain. Do not begin physical Topology runtime until Province exit gates are met.
 
@@ -1193,4 +1193,14 @@ The suite is an initial geometry-property expansion, not complete adversarial co
 
 - Confirmed all post-merge workflows passed on `bdcf680c7bdd1e5c7e8990f1739a3b4a4c61df30`: native 52111019260, Android 52111019228 and libFuzzer 52111019226.
 - Android Kotlin unit tests, debug APK build and artifact upload all succeeded. Artifact `strategos-maximum-debug-apk` is attached to Actions run 52111019228 (2,155,935 bytes).
-- ROADMAP.md records this final CI result. Issue #72 remains the next pre-real-world-map engineering gate; it is tracked but its stress test is not yet implemented.
+- ROADMAP.md records this final CI result. Issue #72 was subsequently closed by PR #73.
+
+
+## 2026-12-27 — Latest handoff after PR #73 merge
+
+- Main merge commit: `93baaff9d9239967c7379f56f79e2166d83008d3` (PR #73). Issue #72 closed.
+- PR #73 implements `VisibleChunkLoadTracker` in Android. Successful chunk loads are remembered during one uninterrupted visibility interval; evicted-but-still-visible chunks are not fetched and decoded repeatedly. If a chunk leaves the viewport, its history is removed and a later re-entry may load it again. Do not reintroduce a fixed visible chunk-count limit. Keep overview-first fallback when detail residency is incomplete.
+- Native synthetic regression: 64 visible chunks vs a 16-chunk cache; 20 stable refreshes; overlapping, disjoint and return pans; assert resident payload high-water mark stays within budget and expected loads/evictions remain bounded. Android tests cover 96 visible chunks, 20 refreshes, overlap, leave/re-enter and cache-hit retention.
+- PR-head CI passed on `4eb5d08592888b6269efa833ddc5000341be235b`: native 52112251641, Android 52112251655 and libFuzzer 52112251630. Debug APK was built and uploaded by Android run 52112251655.
+- Important memory boundary: native cache byte accounting covers decoded vector capacities only. It does not account for allocator/hash-map overhead, Kotlin/Java heap, GL/GPU buffers or total RSS. Do not claim a total 2 GB memory guarantee from these tests.
+- Next roadmap work remains within Province exit gates: profile the real 2 GB Android handset (RSS, GPU memory, frame pacing, thermal/battery and sustained sessions), validate TalkBack virtual-node focus on device, and expand adversarial geometry/property tests. Do not start the separate Topology runtime until Province exit criteria are met.
