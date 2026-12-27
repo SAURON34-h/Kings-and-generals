@@ -126,6 +126,9 @@ add_executable(strategos_stgmap02_package_integration_tests
     map/stgmap02_package_integration_tests.cpp
 )
 target_link_libraries(strategos_stgmap02_package_integration_tests PRIVATE strategos_core)
+target_include_directories(strategos_stgmap02_package_integration_tests PRIVATE
+    "${STRATEGOS_REPOSITORY_ROOT}/app/src/main/cpp/third_party"
+)
 target_compile_features(strategos_stgmap02_package_integration_tests PRIVATE cxx_std_20)
 target_compile_options(strategos_stgmap02_package_integration_tests PRIVATE -Wall -Wextra -Wpedantic)
 
