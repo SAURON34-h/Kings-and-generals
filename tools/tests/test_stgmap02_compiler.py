@@ -484,6 +484,102 @@ class STGMAP02CompilerTests(unittest.TestCase):
         self.assertAlmostEqual(hole_area, 4.0, places=4)
         self.assertAlmostEqual(outer_area - hole_area, 60.0, places=4)
 
+    def test_seeded_multi_hole_clipping_conserves_area_and_is_winding_invariant(self):
+        rng = random.Random(0xA57E2026)
+        grid_intersections = [
+            (2.0, 2.0), (2.0, 6.0), (2.0, 10.0),
+            (6.0, 2.0), (6.0, 6.0), (6.0, 10.0),
+            (10.0, 2.0), (10.0, 6.0), (10.0, 10.0),
+        ]
+
+        def signed_area(points):
+            return 0.5 * sum(
+                points[i][0] * points[(i + 1) % len(points)][1] -
+                points[(i + 1) % len(points)][0] * points[i][1]
+                for i in range(len(points))
+            )
+
+        for case in range(12):
+            centers = rng.sample(grid_intersections, 6)
+            holes = []
+            expected_hole_area = 0.0
+            for cx, cy in centers:
+                half_width = rng.uniform(0.2, 0.7)
+                half_height = rng.uniform(0.2, 0.7)
+                hole = sq(cx - half_width, cy - half_height,
+                          cx + half_width, cy + half_height)
+                holes.append(hole)
+                expected_hole_area += (2.0 * half_width) * (2.0 * half_height)
+
+            outer = sq(0.0, 0.0, 12.0, 12.0)
+            feature = {
+                "type": "Feature",
+                "properties": {"province_id": 0, "terrain_id": 1},
+                "geometry": {"type": "Polygon", "coordinates": [outer, *holes]},
+            }
+            provinces, terrains = self.source([feature])
+            files, _ = build_package(provinces, terrains, 2, 2)
+
+            reversed_feature = {
+                **feature,
+                "geometry": {
+                    "type": "Polygon",
+                    "coordinates": [list(reversed(outer)), *[
+                        list(reversed(hole)) for hole in holes
+                    ]],
+                },
+            }
+            reversed_provinces, reversed_terrains = self.source([reversed_feature])
+            reversed_files, _ = build_package(reversed_provinces, reversed_terrains, 2, 2)
+            self.assertEqual(
+                files, reversed_files,
+                msg=f"serialized chunk package changed with ring winding in case {case}",
+            )
+
+            total_outer_area = 0.0
+            total_hole_area = 0.0
+            hole_fragment_count = 0
+            for path, data in files.items():
+                if not path.endswith(".stgc") or "/l0/" not in path:
+                    continue
+                fragment_count, ring_count, vertex_count = CHUNK_HEADER.unpack_from(data)[10:13]
+                ring_offset = CHUNK_HEADER.size + fragment_count * 20
+                vertex_offset = ring_offset + ring_count * 12
+                vertices = [
+                    struct.unpack_from("<ff", data, vertex_offset + index * 8)
+                    for index in range(vertex_count)
+                ]
+                for ring_index in range(ring_count):
+                    start, count, flags = struct.unpack_from(
+                        "<III", data, ring_offset + ring_index * 12
+                    )
+                    points = vertices[start:start + count]
+                    area = signed_area(points)
+                    self.assertNotEqual(area, 0.0, msg=f"case {case}, chunk {path}")
+                    if flags & 1:
+                        self.assertLess(area, 0.0, msg="hole winding must remain clockwise")
+                        total_hole_area += abs(area)
+                        hole_fragment_count += 1
+                    else:
+                        self.assertGreater(area, 0.0, msg="outer winding must remain counter-clockwise")
+                        total_outer_area += area
+
+            self.assertGreaterEqual(
+                hole_fragment_count, len(holes) * 4,
+                msg=f"grid-crossing holes were not split into expected fragments in case {case}",
+            )
+            self.assertAlmostEqual(total_outer_area, 144.0, delta=1e-4, msg=f"case {case}")
+            self.assertAlmostEqual(
+                total_hole_area, expected_hole_area, delta=1e-4, msg=f"hole area mismatch in case {case}"
+            )
+            self.assertAlmostEqual(
+                total_outer_area - total_hole_area,
+                144.0 - expected_hole_area,
+                delta=1e-4,
+                msg=f"province area not conserved in case {case}",
+            )
+
+
     def test_narrow_l_shaped_feature_conserves_area_across_chunk_grid(self):
         # A narrow but valid corridor crosses several chunk boundaries.
         ring = [
