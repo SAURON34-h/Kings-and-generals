@@ -1,20 +1,5 @@
 #include "mapbox/earcut.hpp"
-#include <array>
-#include <algorithm>
-#include <cmath>
-#include "strategos/map/stgmap02_chunk_reader.hpp"
-#include "strategos/map/stgmap02_manifest_reader.hpp"
-#include "strategos/map/stgtop02_topology_reader.hpp"
-#include <chrono>
-#include <cstddef>
-#include <cstdint>
-#include <filesystem>
-#include <fstream>
-#include <iostream>
-#include <iterator>
-#include <string>
-#include <vector>
-namespace {
+#
 bool PointInRing(const StgMap02ChunkData& chunk, const StgMap02Ring& ring, float x, float y) {
     bool inside = false;
     for (std::uint32_t i = 0, j = ring.vertex_count - 1U; i < ring.vertex_count; j = i++) {
@@ -103,7 +88,23 @@ bool ValidateFragmentTriangulation(
     return true;
 }
 
-using namespace strategos::map;
+using namespace strategos::map;include <array>
+#include <algorithm>
+#include <cmath>
+#include "strategos/map/stgmap02_chunk_reader.hpp"
+#include "strategos/map/stgmap02_manifest_reader.hpp"
+#include "strategos/map/stgtop02_topology_reader.hpp"
+#include <chrono>
+#include <cstddef>
+#include <cstdint>
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+#include <iterator>
+#include <string>
+#include <vector>
+namespace {
+
 bool ReadBytes(const std::filesystem::path& path, std::vector<std::byte>& out) {
     std::ifstream input(path, std::ios::binary);
     if (!input) return false;
