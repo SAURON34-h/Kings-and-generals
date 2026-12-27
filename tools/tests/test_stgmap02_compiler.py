@@ -602,6 +602,115 @@ class STGMAP02CompilerTests(unittest.TestCase):
             )
 
 
+    def test_concave_multipolygon_components_with_holes_survive_chunk_clipping(self):
+        outer_u = [
+            (0.0, 0.0), (8.0, 0.0), (8.0, 8.0), (6.0, 8.0),
+            (6.0, 2.0), (2.0, 2.0), (2.0, 8.0), (0.0, 8.0),
+        ]
+        outer_l = [
+            (10.0, 0.0), (18.0, 0.0), (18.0, 2.0),
+            (12.0, 2.0), (12.0, 8.0), (10.0, 8.0),
+        ]
+        holes_u = [
+            sq(0.5, 3.5, 1.5, 4.5),
+            sq(6.5, 3.5, 7.5, 4.5),
+        ]
+        holes_l = [sq(10.5, 3.5, 11.5, 4.5)]
+        polygons = [[outer_u, *holes_u], [outer_l, *holes_l]]
+
+        def signed_area(points):
+            return 0.5 * sum(
+                points[i][0] * points[(i + 1) % len(points)][1] -
+                points[(i + 1) % len(points)][0] * points[i][1]
+                for i in range(len(points))
+            )
+
+        def ring_signature(package):
+            signature = {}
+            for path, data in package.items():
+                if not path.endswith(".stgc") or "/l0/" not in path:
+                    continue
+                fragment_count, ring_count, vertex_count = CHUNK_HEADER.unpack_from(data)[10:13]
+                ring_offset = CHUNK_HEADER.size + fragment_count * 20
+                vertex_offset = ring_offset + ring_count * 12
+                vertices = [
+                    struct.unpack_from("<ff", data, vertex_offset + index * 8)
+                    for index in range(vertex_count)
+                ]
+                rings = []
+                for ring_index in range(ring_count):
+                    start, count, flags = struct.unpack_from(
+                        "<III", data, ring_offset + ring_index * 12
+                    )
+                    rings.append((
+                        bool(flags & 1),
+                        round(abs(signed_area(vertices[start:start + count])), 5),
+                    ))
+                signature[path] = sorted(rings)
+            return signature
+
+        feature = {
+            "type": "Feature",
+            "properties": {"province_id": 0, "terrain_id": 1},
+            "geometry": {"type": "MultiPolygon", "coordinates": polygons},
+        }
+        provinces, terrains = self.source([feature])
+        files, _ = build_package(provinces, terrains, 2, 2)
+
+        reversed_polygons = [
+            [list(reversed(ring)) for ring in polygon]
+            for polygon in polygons
+        ]
+        reversed_feature = {
+            **feature,
+            "geometry": {"type": "MultiPolygon", "coordinates": reversed_polygons},
+        }
+        reversed_provinces, reversed_terrains = self.source([reversed_feature])
+        reversed_files, _ = build_package(reversed_provinces, reversed_terrains, 2, 2)
+        self.assertEqual(ring_signature(files), ring_signature(reversed_files))
+
+        expected_outer_area = sum(abs(signed_area(polygon[0])) for polygon in polygons)
+        expected_hole_area = sum(abs(signed_area(hole)) for polygon in polygons for hole in polygon[1:])
+        total_outer_area = 0.0
+        total_hole_area = 0.0
+        hole_fragment_count = 0
+        outer_fragment_count = 0
+        for path, data in files.items():
+            if not path.endswith(".stgc") or "/l0/" not in path:
+                continue
+            fragment_count, ring_count, vertex_count = CHUNK_HEADER.unpack_from(data)[10:13]
+            outer_fragment_count += fragment_count
+            ring_offset = CHUNK_HEADER.size + fragment_count * 20
+            vertex_offset = ring_offset + ring_count * 12
+            vertices = [
+                struct.unpack_from("<ff", data, vertex_offset + index * 8)
+                for index in range(vertex_count)
+            ]
+            for ring_index in range(ring_count):
+                start, count, flags = struct.unpack_from(
+                    "<III", data, ring_offset + ring_index * 12
+                )
+                area = signed_area(vertices[start:start + count])
+                self.assertNotEqual(area, 0.0)
+                if flags & 1:
+                    self.assertLess(area, 0.0)
+                    total_hole_area += abs(area)
+                    hole_fragment_count += 1
+                else:
+                    self.assertGreater(area, 0.0)
+                    total_outer_area += area
+
+        self.assertGreater(outer_fragment_count, 2)
+        self.assertGreaterEqual(hole_fragment_count, 6)
+        self.assertAlmostEqual(total_outer_area, expected_outer_area, delta=1e-4)
+        self.assertAlmostEqual(total_hole_area, expected_hole_area, delta=1e-4)
+        self.assertAlmostEqual(
+            total_outer_area - total_hole_area,
+            expected_outer_area - expected_hole_area,
+            delta=1e-4,
+        )
+
+
     def test_narrow_l_shaped_feature_conserves_area_across_chunk_grid(self):
         # A narrow but valid corridor crosses several chunk boundaries.
         ring = [
