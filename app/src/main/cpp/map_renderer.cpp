@@ -1,17 +1,18 @@
-#include "map_renderer.hpp"
-#include "third_party/mapbox/earcut.hpp"
-#include <android/log.h>
-#include "strategos/map/map_camera.hpp"
-#include <cmath>
-#include <utility>
-
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstddef>
 #include <limits>
 #include <numeric>
 #include <span>
+#include <utility>
 #include <vector>
+
+#include <android/log.h>
+
+#include "map_renderer.hpp"
+#include "strategos/map/map_camera.hpp"
+#include "third_party/mapbox/earcut.hpp"
 
 namespace strategos::android {
 namespace {
