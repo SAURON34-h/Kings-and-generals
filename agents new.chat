@@ -1221,3 +1221,11 @@ The suite is an initial geometry-property expansion, not complete adversarial co
 - Post-merge main CI passed on `41174dc611e375ee0bd03bd494d2c7c5455901d4`: native 52113366126, Android 52113366560 and libFuzzer 52113366108.
 - Android Kotlin tests, debug APK build and artifact upload succeeded. Artifact `strategos-maximum-debug-apk` is attached to Actions run 52113366560 (2,156,680 bytes).
 - ROADMAP.md now records the post-merge result. PR #74 improves, but does not complete, the broader Province geometry/property exit gate.
+
+
+## 2026-12-27 — Active PR #75: concave MultiPolygon/hole properties
+
+- PR #75: https://github.com/SAURON34-h/Kings-and-generals/pull/75; branch `test/concave-multipolygon-hole-properties`; head `2379375b92f0a9c75bf021a82c9ffd8c778254bb`.
+- Adds two disconnected concave components (U and L shapes), each with holes; holes cross chunk-grid boundaries. Tests per-chunk ring-area/component invariants under reversed winding, ring winding/non-degeneracy, hole fragmentation and total outer/hole area conservation.
+- CI in progress: native 52113858385, Android 52113858407, libFuzzer 52113858380. Do not merge until all pass.
+- PR #74's 12 seeded multi-hole tests are merged and all post-merge workflows passed on main commit `41174dc611e375ee0bd03bd494d2c7c5455901d4`.
