@@ -1404,3 +1404,9 @@ Do not start the separate physical Topology runtime until Province exit criteria
 - Exact serialized byte equality is intentionally not required: reversing equivalent source rings can alter floating-point vertex ordering while preserving the same per-chunk geometric invariants. The test caught that distinction in its first draft; it now compares geometric signatures and retains strict area assertions.
 - PR-head CI passed on `b085df4104266d4d6c48ccb0de278ed28170a356`: native/CTest and map compiler (92 Python tests), Android unit tests/debug APK, and libFuzzer. Post-merge workflows queued on `41174dc611e375ee0bd03bd494d2c7c5455901d4`: native 52113366126, Android 52113366560, libFuzzer 52113366108. Verify all three before marking main post-merge green.
 - Geometry/property coverage is improved but not complete. Next automated Province work: extend metamorphic tests to arbitrary concave multi-component polygons and hole/component boundary interactions, then add continuous geometry mutation fuzzing. Genuine topology-preserving LOD remains a separate major feature.
+
+
+## 2026-12-27 — PR #74 post-merge CI confirmed
+
+- All post-merge workflows passed on `41174dc611e375ee0bd03bd494d2c7c5455901d4`: native core tests 52113366126, Android debug build 52113366560, and map-reader fuzzing 52113366108.
+- Android Kotlin tests, debug APK build and artifact upload passed. Artifact `strategos-maximum-debug-apk` is attached to Actions run 52113366560 (2,156,680 bytes).
