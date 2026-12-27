@@ -34,7 +34,7 @@ class VisibleChunkLoadTrackerTest {
 
         val second = (32 until 96).toSet()
         tracker.retainVisible(second)
-        for (index in second) {
+        for (index in 32 until 64) {
             assertFalse("overlap chunk $index should not reload", tracker.shouldLoad(index, false))
         }
         for (index in 64 until 96) {
