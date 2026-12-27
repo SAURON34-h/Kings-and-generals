@@ -1238,3 +1238,10 @@ The suite is an initial geometry-property expansion, not complete adversarial co
 - PR-head CI passed on `2379375b92f0a9c75bf021a82c9ffd8c778254bb`: native/CTest, 93 map compiler tests, Android Kotlin/debug APK and libFuzzer. Post-merge main workflows for `e9317c03d745af815a0585b5352ab035f968d7ab` have not yet been confirmed; check workflow dispatch before claiming main green.
 - Geometry/property gate remains partial. Continue with adversarial point-touch/hole/component configurations and continuous geometry mutation fuzzing. Do not mark the Province layer complete based on deterministic fixtures alone.
 - Other Province exit gates remain: genuine topology-preserving geometric simplification and overview LOD with zoom hysteresis; on-device TalkBack focus behavior; rapid-pan/surface lifecycle/low-memory tests; and physical 2 GB device RSS/GPU/frame-time/thermal/battery/sustained-session measurements.
+
+
+## 2026-12-27 — PR #75 post-merge CI confirmed
+
+- Post-merge main CI passed on `e9317c03d745af815a0585b5352ab035f968d7ab`: native 52114115705, Android 52114115539 and libFuzzer 52114115626.
+- Android Kotlin tests, debug APK build and artifact upload succeeded. Artifact `strategos-maximum-debug-apk` is attached to Actions run 52114115539 (2,156,681 bytes).
+- ROADMAP.md records the post-merge CI result. Province geometry/property coverage remains partial; PR #75 is one additional deterministic fixture, not a full proof of arbitrary geometry correctness.
