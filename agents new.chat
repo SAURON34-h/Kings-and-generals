@@ -11,7 +11,7 @@
 - Remaining pre-merge gate: physical 720×1344 viewport test at 2.6×/3×/4×, confirm provinces 239 and 316 visibly fill, and verify no gaps/flicker during detail LOD transitions. CI does not replace the handset rendering check.
 # Strategos Maximum — New Chat Handoff
 
-**Read this file before changing code.** Current main baseline is `93baaff9d9239967c7379f56f79e2166d83008d3` (27 December 2026). PRs #71 and #73 are merged; the baseline includes the 400-province organic showcase, progressive Province detail streaming, Earcut triangulation, and large-visible-set cache churn protection. They add STGLYR01 writing/publication and POSIX host lifecycle, bounded fair per-layer IO scheduling, the STGMAP02 v1 migration boundary, organic fragment/area regression coverage, golden vectors/mutation coverage for the current binary formats, Android AAssetManager streaming/preflight, deterministic APK catalog generation and a startup gate that verifies the required Province manifest before creating the renderer.
+**Read this file before changing code.** Current main baseline is `41174dc611e375ee0bd03bd494d2c7c5455901d4` (27 December 2026). PRs #71, #73 and #74 are merged; the baseline includes the 400-province organic showcase, progressive Province detail streaming, Earcut triangulation, large-visible-set cache churn protection and seeded multi-hole geometry properties. They add STGLYR01 writing/publication and POSIX host lifecycle, bounded fair per-layer IO scheduling, the STGMAP02 v1 migration boundary, organic fragment/area regression coverage, golden vectors/mutation coverage for the current binary formats, Android AAssetManager streaming/preflight, deterministic APK catalog generation and a startup gate that verifies the required Province manifest before creating the renderer.
 
 ## Project identity and constraints
 
@@ -1204,3 +1204,13 @@ The suite is an initial geometry-property expansion, not complete adversarial co
 - PR-head CI passed on `4eb5d08592888b6269efa833ddc5000341be235b`: native 52112251641, Android 52112251655 and libFuzzer 52112251630. Debug APK was built and uploaded by Android run 52112251655.
 - Important memory boundary: native cache byte accounting covers decoded vector capacities only. It does not account for allocator/hash-map overhead, Kotlin/Java heap, GL/GPU buffers or total RSS. Do not claim a total 2 GB memory guarantee from these tests.
 - Next roadmap work remains within Province exit gates: profile the real 2 GB Android handset (RSS, GPU memory, frame pacing, thermal/battery and sustained sessions), validate TalkBack virtual-node focus on device, and expand adversarial geometry/property tests. Do not start the separate Topology runtime until Province exit criteria are met.
+
+
+## 2026-12-27 — Latest handoff after PR #74 merge
+
+- Main merge commit: `41174dc611e375ee0bd03bd494d2c7c5455901d4` (PR #74).
+- PR #74 adds 12 seeded multi-hole polygon/chunk-grid cases. Each case has six holes centered on chunk-grid intersections and verifies ring winding, non-degenerate fragments, outer/hole area conservation, expected split fragments and per-chunk ring-area/component invariance under source winding reversal.
+- Do not require byte-identical serialized chunks under winding reversal: the compiler may produce different float vertex ordering for geometrically equivalent rings. Compare per-chunk geometric signatures and preserve area/component checks.
+- PR-head CI passed on `b085df4104266d4d6c48ccb0de278ed28170a356`: native/CTest, 92 map compiler tests, Android Kotlin/debug APK and libFuzzer. Post-merge CI is queued: native 52113366126, Android 52113366560, libFuzzer 52113366108.
+- Geometry/property gate remains partial. Next deterministic tests should target arbitrary concave multipolygons, holes crossing component/chunk boundaries, touching-point cases and randomized winding/translation invariants. Then add continuous geometry mutation fuzzing. Do not mark the Province geometry gate complete based on PR #74 alone.
+- Remaining Province gates also include genuine topology-preserving geometric LOD and zoom hysteresis, on-device TalkBack focus review, rapid-pan/surface lifecycle/low-memory validation, and physical 2 GB device measurements (RSS, GPU memory, frame pacing, thermal/battery and sustained sessions). Do not start the separate Topology runtime until the Province exit gate is satisfied.
