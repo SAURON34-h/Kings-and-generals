@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "valid-two-hole-polygon",
+      "valid": true,
+      "expected_net_area": 136.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [[0, 0], [12, 0], [12, 12], [0, 12], [0, 0]],
+          [[2, 2], [4, 2], [4, 4], [2, 4], [2, 2]],
+          [[7, 7], [9, 7], [9, 9], [7, 9], [7, 7]]
+        ]
+      }
+    },
+    {
+      "name": "valid-concave-multipolygon-with-holes",
+      "valid": true,
+      "expected_net_area": 65.0,
+      "geometry": {
+        "type": "MultiPolygon",
+        "coordinates": [
+          [
+            [[0, 0], [8, 0], [8, 8], [6, 8], [6, 2], [2, 2], [2, 8], [0, 8], [0, 0]],
+            [[0.5, 3.5], [1.5, 3.5], [1.5, 4.5], [0.5, 4.5], [0.5, 3.5]],
+            [[6.5, 3.5], [7.5, 3.5], [7.5, 4.5], [6.5, 4.5], [6.5, 3.5]]
+          ],
+          [
+            [[10, 0], [18, 0], [18, 2], [12, 2], [12, 8], [10, 8], [10, 0]],
+            [[10.5, 3.5], [11.5, 3.5], [11.5, 4.5], [10.5, 4.5], [10.5, 3.5]]
+          ]
+        ]
+      }
+    },
+    {
+      "name": "invalid-hole-touching-outer",
+      "valid": false,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [[0, 0], [10, 0], [10, 10], [0, 10], [0, 0]],
+          [[0, 2], [2, 2], [2, 4], [0, 4], [0, 2]]
+        ]
+      }
+    },
+    {
+      "name": "invalid-overlapping-components",
+      "valid": false,
+      "geometry": {
+        "type": "MultiPolygon",
+        "coordinates": [
+          [[[0, 0], [6, 0], [6, 6], [0, 6], [0, 0]]],
+          [[[4, 4], [9, 4], [9, 9], [4, 9], [4, 4]]]
+        ]
+      }
+    }
+  ]
+}
