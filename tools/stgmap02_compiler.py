@@ -357,9 +357,17 @@ def clip_ring_components(points, bounds):
     if set(outgoing)!=set(incoming):
         outgoing_only = sorted(set(outgoing) - set(incoming))
         incoming_only = sorted(set(incoming) - set(outgoing))
+        boundary_edges = [
+            (a, b) for a, b in zip(source, source[1:] + source[:1])
+            if (snap(a)[0] == _float32(x0) and snap(b)[0] == _float32(x0))
+            or (snap(a)[0] == _float32(x1) and snap(b)[0] == _float32(x1))
+            or (snap(a)[1] == _float32(y0) and snap(b)[1] == _float32(y0))
+            or (snap(a)[1] == _float32(y1) and snap(b)[1] == _float32(y1))
+        ]
         raise CompileError(
             f"rectangle clipping produced an open boundary for {bounds}: "
-            f"outgoing-only={outgoing_only[:4]}, incoming-only={incoming_only[:4]}"
+            f"outgoing-only={outgoing_only[:4]}, incoming-only={incoming_only[:4]}, "
+            f"ccw={source_ccw}, boundary-edges={boundary_edges[:8]}"
         )
 
     successors={}
