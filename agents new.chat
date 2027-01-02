@@ -11,7 +11,7 @@
 - Remaining pre-merge gate: physical 720×1344 viewport test at 2.6×/3×/4×, confirm provinces 239 and 316 visibly fill, and verify no gaps/flicker during detail LOD transitions. CI does not replace the handset rendering check.
 # Strategos Maximum — New Chat Handoff
 
-**Read this file before changing code.** Current main baseline is `e9317c03d745af815a0585b5352ab035f968d7ab` (27 December 2026). PRs #71, #73, #74 and #75 are merged; the baseline includes the 400-province organic showcase, progressive Province detail streaming, Earcut triangulation, large-visible-set cache churn protection, seeded multi-hole properties and valid concave MultiPolygon/hole chunk-boundary coverage. They add STGLYR01 writing/publication and POSIX host lifecycle, bounded fair per-layer IO scheduling, the STGMAP02 v1 migration boundary, organic fragment/area regression coverage, golden vectors/mutation coverage for the current binary formats, Android AAssetManager streaming/preflight, deterministic APK catalog generation and a startup gate that verifies the required Province manifest before creating the renderer.
+**Read this file before changing code.** Current main baseline is `abb3b4ac51a9ed8b128a06af1e4956563bb6fade` (2 January 2027). PRs #71, #73, #74 and #75 are merged; the baseline includes the 400-province organic showcase, progressive Province detail streaming, Earcut triangulation, large-visible-set cache churn protection, seeded multi-hole properties and valid concave MultiPolygon/hole chunk-boundary coverage. They add STGLYR01 writing/publication and POSIX host lifecycle, bounded fair per-layer IO scheduling, the STGMAP02 v1 migration boundary, organic fragment/area regression coverage, golden vectors/mutation coverage for the current binary formats, Android AAssetManager streaming/preflight, deterministic APK catalog generation and a startup gate that verifies the required Province manifest before creating the renderer.
 
 ## Project identity and constraints
 
@@ -1245,3 +1245,14 @@ The suite is an initial geometry-property expansion, not complete adversarial co
 - Post-merge main CI passed on `e9317c03d745af815a0585b5352ab035f968d7ab`: native 52114115705, Android 52114115539 and libFuzzer 52114115626.
 - Android Kotlin tests, debug APK build and artifact upload succeeded. Artifact `strategos-maximum-debug-apk` is attached to Actions run 52114115539 (2,156,681 bytes).
 - ROADMAP.md records the post-merge CI result. Province geometry/property coverage remains partial; PR #75 is one additional deterministic fixture, not a full proof of arbitrary geometry correctness.
+
+
+## 2027-01-02 — PR #73 merge and PR #76 active
+
+- PR #73 merged to main as `93baaff9d9239967c7379f56f79e2166d83008d3`. Android `VisibleChunkLoadTracker` prevents re-fetching successfully loaded chunks while they remain continuously visible, even if the CPU cache evicts them. A chunk becomes eligible again after leaving and re-entering visibility.
+- PR #73 native stress test models 64 visible chunks against a 16-chunk cache, repeats stable refreshes and overlapping/disjoint pans, and asserts the decoded-payload cache peak remains within its byte budget. This is a CPU cache bound, not a process RSS/GPU guarantee.
+- PR #73 post-merge CI passed: native 52112553422, Android 52112553443, libFuzzer 52112553417. Issue #72 is closed.
+- Active PR #76: https://github.com/SAURON34-h/Kings-and-generals/pull/76; branch `test/seeded-geometry-mutation-properties`; head `a6aebf17fe7a78c81c67f3f4fa1e9e919254b857`.
+- PR #76 adds 48 seeded radial-vertex mutation cases. Both forward and reversed source winding are compiled; per-chunk ring-area signatures must match and aggregate ring area must equal the source area in both LODs. CI runs: native 53319615344, Android 53319615335, libFuzzer 53319615349. Do not merge until all three pass.
+- Next work after #76: add a continuous geometry mutation harness with reproducible seed reporting, checking valid-input area/winding invariants and safe rejection of invalid mutations. Keep runtime fuzzing of binary readers separate from compiler geometry fuzzing. Do not call deterministic 48-case property tests a full fuzzer.
+- Province remains incomplete: genuine topology-preserving geometric LOD and zoom hysteresis, full geometry fuzzing, physical 2 GB device RSS/GPU/frame-time/thermal/battery/sustained-session profiling, and on-device TalkBack focus validation remain release gates. Do not start the separate Topology runtime until Province exit criteria are met.
