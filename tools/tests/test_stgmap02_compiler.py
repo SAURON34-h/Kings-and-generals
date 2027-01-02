@@ -855,4 +855,66 @@ class STGMAP02CompilerTests(unittest.TestCase):
 
 
 
+    def test_translated_concave_multipolygon_holes_clip_on_float32_grid_lines(self):
+        dx, dy = 0.06357345995671021, 0.036634930607540694
+        outer_u = [
+            (0, 0), (8, 0), (8, 8), (6, 8),
+            (6, 2), (2, 2), (2, 8), (0, 8),
+        ]
+        outer_l = [
+            (10, 0), (18, 0), (18, 2), (12, 2),
+            (12, 8), (10, 8),
+        ]
+        holes_u = [
+            sq(0.5, 3.5, 1.5, 4.5),
+            sq(6.5, 3.5, 7.5, 4.5),
+        ]
+        holes_l = [sq(10.5, 3.5, 11.5, 4.5)]
+        polygons = [[outer_u, *holes_u], [outer_l, *holes_l]]
+        translated = [
+            [[(x + dx, y + dy) for x, y in ring] for ring in polygon]
+            for polygon in polygons
+        ]
+        feature = {
+            "type": "Feature",
+            "properties": {"province_id": 0, "terrain_id": 1},
+            "geometry": {"type": "MultiPolygon", "coordinates": translated},
+        }
+        provinces, terrains = self.source([feature])
+        files, _ = build_package(provinces, terrains, 2, 2)
+
+        totals = {"l0": 0.0, "l1": 0.0}
+        for path, data in files.items():
+            if not path.endswith(".stgc"):
+                continue
+            lod = "l0" if "/l0/" in path else "l1" if "/l1/" in path else None
+            if lod is None:
+                continue
+            fragment_count, ring_count, vertex_count = CHUNK_HEADER.unpack_from(data)[10:13]
+            ring_offset = CHUNK_HEADER.size + fragment_count * 20
+            vertex_offset = ring_offset + ring_count * 12
+            vertices = [
+                struct.unpack_from("<ff", data, vertex_offset + index * 8)
+                for index in range(vertex_count)
+            ]
+            for ring_index in range(ring_count):
+                start, count, flags = struct.unpack_from(
+                    "<III", data, ring_offset + ring_index * 12
+                )
+                area = 0.5 * sum(
+                    vertices[start + i][0] * vertices[start + (i + 1) % count][1]
+                    - vertices[start + (i + 1) % count][0] * vertices[start + i][1]
+                    for i in range(count)
+                )
+                if flags & 1:
+                    self.assertLess(area, 0.0)
+                else:
+                    self.assertGreater(area, 0.0)
+                totals[lod] += area
+
+        self.assertAlmostEqual(totals["l0"], 65.0, delta=2e-4)
+        self.assertAlmostEqual(totals["l1"], 65.0, delta=2e-4)
+
+
+
 if __name__=="__main__": unittest.main()
