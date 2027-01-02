@@ -1283,3 +1283,11 @@ The suite is an initial geometry-property expansion, not complete adversarial co
 - PR-head CI passed: native/compiler/fuzzer workflow 53320064723, Android workflow 53320064741, binary-reader fuzz workflow 53320064732.
 - Post-merge workflows for `4d487d7f10e760804399111dc46f8f8a9b41f0c5` still need confirmation.
 - Next work: expand compiler fuzzing with multi-component and hole-aware valid mutations plus a persisted regression corpus. Then work on genuine topology-preserving geometric LOD and zoom hysteresis. Do not call the current deterministic harness exhaustive. Physical 2 GB device RSS/GPU/frame pacing/thermal/battery/sustained-session profiling and on-device TalkBack focus validation remain Province exit gates.
+
+
+## 2027-01-02 — Active PR #78: hole-aware geometry fuzz corpus
+
+- PR #78: https://github.com/SAURON34-h/Kings-and-generals/pull/78; branch `test/multipolygon-hole-geometry-corpus`; head `72c2d7c3dfb8b54b7523f2bcdafc670d5c764652`.
+- Extends the compiler geometry fuzzer to valid two-hole Polygon and concave MultiPolygon-with-holes inputs, checks signed net area and outer/hole winding in both LODs, and replays a persisted valid/invalid JSON corpus.
+- CI is running: native 53320452593, Android 53320452574, reader libFuzzer 53320452636. Do not merge until all pass.
+- PR #77 post-merge native 53320306014 and reader fuzz 53320306064 have passed; Android 53320306057 is still running.
