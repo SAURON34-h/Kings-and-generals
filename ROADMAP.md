@@ -1432,3 +1432,18 @@ Do not start the separate physical Topology runtime until Province exit criteria
 
 - All post-merge workflows passed on `e9317c03d745af815a0585b5352ab035f968d7ab`: native core tests 52114115705, Android debug build 52114115539, and map-reader fuzzing 52114115626.
 - Android Kotlin tests, debug APK build and artifact upload passed. Artifact `strategos-maximum-debug-apk` is attached to Actions run 52114115539 (2,156,681 bytes).
+
+
+## 2027-01-02 — PR #73 post-merge CI confirmed
+
+- PR #73 merge commit: `93baaff9d9239967c7379f56f79e2166d83008d3`.
+- All post-merge workflows passed: native core tests 52112553422, Android debug build 52112553443, and map-reader fuzzing 52112553417.
+- Android Kotlin tests, debug APK build and artifact upload passed. See Actions run 52112553443 for the artifact.
+- Issue #72 is closed as completed. This closes the deterministic CPU cache budget and visible-set reload-thrash gate; physical 2 GB device profiling remains open.
+
+## 2027-01-02 — Active geometry property PR #76
+
+- PR #76: https://github.com/SAURON34-h/Kings-and-generals/pull/76; branch `test/seeded-geometry-mutation-properties`; head `a6aebf17fe7a78c81c67f3f4fa1e9e919254b857`.
+- Adds 48 deterministic radial-vertex mutation cases for valid concave/star-shaped rings. Each case compiles in both source windings and checks per-chunk ring-area signature invariance and aggregate area conservation in LOD0 and LOD1.
+- CI is running: native 53319615344, Android 53319615335, map-reader fuzzing 53319615349. Do not merge until all three pass.
+- This is deterministic property-style compiler coverage, not a continuous mutation fuzzer and not proof of arbitrary geometry correctness. After CI, next automated work is a continuous geometry mutation harness with reproducible seeds and rejection/acceptance invariants, followed by genuine topology-preserving LOD work.
