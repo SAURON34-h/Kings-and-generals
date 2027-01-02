@@ -1266,3 +1266,10 @@ The suite is an initial geometry-property expansion, not complete adversarial co
 - Verify post-merge main CI for `5de11d78f7c1d51044f34f2a7bc58369e8f22cda` before claiming main green.
 - Next automated task: dedicated compiler-geometry mutation fuzz harness, with fixed/replayable seeds and operation traces. Exercise valid vertex perturbations, ring reversal, translation and chunk-grid alignment; assert area and winding invariants. Mutate invalid inputs too and require controlled `CompileError`, never uncaught exceptions or hangs. Keep this separate from the existing binary-reader libFuzzer.
 - PR #76 does not close the full Province geometry gate. Remaining gates include arbitrary MultiPolygon topology, point-touch/hole/component interactions beyond current fixtures, genuine topology-preserving LOD with zoom hysteresis, device TalkBack validation, and physical 2 GB device RSS/GPU/frame pacing/thermal/battery/sustained-session profiling. Do not start the separate Topology runtime until Province exit criteria are met.
+
+
+## 2027-01-02 — PR #76 post-merge CI confirmed
+
+- All post-merge workflows passed on `5de11d78f7c1d51044f34f2a7bc58369e8f22cda`: native 53319815922, Android 53319815923, map-reader libFuzzer 53319815925.
+- Android Kotlin tests, debug APK build and artifact upload passed; use Actions run 53319815923 for the APK.
+- PR #77 is now active with a dedicated compiler geometry mutation fuzzer in the native CI workflow. Its latest head is `e3cf72fed673f8795dedb87d3e909000bb2e47e3`; native, Android and binary-reader fuzz CI are running.
