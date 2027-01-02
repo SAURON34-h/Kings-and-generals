@@ -1483,3 +1483,9 @@ Do not start the separate physical Topology runtime until Province exit criteria
 - Extends the compiler mutation fuzzer to valid Polygon and MultiPolygon inputs with holes. Checks signed outer-minus-hole area conservation and ring winding across LOD0/LOD1.
 - Adds randomized two-hole polygons, translated/reversed concave MultiPolygons with holes, and a persisted JSON corpus containing valid and invalid regression seeds.
 - CI running: native 53320452593, Android 53320452574, map-reader libFuzzer 53320452636. Do not merge until all pass and the geometry fuzzer logs the corpus and generated iteration counts.
+
+
+## 2027-01-02 — PR #77 post-merge CI confirmed
+
+- All post-merge workflows passed on `4d487d7f10e760804399111dc46f8f8a9b41f0c5`: native/compiler and geometry fuzzer 53320306014, Android 53320306057, and binary-reader libFuzzer 53320306064.
+- Android Kotlin tests, debug APK build and artifact upload passed. APK is attached to Actions run 53320306057.
