@@ -8,6 +8,7 @@ on:
       - "map/**"
       - "renderer/**"
       - "fix/**"
+      - "test/**"
   pull_request:
     branches:
       - main
@@ -34,6 +35,9 @@ jobs:
 
       - name: Run map compiler tests
         run: python3 -m unittest discover -s tools/tests -v
+
+      - name: Fuzz map compiler geometry mutations
+        run: python3 tools/fuzz_stgmap02_geometry.py --seed 0x57A7E2027 --iterations 64
 
       - name: Run map graph benchmark
         run: ./build/native/tests/native/strategos_map_benchmark
