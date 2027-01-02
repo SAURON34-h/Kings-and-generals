@@ -772,4 +772,87 @@ class STGMAP02CompilerTests(unittest.TestCase):
         self.assertEqual(component_areas(reverse), [2.0, 2.0, 2.0, 2.0])
 
 
+    def test_seeded_geometry_mutations_preserve_area_and_winding_invariance(self):
+        # Deterministic property-style stress: radial vertex perturbations make
+        # valid concave/star-shaped rings with varied local edge lengths. The
+        # same geometry is compiled in both source windings across both LODs.
+        rng = random.Random(0x5A17C0DE)
+
+        def signed_area(points):
+            return 0.5 * sum(
+                points[i][0] * points[(i + 1) % len(points)][1] -
+                points[(i + 1) % len(points)][0] * points[i][1]
+                for i in range(len(points))
+            )
+
+        def package_signature(package):
+            signature = {}
+            totals = {"l0": 0.0, "l1": 0.0}
+            for path, data in package.items():
+                if not path.endswith(".stgc"):
+                    continue
+                lod = "l0" if "/l0/" in path else "l1" if "/l1/" in path else None
+                if lod is None:
+                    continue
+                fragment_count, ring_count, vertex_count = CHUNK_HEADER.unpack_from(data)[10:13]
+                ring_offset = CHUNK_HEADER.size + fragment_count * 20
+                vertex_offset = ring_offset + ring_count * 12
+                vertices = [
+                    struct.unpack_from("<ff", data, vertex_offset + index * 8)
+                    for index in range(vertex_count)
+                ]
+                rings = []
+                for ring_index in range(ring_count):
+                    start, count, flags = struct.unpack_from(
+                        "<III", data, ring_offset + ring_index * 12
+                    )
+                    area = signed_area(vertices[start:start + count])
+                    self.assertFalse(flags & 1, msg=f"unexpected hole in {path}")
+                    self.assertGreater(area, 0.0, msg=f"non-positive outer ring in {path}")
+                    rings.append(round(area, 5))
+                    totals[lod] += area
+                signature[(lod, path)] = sorted(rings)
+            return signature, totals
+
+        for case in range(48):
+            count = rng.randint(9, 20)
+            phase = rng.uniform(-0.2, 0.2)
+            points = []
+            for index in range(count):
+                angle = phase + (2.0 * math.pi * index / count) + rng.uniform(-0.08, 0.08)
+                # Independent radius mutations produce concavities while
+                # preserving angular order around the common interior point.
+                radius = rng.uniform(2.5, 7.0)
+                points.append((
+                    10.0 + radius * math.cos(angle),
+                    10.0 + radius * math.sin(angle),
+                ))
+
+            expected_area = abs(signed_area(points))
+            ring = [*points, points[0]]
+            provinces, terrains = self.source([feature(0, ring)])
+            files, _ = build_package(provinces, terrains, 2, 2)
+
+            reversed_ring = [*reversed(points), points[-1]]
+            reversed_provinces, reversed_terrains = self.source([feature(0, reversed_ring)])
+            reversed_files, _ = build_package(reversed_provinces, reversed_terrains, 2, 2)
+
+            signature, totals = package_signature(files)
+            reverse_signature, reverse_totals = package_signature(reversed_files)
+            self.assertEqual(
+                signature, reverse_signature,
+                msg=f"chunk ring signatures changed under winding reversal in case {case}",
+            )
+            for lod in ("l0", "l1"):
+                self.assertAlmostEqual(
+                    totals[lod], expected_area, delta=2e-4,
+                    msg=f"area not conserved in {lod}, mutation case {case}",
+                )
+                self.assertAlmostEqual(
+                    reverse_totals[lod], expected_area, delta=2e-4,
+                    msg=f"reversed area not conserved in {lod}, mutation case {case}",
+                )
+
+
+
 if __name__=="__main__": unittest.main()
