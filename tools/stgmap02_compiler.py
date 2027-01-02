@@ -297,7 +297,7 @@ def clip_ring_components(points, bounds):
             # emitted as one long edge alongside shorter clipped edges.
             for vertex in source:
                 snapped_vertex=snap(vertex)
-                if (snapped_vertex[axis]==bound and
+                if (snapped_vertex[axis]==_float32(bound) and
                     min(a[1-axis],b[1-axis])-1e-9 <= snapped_vertex[1-axis] <=
                     max(a[1-axis],b[1-axis])+1e-9):
                     t=(snapped_vertex[1-axis]-a[1-axis])/length
