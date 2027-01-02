@@ -1489,3 +1489,11 @@ Do not start the separate physical Topology runtime until Province exit criteria
 
 - All post-merge workflows passed on `4d487d7f10e760804399111dc46f8f8a9b41f0c5`: native/compiler and geometry fuzzer 53320306014, Android 53320306057, and binary-reader libFuzzer 53320306064.
 - Android Kotlin tests, debug APK build and artifact upload passed. APK is attached to Actions run 53320306057.
+
+
+## 2027-01-02 — PR #78 geometry-clipping regression investigation
+
+- Latest PR #78 head: `2994fd0cbe2d6bfd7ff0c339072ee421169a7997`.
+- The translated concave MultiPolygon fixture exposed a valid-geometry clipping failure at chunk boundaries. The first attempted float32-bound comparison was insufficient; a second attempt to discard zero-area boundary-only contacts also did not fully resolve the fixture.
+- Added unmatched-vertex and aligned-source-edge diagnostics to the compiler's open-boundary error. Do not merge PR #78 yet.
+- Latest retest workflows are running: native 53321637301, Android 53321637311, reader libFuzzer 53321637283. Native compiler tests are the decisive gate; inspect the expanded boundary-edge diagnostic if they fail again.
