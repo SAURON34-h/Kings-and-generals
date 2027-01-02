@@ -1447,3 +1447,13 @@ Do not start the separate physical Topology runtime until Province exit criteria
 - Adds 48 deterministic radial-vertex mutation cases for valid concave/star-shaped rings. Each case compiles in both source windings and checks per-chunk ring-area signature invariance and aggregate area conservation in LOD0 and LOD1.
 - CI is running: native 53319615344, Android 53319615335, map-reader fuzzing 53319615349. Do not merge until all three pass.
 - This is deterministic property-style compiler coverage, not a continuous mutation fuzzer and not proof of arbitrary geometry correctness. After CI, next automated work is a continuous geometry mutation harness with reproducible seeds and rejection/acceptance invariants, followed by genuine topology-preserving LOD work.
+
+
+## 2027-01-02 — PR #76 merged: seeded geometry mutation properties
+
+- PR #76 merged to main as `5de11d78f7c1d51044f34f2a7bc58369e8f22cda`.
+- Added 48 deterministic radial-vertex mutation cases generating valid concave/star-shaped province rings. Each geometry is compiled in forward and reversed source winding through the actual STGMAP02 package builder.
+- The test checks per-chunk ring-area signatures under winding reversal and aggregate ring-area conservation independently in LOD0 and LOD1.
+- PR-head CI passed: native core/compiler tests 53319615344, Android Kotlin/debug APK build and upload 53319615335, and map-reader libFuzzer 53319615349.
+- Post-merge main CI has not yet been confirmed for merge commit `5de11d78f7c1d51044f34f2a7bc58369e8f22cda`; verify before claiming main green.
+- This is deterministic property-style test coverage, not continuous compiler geometry fuzzing. Next automated task: add a dedicated compiler-geometry mutation harness with reproducible seed and operation reporting, separate from binary-reader libFuzzer. It must verify area/winding invariants for valid mutations and controlled CompileError rejection for invalid mutations.
