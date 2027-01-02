@@ -1273,3 +1273,13 @@ The suite is an initial geometry-property expansion, not complete adversarial co
 - All post-merge workflows passed on `5de11d78f7c1d51044f34f2a7bc58369e8f22cda`: native 53319815922, Android 53319815923, map-reader libFuzzer 53319815925.
 - Android Kotlin tests, debug APK build and artifact upload passed; use Actions run 53319815923 for the APK.
 - PR #77 is now active with a dedicated compiler geometry mutation fuzzer in the native CI workflow. Its latest head is `e3cf72fed673f8795dedb87d3e909000bb2e47e3`; native, Android and binary-reader fuzz CI are running.
+
+
+## 2027-01-02 — PR #77 merged: compiler geometry mutation fuzzer
+
+- PR #77 merged to main as `4d487d7f10e760804399111dc46f8f8a9b41f0c5`.
+- Added `tools/fuzz_stgmap02_geometry.py`, a deterministic replayable compiler fuzzer, separate from binary-reader libFuzzer. It mutates valid concave rings (radial perturbation, winding reversal, start rotation, translation, near-grid alignment), verifies LOD0/LOD1 area conservation, and requires controlled `CompileError` for malformed geometry (self-intersection, repeated vertex, zero-length edge, boundary-touching/overlapping holes and overlapping components).
+- Native CI now runs 64 geometry mutations on every test-branch/PR/main run. Seed `0x57A7E2027` passed 64 iterations (44 valid, 20 invalid). Python compiler suite passed 94 tests.
+- PR-head CI passed: native/compiler/fuzzer workflow 53320064723, Android workflow 53320064741, binary-reader fuzz workflow 53320064732.
+- Post-merge workflows for `4d487d7f10e760804399111dc46f8f8a9b41f0c5` still need confirmation.
+- Next work: expand compiler fuzzing with multi-component and hole-aware valid mutations plus a persisted regression corpus. Then work on genuine topology-preserving geometric LOD and zoom hysteresis. Do not call the current deterministic harness exhaustive. Physical 2 GB device RSS/GPU/frame pacing/thermal/battery/sustained-session profiling and on-device TalkBack focus validation remain Province exit gates.
