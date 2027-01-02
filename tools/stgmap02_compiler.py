@@ -333,7 +333,12 @@ def clip_ring_components(points, bounds):
         outgoing.setdefault(a,[]).append(b)
         incoming.setdefault(b,[]).append(a)
     if set(outgoing)!=set(incoming):
-        raise CompileError("rectangle clipping produced an open boundary")
+        outgoing_only = sorted(set(outgoing) - set(incoming))
+        incoming_only = sorted(set(incoming) - set(outgoing))
+        raise CompileError(
+            f"rectangle clipping produced an open boundary for {bounds}: "
+            f"outgoing-only={outgoing_only[:4]}, incoming-only={incoming_only[:4]}"
+        )
 
     successors={}
     tau=2.0*math.pi
