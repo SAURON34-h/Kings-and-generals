@@ -262,6 +262,16 @@ def clip_ring_components(points, bounds):
         elif abs(y-y1)<=1e-6: y=_float32(y1)
         return (x,y)
 
+    def on_source_boundary(point):
+        x,y=point
+        for first,second in zip(source,source[1:]+source[:1]):
+            cross=(x-first[0])*(second[1]-first[1])-(y-first[1])*(second[0]-first[0])
+            dot=(x-first[0])*(second[0]-first[0])+(y-first[1])*(second[1]-first[1])
+            length=(second[0]-first[0])**2+(second[1]-first[1])**2
+            if abs(cross)<=1e-8 and -1e-8<=dot<=length+1e-8:
+                return True
+        return False
+
     segments=set()
     def add_segment(a,b):
         a,b=snap(a),snap(b)
@@ -280,8 +290,19 @@ def clip_ring_components(points, bounds):
             if p<0: lo=max(lo,t)
             else: hi=min(hi,t)
         if lo<=hi:
-            add_segment((a[0]+lo*dx,a[1]+lo*dy),
-                        (a[0]+hi*dx,a[1]+hi*dy))
+            first,second=snap((a[0]+lo*dx,a[1]+lo*dy)),snap((a[0]+hi*dx,a[1]+hi*dy))
+            # A source edge coincident with a cell side belongs to the
+            # intersection boundary only when the polygon interior lies
+            # inside this cell. Otherwise it is a zero-area edge touch.
+            if first[0]==second[0]==_float32(x0) and b[1]>a[1]:
+                continue  # left side; CCW interior is outside the cell
+            if first[0]==second[0]==_float32(x1) and b[1]<a[1]:
+                continue  # right side; CCW interior is outside the cell
+            if first[1]==second[1]==_float32(y0) and b[0]<a[0]:
+                continue  # bottom side; CCW interior is outside the cell
+            if first[1]==second[1]==_float32(y1) and b[0]>a[0]:
+                continue  # top side; CCW interior is outside the cell
+            add_segment(first,second)
 
     # Complete the intersection boundary with rectangle edges inside the ring.
     corners=[(x0,y0),(x1,y0),(x1,y1),(x0,y1)]
@@ -297,7 +318,7 @@ def clip_ring_components(points, bounds):
             # emitted as one long edge alongside shorter clipped edges.
             for vertex in source:
                 snapped_vertex=snap(vertex)
-                if (snapped_vertex[axis]==bound and
+                if (snapped_vertex[axis]==_float32(bound) and
                     min(a[1-axis],b[1-axis])-1e-9 <= snapped_vertex[1-axis] <=
                     max(a[1-axis],b[1-axis])+1e-9):
                     t=(snapped_vertex[1-axis]-a[1-axis])/length
@@ -317,7 +338,8 @@ def clip_ring_components(points, bounds):
         for (ta,pa),(tb,pb) in zip(unique,unique[1:]):
             if tb-ta<=1e-10: continue
             midpoint=((pa[0]+pb[0])*0.5,(pa[1]+pb[1])*0.5)
-            if _point_in_ring(midpoint,source): add_segment(pa,pb)
+            if _point_in_ring(midpoint,source) and not on_source_boundary(midpoint):
+                add_segment(pa,pb)
 
     if not segments: return []
 
@@ -333,7 +355,20 @@ def clip_ring_components(points, bounds):
         outgoing.setdefault(a,[]).append(b)
         incoming.setdefault(b,[]).append(a)
     if set(outgoing)!=set(incoming):
-        raise CompileError("rectangle clipping produced an open boundary")
+        outgoing_only = sorted(set(outgoing) - set(incoming))
+        incoming_only = sorted(set(incoming) - set(outgoing))
+        boundary_edges = [
+            (a, b) for a, b in zip(source, source[1:] + source[:1])
+            if (snap(a)[0] == _float32(x0) and snap(b)[0] == _float32(x0))
+            or (snap(a)[0] == _float32(x1) and snap(b)[0] == _float32(x1))
+            or (snap(a)[1] == _float32(y0) and snap(b)[1] == _float32(y0))
+            or (snap(a)[1] == _float32(y1) and snap(b)[1] == _float32(y1))
+        ]
+        raise CompileError(
+            f"rectangle clipping produced an open boundary for {bounds}: "
+            f"outgoing-only={outgoing_only[:4]}, incoming-only={incoming_only[:4]}, "
+            f"ccw={source_ccw}, boundary-edges={boundary_edges[:8]}"
+        )
 
     successors={}
     tau=2.0*math.pi
