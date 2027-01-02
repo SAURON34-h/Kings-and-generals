@@ -1463,3 +1463,15 @@ Do not start the separate physical Topology runtime until Province exit criteria
 
 - All workflows passed on merge commit `5de11d78f7c1d51044f34f2a7bc58369e8f22cda`: native 53319815922, Android 53319815923, and map-reader fuzzing 53319815925.
 - Android Kotlin tests, debug APK build and artifact upload passed. Artifact is attached to Actions run 53319815923.
+
+
+## 2027-01-02 — PR #77 merged: continuous compiler geometry mutation fuzzing
+
+- PR #77 merged to main as `4d487d7f10e760804399111dc46f8f8a9b41f0c5`.
+- Added `tools/fuzz_stgmap02_geometry.py`, a replayable deterministic mutation fuzzer for the offline compiler, separate from binary-reader libFuzzer.
+- The fuzzer exercises valid concave/star-shaped rings with radial perturbation, winding reversal, start rotation, translation and near-grid alignment. It checks area conservation across LOD0 and LOD1.
+- It also exercises invalid self-intersections, repeated vertices, zero-length edges, boundary-touching holes, overlapping holes and overlapping MultiPolygon components; each must fail with controlled `CompileError`.
+- Native CI now runs 64 geometry mutations on each PR/main pass. PR-head seed `0x57A7E2027` passed 64 iterations: 44 valid, 20 invalid. The existing compiler suite passed 94 tests.
+- PR-head workflows passed: native/compiler tests and geometry fuzzer 53320064723, Android debug build 53320064741, binary-reader libFuzzer 53320064732.
+- Post-merge CI for merge commit `4d487d7f10e760804399111dc46f8f8a9b41f0c5` has not yet been confirmed; verify before claiming main green.
+- This adds deterministic CI fuzzing, not exhaustive arbitrary-topology proof. Remaining Province geometry work includes broader MultiPolygon/point-touch/hole interactions, fuzz corpus expansion and genuine topology-preserving LOD with zoom hysteresis. Physical 2 GB device profiling and on-device TalkBack validation also remain.
